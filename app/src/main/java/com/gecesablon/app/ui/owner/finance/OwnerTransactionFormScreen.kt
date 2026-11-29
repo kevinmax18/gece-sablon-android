@@ -60,12 +60,9 @@ import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.data.model.displayName
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.GeceButton
-import com.gecesablon.app.ui.theme.AccentYellow
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.White
 import androidx.compose.material3.SelectableDates
 
 /**
@@ -175,7 +172,7 @@ fun OwnerTransactionFormScreen(
                 shape = ShapeControl
             )
 
-            // Field tanggal – tombol buka DatePickerDialog
+            // Field tanggal Ã¢â‚¬â€œ tombol buka DatePickerDialog
             OutlinedTextField(
                 value = Formatter.formatDateIndo(uiState.tanggal).substringBefore(","), // Hanya tanggal
                 onValueChange = {},
@@ -270,7 +267,7 @@ fun OwnerTransactionFormScreen(
     }
 }
 
-/** Tombol toggle tipe transaksi (aktif: AccentYellow + InkBlack text, nonaktif: outline). */
+/** Tombol toggle tipe transaksi (aktif: GeceColors.Accent + GeceColors.OnAccent text, nonaktif: outline). */
 @Composable
 private fun TipeToggleButton(
     label: String,
@@ -283,8 +280,8 @@ private fun TipeToggleButton(
         modifier = modifier.height(44.dp),
         shape = ShapeControl,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isActive) AccentYellow else Color.Transparent,
-            contentColor = if (isActive) InkBlack else GeceColors.TextMuted
+            containerColor = if (isActive) GeceColors.Accent else Color.Transparent,
+            contentColor = if (isActive) GeceColors.OnAccent else GeceColors.TextMuted
         ),
         border = if (!isActive) androidx.compose.foundation.BorderStroke(1.dp, GeceColors.Border) else null
     ) {

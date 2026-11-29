@@ -50,15 +50,15 @@ import androidx.compose.ui.unit.sp
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
 import com.gecesablon.app.ui.components.OwnerHeader
-import com.gecesablon.app.ui.theme.AccentYellow
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.SupervisorAccount
 
 /**
@@ -79,7 +79,9 @@ fun AccountScreenContent(
     modifier: Modifier = Modifier,
     onNavigateToManageProducts: (() -> Unit)? = null,
     onNavigateToManageCategories: (() -> Unit)? = null,
-    onNavigateToManageAdmins: (() -> Unit)? = null
+    onNavigateToManageAdmins: (() -> Unit)? = null,
+    onNavigateToWorkshopContact: (() -> Unit)? = null,
+    onNavigateToWelcomeSlides: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
@@ -156,7 +158,8 @@ fun AccountScreenContent(
                                 modifier = Modifier
                                     .size(54.dp)
                                     .clip(CircleShape)
-                                    .background(GeceColors.PrimaryInk),
+                                    .background(GeceColors.Surface)
+                                    .border(1.dp, GeceColors.Border, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -165,7 +168,7 @@ fun AccountScreenContent(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 18.sp
                                     ),
-                                    color = GeceColors.Background
+                                    color = GeceColors.TextMain
                                 )
                             }
 
@@ -174,7 +177,7 @@ fun AccountScreenContent(
                                 modifier = Modifier
                                     .size(18.dp)
                                     .clip(CircleShape)
-                                    .background(AccentYellow)
+                                    .background(GeceColors.Accent)
                                     .border(1.5.dp, GeceColors.Surface, CircleShape)
                                     .align(Alignment.BottomEnd),
                                 contentAlignment = Alignment.Center
@@ -182,7 +185,7 @@ fun AccountScreenContent(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = InkBlack,
+                                    tint = GeceColors.OnAccent,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -208,7 +211,7 @@ fun AccountScreenContent(
                             Box(
                                 modifier = Modifier
                                     .clip(ShapeBadge)
-                                    .background(AccentYellow)
+                                    .background(GeceColors.Accent)
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
                                 Text(
@@ -217,7 +220,7 @@ fun AccountScreenContent(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp
                                     ),
-                                    color = InkBlack
+                                    color = GeceColors.OnAccent
                                 )
                             }
 
@@ -304,9 +307,12 @@ fun AccountScreenContent(
             }
 
             // -------------------------------------------------------------
-            // Bagian PENGELOLAAN WORKSHOP (Khusus Owner: Kelola Produk)
+            // Bagian PENGELOLAAN WORKSHOP (Owner & Admin)
             // -------------------------------------------------------------
-            if (onNavigateToManageProducts != null) {
+            val hasManagementMenu = onNavigateToManageProducts != null ||
+                onNavigateToWorkshopContact != null ||
+                onNavigateToWelcomeSlides != null
+            if (hasManagementMenu) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.account_section_management),
@@ -324,12 +330,42 @@ fun AccountScreenContent(
                         colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, GeceColors.Border)
                     ) {
-                        AccountMenuRow(
-                            icon = Icons.Default.Layers,
-                            title = stringResource(R.string.account_menu_manage_products),
-                            subtitle = stringResource(R.string.account_menu_manage_products_sub),
-                            onClick = onNavigateToManageProducts
-                        )
+                        if (onNavigateToManageProducts != null) {
+                            AccountMenuRow(
+                                icon = Icons.Default.Layers,
+                                title = stringResource(R.string.account_menu_manage_products),
+                                subtitle = stringResource(R.string.account_menu_manage_products_sub),
+                                onClick = onNavigateToManageProducts
+                            )
+                        }
+                        if (onNavigateToWorkshopContact != null) {
+                            if (onNavigateToManageProducts != null) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = GeceColors.Border
+                                )
+                            }
+                            AccountMenuRow(
+                                icon = Icons.Default.Store,
+                                title = stringResource(R.string.account_menu_workshop_contact),
+                                subtitle = stringResource(R.string.account_menu_workshop_contact_sub),
+                                onClick = onNavigateToWorkshopContact
+                            )
+                        }
+                        if (onNavigateToWelcomeSlides != null) {
+                            if (onNavigateToManageProducts != null || onNavigateToWorkshopContact != null) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = GeceColors.Border
+                                )
+                            }
+                            AccountMenuRow(
+                                icon = Icons.Default.PermMedia,
+                                title = stringResource(R.string.account_menu_welcome_slides),
+                                subtitle = stringResource(R.string.account_menu_welcome_slides_sub),
+                                onClick = onNavigateToWelcomeSlides
+                            )
+                        }
                         if (onNavigateToManageCategories != null) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),

@@ -85,4 +85,17 @@ interface ProductRepository {
      * // TODO: di API asli aktor dari token
      */
     suspend fun hapus(actor: Session, productId: String): Resource<Unit>
+
+    /**
+     * Mengunggah atau mengganti gambar utama produk (jpg/png/webp, maks 10 MB).
+     * Hanya untuk peran OWNER.
+     * // TODO: di API asli aktor dari token
+     */
+    suspend fun uploadGambar(actor: Session, productId: String, imageUriString: String): Resource<Product>
+
+    /**
+     * Menghapus gambar utama produk. Hanya untuk peran OWNER.
+     * // TODO: di API asli aktor dari token
+     */
+    suspend fun hapusGambar(actor: Session, productId: String): Resource<Product>
 }

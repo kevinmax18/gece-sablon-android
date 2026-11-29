@@ -57,7 +57,6 @@ import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.White
 
 /**
  * Layar detail satu transaksi keuangan.
@@ -146,7 +145,7 @@ fun OwnerTransactionDetailScreen(
                                     else
                                         stringResource(R.string.owner_finance_detail_filter_expense).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = White,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -233,7 +232,7 @@ fun OwnerTransactionDetailScreen(
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ErrorRed,
-                                    contentColor = White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
                                 Icon(
@@ -286,7 +285,7 @@ fun OwnerTransactionDetailScreen(
                                 onClick = { viewModel.onDeleteConfirm() },
                                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
                             ) {
-                                Text(stringResource(R.string.owner_tx_detail_delete_btn_confirm), color = White)
+                                Text(stringResource(R.string.owner_tx_detail_delete_btn_confirm), color = MaterialTheme.colorScheme.onPrimary)
                             }
                         },
                         dismissButton = {
@@ -301,7 +300,7 @@ fun OwnerTransactionDetailScreen(
     }
 }
 
-/** Baris label–nilai untuk kartu rincian. */
+/** Baris labelâ€“nilai untuk kartu rincian. */
 @Composable
 private fun DetailRow(label: String, value: String) {
     Row(

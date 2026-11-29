@@ -47,7 +47,6 @@ import com.gecesablon.app.R
 import com.gecesablon.app.data.model.StockCategory
 import com.gecesablon.app.ui.components.GeceButton
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +88,7 @@ fun AdminStockFormScreen(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 navigationIcon = {
@@ -97,7 +96,7 @@ fun AdminStockFormScreen(
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
-                            tint = InkBlack
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -133,7 +132,7 @@ fun AdminStockFormScreen(
                     text = stringResource(R.string.admin_stock_form_category_label),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = InkBlack
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 listOf(
@@ -155,7 +154,7 @@ fun AdminStockFormScreen(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = InkBlack
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -15,47 +16,47 @@ import com.gecesablon.app.core.util.AppPreferencesRules
 import com.gecesablon.app.data.model.ThemeMode
 
 private val GeceLightColorScheme = lightColorScheme(
-    primary = InkBlack,
-    onPrimary = BackgroundCanvas,
-    primaryContainer = SurfaceCard,
-    onPrimaryContainer = TextPrimary,
-    secondary = AccentYellow,
-    onSecondary = InkBlack,
-    secondaryContainer = AccentYellow,
-    onSecondaryContainer = InkBlack,
-    tertiary = InkBlack,
-    onTertiary = BackgroundCanvas,
-    background = BackgroundCanvas,
-    onBackground = TextPrimary,
-    surface = SurfaceCard,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceVariantColor,
-    onSurfaceVariant = TextSecondary,
-    outline = BorderHairline,
-    outlineVariant = BorderHairline,
+    primary = LightGeceColorPalette.primaryInk,
+    onPrimary = LightGeceColorPalette.background,
+    primaryContainer = LightGeceColorPalette.surface,
+    onPrimaryContainer = LightGeceColorPalette.textMain,
+    secondary = LightGeceColorPalette.accent,
+    onSecondary = LightGeceColorPalette.onAccent,
+    secondaryContainer = LightGeceColorPalette.accent,
+    onSecondaryContainer = LightGeceColorPalette.onAccent,
+    tertiary = LightGeceColorPalette.primaryInk,
+    onTertiary = LightGeceColorPalette.background,
+    background = LightGeceColorPalette.background,
+    onBackground = LightGeceColorPalette.textMain,
+    surface = LightGeceColorPalette.surface,
+    onSurface = LightGeceColorPalette.textMain,
+    surfaceVariant = LightGeceColorPalette.statusReadyBg,
+    onSurfaceVariant = LightGeceColorPalette.textMuted,
+    outline = LightGeceColorPalette.border,
+    outlineVariant = LightGeceColorPalette.border,
     error = ErrorRed,
-    onError = White
+    onError = Color.White
 )
 
 private val GeceDarkColorScheme = darkColorScheme(
-    primary = DarkInkPrimary,
-    onPrimary = InkBlack,
-    primaryContainer = DarkSurfaceCard,
-    onPrimaryContainer = DarkTextPrimary,
-    secondary = AccentYellow,
-    onSecondary = InkBlack,
-    secondaryContainer = AccentYellow,
-    onSecondaryContainer = InkBlack,
-    tertiary = DarkInkPrimary,
-    onTertiary = InkBlack,
-    background = DarkBackgroundCanvas,
-    onBackground = DarkTextPrimary,
-    surface = DarkSurfaceCard,
-    onSurface = DarkTextPrimary,
-    surfaceVariant = DarkSurfaceVariantColor,
-    onSurfaceVariant = DarkTextSecondary,
-    outline = DarkBorderHairline,
-    outlineVariant = DarkBorderHairline,
+    primary = DarkGeceColorPalette.primaryInk,
+    onPrimary = DarkGeceColorPalette.onAccent,
+    primaryContainer = DarkGeceColorPalette.surface,
+    onPrimaryContainer = DarkGeceColorPalette.textMain,
+    secondary = DarkGeceColorPalette.accent,
+    onSecondary = DarkGeceColorPalette.onAccent,
+    secondaryContainer = DarkGeceColorPalette.accent,
+    onSecondaryContainer = DarkGeceColorPalette.onAccent,
+    tertiary = DarkGeceColorPalette.primaryInk,
+    onTertiary = DarkGeceColorPalette.onAccent,
+    background = DarkGeceColorPalette.background,
+    onBackground = DarkGeceColorPalette.textMain,
+    surface = DarkGeceColorPalette.surface,
+    onSurface = DarkGeceColorPalette.textMain,
+    surfaceVariant = DarkGeceColorPalette.statusReadyBg,
+    onSurfaceVariant = DarkGeceColorPalette.textMuted,
+    outline = DarkGeceColorPalette.border,
+    outlineVariant = DarkGeceColorPalette.border,
     error = DarkErrorRed,
     onError = DarkOnError
 )

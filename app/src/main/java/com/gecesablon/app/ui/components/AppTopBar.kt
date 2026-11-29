@@ -144,7 +144,7 @@ fun AdminTopBar(
                             text = roleBadge,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = GeceColors.PrimaryInk,
+                            color = GeceColors.OnAccent,
                             fontSize = 9.sp
                         )
                     }
@@ -266,7 +266,7 @@ fun OwnerHeader(
                             text = roleBadge,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = GeceColors.PrimaryInk,
+                            color = GeceColors.OnAccent,
                             fontSize = 9.sp
                         )
                     }

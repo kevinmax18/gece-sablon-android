@@ -49,15 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.R
 import com.gecesablon.app.ui.owner.admin.OwnerAdminFormViewModel
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 
 /**
  * Layar Form Tambah Akun Admin baru oleh Owner.
@@ -91,8 +85,8 @@ fun OwnerAdminFormScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SurfaceCard)
-                    .border(width = 0.5.dp, color = BorderHairline)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(width = 0.5.dp, color = MaterialTheme.colorScheme.outline)
                     .padding(horizontal = 4.dp, vertical = 8.dp)
             ) {
                 Row(
@@ -103,7 +97,7 @@ fun OwnerAdminFormScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali",
-                            tint = TextPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -113,7 +107,7 @@ fun OwnerAdminFormScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -134,7 +128,7 @@ fun OwnerAdminFormScreen(
             Box(
                 modifier = Modifier
                     .clip(ShapeBadge)
-                    .background(AccentYellow)
+                    .background(GeceColors.Accent)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -143,7 +137,7 @@ fun OwnerAdminFormScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     ),
-                    color = InkBlack
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -153,7 +147,7 @@ fun OwnerAdminFormScreen(
             Text(
                 text = stringResource(R.string.owner_admin_form_name_label),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -166,10 +160,10 @@ fun OwnerAdminFormScreen(
                 isError = uiState.nameError != null,
                 supportingText = uiState.nameError?.let { { Text(it) } },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = InkBlack,
-                    unfocusedBorderColor = BorderHairline,
-                    focusedContainerColor = SurfaceCard,
-                    unfocusedContainerColor = SurfaceCard
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
 
@@ -179,7 +173,7 @@ fun OwnerAdminFormScreen(
             Text(
                 text = stringResource(R.string.owner_admin_form_email_label),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -193,10 +187,10 @@ fun OwnerAdminFormScreen(
                 isError = uiState.emailError != null,
                 supportingText = uiState.emailError?.let { { Text(it) } },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = InkBlack,
-                    unfocusedBorderColor = BorderHairline,
-                    focusedContainerColor = SurfaceCard,
-                    unfocusedContainerColor = SurfaceCard
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
 
@@ -206,7 +200,7 @@ fun OwnerAdminFormScreen(
             Text(
                 text = stringResource(R.string.owner_admin_form_phone_label),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -220,10 +214,10 @@ fun OwnerAdminFormScreen(
                 isError = uiState.phoneError != null,
                 supportingText = uiState.phoneError?.let { { Text(it) } },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = InkBlack,
-                    unfocusedBorderColor = BorderHairline,
-                    focusedContainerColor = SurfaceCard,
-                    unfocusedContainerColor = SurfaceCard
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
 
@@ -233,7 +227,7 @@ fun OwnerAdminFormScreen(
             Text(
                 text = stringResource(R.string.owner_admin_form_password_label),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
@@ -257,14 +251,14 @@ fun OwnerAdminFormScreen(
                 supportingText = {
                     Text(
                         text = uiState.passwordError ?: stringResource(R.string.owner_admin_form_password_hint),
-                        color = if (uiState.passwordError != null) MaterialTheme.colorScheme.error else TextSecondary
+                        color = if (uiState.passwordError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = InkBlack,
-                    unfocusedBorderColor = BorderHairline,
-                    focusedContainerColor = SurfaceCard,
-                    unfocusedContainerColor = SurfaceCard
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
 
@@ -278,14 +272,14 @@ fun OwnerAdminFormScreen(
                     .height(48.dp),
                 shape = ShapeControl,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentYellow,
-                    contentColor = InkBlack
+                    containerColor = GeceColors.Accent,
+                    contentColor = GeceColors.OnAccent
                 )
             ) {
                 if (uiState.isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = InkBlack,
+                        color = MaterialTheme.colorScheme.onSurface,
                         strokeWidth = 2.dp
                     )
                 } else {

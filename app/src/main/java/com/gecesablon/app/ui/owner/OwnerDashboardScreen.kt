@@ -75,17 +75,11 @@ import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.OwnerHeader
 import com.gecesablon.app.ui.owner.components.MonthlyTrendChart
 import com.gecesablon.app.ui.components.StatusChip
-import com.gecesablon.app.ui.theme.AccentYellow
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
 import com.gecesablon.app.ui.theme.ShapePill
-import com.gecesablon.app.ui.theme.BorderHairline
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.max
@@ -382,7 +376,7 @@ private fun QuickActionTile(
             .clickable(onClick = onClick),
         shape = ShapeControl,
         colors = CardDefaults.cardColors(
-            containerColor = if (isPrimary) InkBlack else GeceColors.Surface
+            containerColor = if (isPrimary) GeceColors.OnAccent else GeceColors.Surface
         ),
         border = BorderStroke(1.dp, GeceColors.Border)
     ) {
@@ -396,7 +390,7 @@ private fun QuickActionTile(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isPrimary) AccentYellow else GeceColors.TextMain,
+                tint = if (isPrimary) GeceColors.Accent else GeceColors.TextMain,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -407,7 +401,7 @@ private fun QuickActionTile(
                     fontSize = 11.sp,
                     lineHeight = 13.sp
                 ),
-                color = if (isPrimary) AccentYellow else GeceColors.TextMain,
+                color = if (isPrimary) GeceColors.Accent else GeceColors.TextMain,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -450,7 +444,7 @@ private fun OwnerFinancialSummarySection(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = ShapeCard,
-            colors = CardDefaults.cardColors(containerColor = InkBlack),
+            colors = CardDefaults.cardColors(containerColor = GeceColors.HighlightContainer),
             border = BorderStroke(1.dp, GeceColors.Border)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -468,7 +462,7 @@ private fun OwnerFinancialSummarySection(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (isProfit) AccentYellow else GeceColors.StatusCancelledText)
+                                .background(if (isProfit) GeceColors.HighlightAccent else GeceColors.StatusCancelledText)
                         )
                         Text(
                             text = if (isProfit) {
@@ -480,7 +474,7 @@ private fun OwnerFinancialSummarySection(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp
                             ),
-                            color = if (isProfit) AccentYellow else GeceColors.StatusCancelledText,
+                            color = if (isProfit) GeceColors.HighlightAccent else GeceColors.StatusCancelledText,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -491,7 +485,7 @@ private fun OwnerFinancialSummarySection(
                     // Chip Margin
                     Surface(
                         shape = ShapePill,
-                        color = if (isProfit) AccentYellow else GeceColors.StatusCancelledBg
+                        color = if (isProfit) GeceColors.Accent else GeceColors.StatusCancelledBg
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -501,7 +495,7 @@ private fun OwnerFinancialSummarySection(
                             Icon(
                                 imageVector = if (isProfit) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
                                 contentDescription = null,
-                                tint = if (isProfit) InkBlack else GeceColors.StatusCancelledText,
+                                tint = if (isProfit) GeceColors.OnAccent else GeceColors.StatusCancelledText,
                                 modifier = Modifier.size(12.dp)
                             )
                             Text(
@@ -510,7 +504,7 @@ private fun OwnerFinancialSummarySection(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 ),
-                                color = if (isProfit) InkBlack else GeceColors.StatusCancelledText,
+                                color = if (isProfit) GeceColors.OnAccent else GeceColors.StatusCancelledText,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -526,7 +520,7 @@ private fun OwnerFinancialSummarySection(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.5).sp
                     ),
-                    color = Color.White,
+                    color = GeceColors.OnHighlight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -541,7 +535,7 @@ private fun OwnerFinancialSummarySection(
                     Text(
                         text = stringResource(R.string.owner_dashboard_finance_formula),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = GeceColors.OnHighlight.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -556,7 +550,7 @@ private fun OwnerFinancialSummarySection(
                             stringResource(R.string.owner_dashboard_margin_defisit)
                         },
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (isProfit) AccentYellow else GeceColors.StatusCancelledText,
+                        color = if (isProfit) GeceColors.HighlightAccent else GeceColors.StatusCancelledText,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -618,7 +612,7 @@ private fun OwnerFinancialSummarySection(
                     Text(
                         text = Formatter.formatRupiah(pemasukan),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -628,7 +622,7 @@ private fun OwnerFinancialSummarySection(
                     Text(
                         text = stringResource(R.string.owner_dashboard_orders_done_count, jumlahPesananSelesai),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -637,8 +631,8 @@ private fun OwnerFinancialSummarySection(
             Card(
                 modifier = Modifier.weight(1f),
                 shape = ShapeCard,
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = BorderStroke(1.dp, BorderHairline)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -647,7 +641,7 @@ private fun OwnerFinancialSummarySection(
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         ),
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -655,7 +649,7 @@ private fun OwnerFinancialSummarySection(
                     Text(
                         text = Formatter.formatRupiah(pengeluaran),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -674,7 +668,7 @@ private fun OwnerFinancialSummarySection(
                     Text(
                         text = stringResource(R.string.owner_dashboard_biggest_expense_prefix, catName),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -809,7 +803,7 @@ private fun ProductionStatusCard(
             .clickable(onClick = onClick),
         shape = ShapeCard,
         colors = CardDefaults.cardColors(
-            containerColor = if (isPriority) InkBlack else GeceColors.Surface
+            containerColor = if (isPriority) GeceColors.HighlightContainer else GeceColors.Surface
         ),
         border = BorderStroke(1.dp, GeceColors.Border)
     ) {
@@ -827,14 +821,14 @@ private fun ProductionStatusCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isPriority) AccentYellow else GeceColors.TextMuted,
+                    tint = if (isPriority) GeceColors.HighlightAccent else GeceColors.TextMuted,
                     modifier = Modifier.size(18.dp)
                 )
 
                 if (isPriority) {
                     Surface(
                         shape = ShapeBadge,
-                        color = AccentYellow
+                        color = GeceColors.Accent
                     ) {
                         Text(
                             text = stringResource(R.string.owner_dashboard_badge_priority).uppercase(Locale.US),
@@ -842,7 +836,7 @@ private fun ProductionStatusCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp
                             ),
-                            color = InkBlack,
+                            color = GeceColors.OnAccent,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -856,7 +850,7 @@ private fun ProductionStatusCard(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 22.sp
                     ),
-                    color = if (isPriority) Color.White else GeceColors.TextMain
+                    color = if (isPriority) GeceColors.OnHighlight else GeceColors.TextMain
                 )
                 Text(
                     text = label,
@@ -864,7 +858,7 @@ private fun ProductionStatusCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp
                     ),
-                    color = if (isPriority) Color.White.copy(alpha = 0.85f) else GeceColors.TextMuted,
+                    color = if (isPriority) GeceColors.OnHighlightMuted else GeceColors.TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -922,7 +916,7 @@ private fun OwnerRecentOrdersSection(
 
         if (orders.isEmpty()) {
             Text(
-                text = "Belum ada pesanan terbaru.",
+                text = stringResource(R.string.owner_dashboard_no_recent_orders),
                 style = MaterialTheme.typography.bodySmall,
                 color = GeceColors.TextMuted,
                 modifier = Modifier.padding(vertical = 12.dp)
@@ -1085,10 +1079,10 @@ private fun StockGroupCard(
                     Surface(
                         modifier = Modifier.weight(1f),
                         shape = ShapeControl,
-                        color = if (stock.isMenipis) GeceColors.StatusPendingBg.copy(alpha = 0.25f) else GeceColors.Background,
+                        color = if (stock.isMenipis) GeceColors.StatusPendingBg.copy(alpha = 0.12f) else GeceColors.Background,
                         border = BorderStroke(
                             0.5.dp,
-                            if (stock.isMenipis) AccentYellow else GeceColors.Border
+                            if (stock.isMenipis) GeceColors.Accent.copy(alpha = 0.6f) else GeceColors.Border
                         )
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {

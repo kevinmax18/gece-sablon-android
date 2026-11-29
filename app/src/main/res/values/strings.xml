@@ -771,8 +771,6 @@
     <string name="owner_product_desc_placeholder">Tuliskan keunggulan produk dan spesifikasi bahan...</string>
     <string name="owner_product_price_label">Harga Dasar (Ukuran Standar)</string>
     <string name="owner_product_price_placeholder">65000</string>
-    <string name="owner_product_image_title">Pratinjau Gambar Produk</string>
-    <string name="owner_product_image_note">Gambar produk saat ini menggunakan placeholder default GeCe Studio.</string>
     <string name="owner_product_color_title">Pilihan Varian Warna</string>
     <string name="owner_product_color_subtitle">Minimal 1 warna (nama dan kode hex valid)</string>
     <string name="owner_product_btn_add_color">Tambah Warna</string>
@@ -899,4 +897,55 @@
     <string name="admin_stock_min_short_format">Min: %1$d %2$s</string>
     <string name="staff_orders_badge_workshop">WORKSHOP DTF</string>
     <string name="owner_finance_portion_format">%1$s porsi</string>
+
+    <!-- Tahap 7C: Gambar Produk, Kontak Workshop, Slide Welcome -->
+    <string name="product_image_label">Gambar Produk</string>
+    <string name="product_image_pick">Pilih Gambar</string>
+    <string name="product_image_change">Ganti Gambar</string>
+    <string name="product_image_remove">Hapus Gambar</string>
+    <string name="product_image_ratio_hint">Rasio 4:3 (JPG/PNG/WEBP, maks 10 MB)</string>
+    <string name="welcome_slide_ratio_hint">Rekomendasi 1600x900 px (rasio 16:9, JPG/PNG/WEBP, maks 10 MB)</string>
+    <string name="welcome_slide_ratio_warning">Rasio gambar menyimpang dari 16:9, sebagian gambar akan terpotong.</string>
+
+    <string name="workshop_contact_edit_title">Info Kontak Workshop</string>
+    <string name="workshop_contact_edit_subtitle">Perbarui kontak &amp; jam operasional</string>
+    <string name="workshop_contact_saved">Info kontak workshop disimpan</string>
+    <string name="workshop_contact_name_label">Nama Workshop</string>
+    <string name="workshop_contact_whatsapp_label">Nomor WhatsApp</string>
+    <string name="workshop_contact_address_label">Alamat Workshop</string>
+    <string name="workshop_contact_hours_label">Jam Operasional</string>
+    <string name="workshop_contact_email_label">Email (Opsional)</string>
+    <string name="workshop_contact_maps_label">Tautan Peta (Opsional)</string>
+    <string name="workshop_contact_instagram_label">Instagram (Opsional)</string>
+
+    <string name="welcome_slides_manage_title">Slide Welcome</string>
+    <string name="welcome_slides_manage_subtitle">Kelola gambar banner halaman awal</string>
+    <string name="welcome_slide_add_title">Tambah Slide</string>
+    <string name="welcome_slide_image_label">Gambar Slide</string>
+    <string name="welcome_slide_title_label">Judul Slide (Opsional)</string>
+    <string name="welcome_slide_active_label">Aktifkan Slide</string>
+    <string name="welcome_slide_delete_title">Hapus Slide?</string>
+    <string name="welcome_slide_delete_message">Slide ini akan dihapus secara permanen.</string>
+    <string name="welcome_slides_empty_title">Belum Ada Slide</string>
+    <string name="welcome_slides_empty_subtitle">Tambahkan hingga 6 slide aktif untuk halaman Welcome.</string>
+    <string name="welcome_slide_no_title">Tanpa Judul</string>
+
+    <string name="account_menu_workshop_contact">Info Kontak Workshop</string>
+    <string name="account_menu_workshop_contact_sub">Atur nomor WhatsApp, alamat, dan jam buka</string>
+    <string name="account_menu_welcome_slides">Slide Welcome</string>
+    <string name="account_menu_welcome_slides_sub">Atur gambar banner halaman Welcome</string>
+
+    <string name="action_save">Simpan</string>
+    <string name="action_delete">Hapus</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_inactive">Nonaktif</string>
+    <string name="owner_products_size_count">%d ukuran</string>
+    <string name="owner_dashboard_no_recent_orders">Belum ada pesanan terbaru.</string>
+    <string name="owner_product_size_item_label">Ukuran %1$s</string>
+    <string name="order_form_material_prefix">Bahan: %1$s</string>
+    <string name="order_form_unit_price_format">Harga Satuan: %1$s /pcs</string>
+    <string name="order_form_options_count">%1$d Opsi</string>
+    <string name="order_form_color_title">Pilih Warna: %1$s</string>
+    <string name="order_form_size_title">Pilih Ukuran</string>
+    <string name="order_form_quantity_title">Jumlah Pemesanan (pcs)</string>
 </resources>

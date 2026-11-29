@@ -59,16 +59,10 @@ import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 
 /**
  * Layar Kelola Kategori Produk Owner:
@@ -118,7 +112,7 @@ fun OwnerCategoriesScreen(
                     Text(
                         text = stringResource(R.string.owner_categories_name_label),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
@@ -127,7 +121,7 @@ fun OwnerCategoriesScreen(
                         placeholder = {
                             Text(
                                 text = stringResource(R.string.owner_categories_name_placeholder),
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         isError = uiState.formNamaError != null,
@@ -135,10 +129,10 @@ fun OwnerCategoriesScreen(
                         shape = ShapeControl,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = InkBlack,
-                            unfocusedBorderColor = BorderHairline,
-                            focusedContainerColor = SurfaceCard,
-                            unfocusedContainerColor = SurfaceCard
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
                         )
                     )
                     uiState.formNamaError?.let { err ->
@@ -156,15 +150,15 @@ fun OwnerCategoriesScreen(
                     onClick = viewModel::submitCategoryForm,
                     enabled = !uiState.isActionInProgress,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkBlack,
-                        contentColor = Color.White
+                        containerColor = GeceColors.HighlightContainer,
+                        contentColor = GeceColors.OnHighlight
                     ),
                     shape = ShapeControl
                 ) {
                     if (uiState.isActionInProgress) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = Color.White,
+                            color = GeceColors.OnHighlight,
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -177,10 +171,10 @@ fun OwnerCategoriesScreen(
                     onClick = viewModel::dismissFormDialog,
                     enabled = !uiState.isActionInProgress
                 ) {
-                    Text(stringResource(R.string.owner_categories_dialog_cancel), color = TextSecondary)
+                    Text(stringResource(R.string.owner_categories_dialog_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = SurfaceCard,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = ShapeCard
         )
     }
@@ -199,7 +193,7 @@ fun OwnerCategoriesScreen(
                 Text(
                     text = stringResource(R.string.owner_categories_dialog_delete_msg, cat.nama),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -208,14 +202,14 @@ fun OwnerCategoriesScreen(
                     enabled = !uiState.isActionInProgress,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = Color.White
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     shape = ShapeControl
                 ) {
                     if (uiState.isActionInProgress) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onError,
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -228,10 +222,10 @@ fun OwnerCategoriesScreen(
                     onClick = viewModel::dismissDeleteDialog,
                     enabled = !uiState.isActionInProgress
                 ) {
-                    Text(stringResource(R.string.owner_categories_dialog_cancel), color = TextSecondary)
+                    Text(stringResource(R.string.owner_categories_dialog_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = SurfaceCard,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = ShapeCard
         )
     }
@@ -266,7 +260,7 @@ fun OwnerCategoriesScreen(
                 Text(
                     text = "Daftar Kategori (${uiState.categories.size})",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -275,8 +269,8 @@ fun OwnerCategoriesScreen(
                 Button(
                     onClick = viewModel::openAddDialog,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkBlack,
-                        contentColor = Color.White
+                        containerColor = GeceColors.HighlightContainer,
+                        contentColor = GeceColors.OnHighlight
                     ),
                     shape = ShapeControl,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -346,8 +340,8 @@ private fun CategoryItemCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = ShapeCard,
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderHairline)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier
@@ -360,13 +354,13 @@ private fun CategoryItemCard(
                     .size(40.dp)
                     .clip(ShapeControl)
                     .background(GeceColors.Background)
-                    .border(1.dp, BorderHairline, ShapeControl),
+                    .border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Category,
                     contentDescription = null,
-                    tint = InkBlack,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -377,7 +371,7 @@ private fun CategoryItemCard(
                 Text(
                     text = category.nama,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -385,7 +379,7 @@ private fun CategoryItemCard(
                 Text(
                     text = "ID: ${category.id}",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -399,7 +393,7 @@ private fun CategoryItemCard(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Ubah Kategori",
-                        tint = InkBlack,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                 }

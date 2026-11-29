@@ -66,15 +66,10 @@ import com.gecesablon.app.ui.owner.components.FinanceSummaryCards
 import com.gecesablon.app.ui.owner.components.IncomeSourceCard
 import com.gecesablon.app.ui.owner.components.MonthlyTrendChart
 import com.gecesablon.app.ui.owner.finance.TransactionListItem
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 /**
@@ -193,8 +188,8 @@ fun OwnerFinanceScreen(
                             },
                             label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedContainerColor = GeceColors.Accent,
+                                selectedLabelColor = GeceColors.OnAccent,
                                 containerColor = GeceColors.Surface,
                                 labelColor = GeceColors.TextMain
                             )
@@ -268,12 +263,12 @@ fun OwnerFinanceScreen(
                                 Text(
                                     text = stringResource(R.string.owner_finance_tx_title),
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = stringResource(R.string.owner_finance_tx_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -363,15 +358,15 @@ fun OwnerFinanceScreen(
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = null,
-                                    tint = TextSecondary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                             },
                             singleLine = true,
                             shape = ShapeControl,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = InkBlack,
-                                unfocusedBorderColor = BorderHairline,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                                 focusedContainerColor = GeceColors.Background,
                                 unfocusedContainerColor = GeceColors.Background
                             )
@@ -387,10 +382,10 @@ fun OwnerFinanceScreen(
                                     onClick = { viewModel.onFilterTypeChange(null) },
                                     label = { Text(stringResource(R.string.owner_finance_detail_filter_all)) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = InkBlack,
-                                        selectedLabelColor = AccentYellow,
+                                        selectedContainerColor = GeceColors.Accent,
+                                        selectedLabelColor = GeceColors.OnAccent,
                                         containerColor = GeceColors.Surface,
-                                        labelColor = TextPrimary
+                                        labelColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                             }
@@ -403,7 +398,7 @@ fun OwnerFinanceScreen(
                                         selectedContainerColor = GeceColors.StatusSuccessBg,
                                         selectedLabelColor = GeceColors.StatusSuccessText,
                                         containerColor = GeceColors.Surface,
-                                        labelColor = TextPrimary
+                                        labelColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                             }
@@ -416,7 +411,7 @@ fun OwnerFinanceScreen(
                                         selectedContainerColor = GeceColors.StatusCancelledBg,
                                         selectedLabelColor = GeceColors.StatusCancelledText,
                                         containerColor = GeceColors.Surface,
-                                        labelColor = TextPrimary
+                                        labelColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                             }
@@ -468,8 +463,8 @@ fun OwnerFinanceScreen(
                             .height(48.dp),
                         shape = ShapeControl,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = InkBlack,
-                            contentColor = AccentYellow
+                            containerColor = GeceColors.HighlightContainer,
+                            contentColor = GeceColors.OnHighlight
                         )
                     ) {
                         Text(

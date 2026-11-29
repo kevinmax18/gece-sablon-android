@@ -190,4 +190,32 @@ class RemoteProductRepository(
         }
         return safeApiCallUnit { api.deleteProduct(productId) }
     }
+
+    override suspend fun uploadGambar(
+        actor: Session,
+        productId: String,
+        imageUriString: String
+    ): Resource<Product> {
+        if (actor.role != Role.OWNER) {
+            return Resource.Error("Hanya Owner yang dapat mengubah gambar produk.")
+        }
+        // TODO: ganti ke Retrofit setelah endpoint siap
+        val current = getProductByIdForOwner(productId, actor)
+        if (current !is Resource.Success) {
+            return Resource.Error((current as? Resource.Error)?.message ?: "Produk tidak ditemukan.")
+        }
+        return Resource.Success(current.data.copy(gambarUrl = imageUriString))
+    }
+
+    override suspend fun hapusGambar(actor: Session, productId: String): Resource<Product> {
+        if (actor.role != Role.OWNER) {
+            return Resource.Error("Hanya Owner yang dapat menghapus gambar produk.")
+        }
+        // TODO: ganti ke Retrofit setelah endpoint siap
+        val current = getProductByIdForOwner(productId, actor)
+        if (current !is Resource.Success) {
+            return Resource.Error((current as? Resource.Error)?.message ?: "Produk tidak ditemukan.")
+        }
+        return Resource.Success(current.data.copy(gambarUrl = null))
+    }
 }

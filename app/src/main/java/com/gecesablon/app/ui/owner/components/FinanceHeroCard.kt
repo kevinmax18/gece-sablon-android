@@ -35,22 +35,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
-import com.gecesablon.app.ui.theme.AccentYellow
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapePill
-import com.gecesablon.app.ui.theme.TextSecondary
 import java.util.Locale
 import kotlin.math.abs
 
 /**
  * Kartu hitam besar ringkasan laba/rugi bersih sesuai Figma:
- * - Baris atas: titik status + "LABA BERSIH" / "RUGI BERSIH" dan chip margin ("x,x% Margin" / "—")
+ * - Baris atas: titik status + "LABA BERSIH" / "RUGI BERSIH" dan chip margin ("x,x% Margin" / "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â")
  * - Nominal besar
  * - Garis pemisah
- * - Baris "Pemasukan Rp… - Pengeluaran Rp…"
- * - Chip perbandingan "vs periode sebelumnya +Rp…/-Rp…" (hanya bila pembanding punya pemasukan atau pengeluaran)
+ * - Baris "Pemasukan RpÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ - Pengeluaran RpÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦"
+ * - Chip perbandingan "vs periode sebelumnya +RpÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦/-RpÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" (hanya bila pembanding punya pemasukan atau pengeluaran)
  */
 @Composable
 fun FinanceHeroCard(
@@ -71,7 +68,7 @@ fun FinanceHeroCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = ShapeCard,
-        colors = CardDefaults.cardColors(containerColor = InkBlack),
+        colors = CardDefaults.cardColors(containerColor = GeceColors.HighlightContainer),
         border = BorderStroke(1.dp, GeceColors.Border)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -90,7 +87,7 @@ fun FinanceHeroCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(if (isProfit) AccentYellow else GeceColors.StatusCancelledText)
+                            .background(if (isProfit) GeceColors.HighlightAccent else GeceColors.StatusCancelledText)
                     )
                     Text(
                         text = if (isProfit) {
@@ -102,7 +99,7 @@ fun FinanceHeroCard(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp
                         ),
-                        color = if (isProfit) AccentYellow else GeceColors.StatusCancelledText,
+                        color = if (isProfit) GeceColors.HighlightAccent else GeceColors.StatusCancelledText,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -113,7 +110,7 @@ fun FinanceHeroCard(
                 // Chip Margin di kanan
                 Surface(
                     shape = ShapePill,
-                    color = if (isProfit) AccentYellow else GeceColors.StatusCancelledBg
+                    color = if (isProfit) GeceColors.Accent else GeceColors.StatusCancelledBg
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -124,7 +121,7 @@ fun FinanceHeroCard(
                             Icon(
                                 imageVector = if (isProfit) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
                                 contentDescription = null,
-                                tint = if (isProfit) InkBlack else GeceColors.StatusCancelledText,
+                                tint = if (isProfit) GeceColors.OnAccent else GeceColors.StatusCancelledText,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -134,7 +131,7 @@ fun FinanceHeroCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             ),
-                            color = if (isProfit) InkBlack else GeceColors.StatusCancelledText,
+                            color = if (isProfit) GeceColors.OnAccent else GeceColors.StatusCancelledText,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -151,7 +148,7 @@ fun FinanceHeroCard(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.5).sp
                 ),
-                color = Color.White,
+                color = GeceColors.OnHighlight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -161,7 +158,7 @@ fun FinanceHeroCard(
             // Garis Pemisah
             HorizontalDivider(
                 thickness = 0.5.dp,
-                color = Color.White.copy(alpha = 0.15f)
+                color = GeceColors.OnHighlight.copy(alpha = 0.15f)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -179,7 +176,7 @@ fun FinanceHeroCard(
                         Formatter.formatRupiah(totalPengeluaran)
                     ),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = TextSecondary.copy(alpha = 0.9f),
+                    color = GeceColors.OnHighlightMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -195,7 +192,7 @@ fun FinanceHeroCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp
                         ),
-                        color = if (diffProfitVsPrev >= 0) AccentYellow else GeceColors.StatusCancelledText,
+                        color = if (diffProfitVsPrev >= 0) GeceColors.HighlightAccent else GeceColors.StatusCancelledText,
                         maxLines = 1,
                         softWrap = false
                     )

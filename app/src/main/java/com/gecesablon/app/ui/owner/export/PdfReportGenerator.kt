@@ -68,7 +68,7 @@ object PdfReportGenerator {
         }
 
         val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(107, 114, 128) // TextSecondary
+            color = Color.rgb(107, 114, 128) // MaterialTheme.colorScheme.onSurfaceVariant
             textSize = 9f
         }
 
@@ -79,7 +79,7 @@ object PdfReportGenerator {
         }
 
         val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(249, 250, 251) // SurfaceCard
+            color = Color.rgb(249, 250, 251) // MaterialTheme.colorScheme.surface
             style = Paint.Style.FILL
         }
 
@@ -177,7 +177,7 @@ object PdfReportGenerator {
                     activeCategories.forEachIndexed { idx, cat ->
                         val catTotal = categoryTotals[cat] ?: 0L
                         val textCat = "${cat.displayName()}: ${Formatter.formatRupiah(catTotal)}"
-                        canvas.drawText("• $textCat", catX, catY + 9f, textPaint)
+                        canvas.drawText("â€¢ $textCat", catX, catY + 9f, textPaint)
 
                         if (idx % 2 == 0) {
                             catX = MARGIN_X + catColWidth + 20f

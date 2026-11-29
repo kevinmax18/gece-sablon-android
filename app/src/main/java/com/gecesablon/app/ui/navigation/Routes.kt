@@ -83,6 +83,10 @@ object Routes {
     // Menggantikan ADMIN_MANUAL_ORDER; didaftarkan di level AppNavHost melalui staffOrderRoutes
     const val STAFF_MANUAL_ORDER = "staff_manual_order"
 
+    // Rute Staf Bersama (Admin & Owner) – Tahap 7C
+    const val STAFF_WORKSHOP_CONTACT = "staff_workshop_contact"
+    const val STAFF_WELCOME_SLIDES = "staff_welcome_slides"
+
     // Helper: bangun rute Detail Produk
     fun productDetailRoute(productId: String): String = "product_detail/$productId"
 

@@ -57,6 +57,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import android.provider.OpenableColumns
+import androidx.compose.foundation.layout.aspectRatio
+import com.gecesablon.app.core.util.ImageRatioRules
+import com.gecesablon.app.ui.components.ProductImage
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,19 +86,18 @@ import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.PresetColors
 import com.gecesablon.app.core.util.ProductRules
+import com.gecesablon.app.ui.components.GeceAlertDialog
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
+import com.gecesablon.app.ui.components.geceCheckboxColors
+import com.gecesablon.app.ui.components.geceFilterChipBorder
+import com.gecesablon.app.ui.components.geceFilterChipColors
+import com.gecesablon.app.ui.components.geceRadioButtonColors
+import com.gecesablon.app.ui.components.geceSwitchColors
+import com.gecesablon.app.ui.components.geceTextFieldColors
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.SurfaceVariantColor
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
-import com.gecesablon.app.ui.theme.White
 import com.gecesablon.app.ui.theme.ShapePill
 
 /**
@@ -112,6 +118,25 @@ fun OwnerProductFormScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val mimeType = context.contentResolver.getType(uri)
+            var sizeBytes: Long? = null
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (idx >= 0 && !cursor.isNull(idx)) {
+                        sizeBytes = cursor.getLong(idx)
+                    }
+                }
+            }
+            viewModel.onImageSelected(uri.toString(), mimeType, sizeBytes)
+        }
+    }
 
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
 
@@ -129,14 +154,14 @@ fun OwnerProductFormScreen(
                 Text(
                     text = stringResource(R.string.owner_product_delete_dialog_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.owner_product_delete_dialog_msg, uiState.nama),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -156,11 +181,11 @@ fun OwnerProductFormScreen(
                 TextButton(onClick = viewModel::dismissDeleteDialog) {
                     Text(
                         text = stringResource(R.string.owner_product_delete_cancel),
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
-            containerColor = SurfaceCard,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = ShapeCard
         )
     }
@@ -198,14 +223,73 @@ fun OwnerProductFormScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                // Gambar Produk
+                val displayedImage = uiState.pendingImageUri ?: uiState.gambarUrl
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.product_image_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = GeceColors.TextMain
+                    )
+                    Text(
+                        text = stringResource(R.string.product_image_ratio_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GeceColors.TextMuted,
+                        maxLines = 2
+                    )
+                    ProductImage(
+                        imagePath = displayedImage,
+                        contentDescription = stringResource(R.string.product_image_label),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(ImageRatioRules.PRODUCT_IMAGE_ASPECT_RATIO)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { imagePickerLauncher.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = if (displayedImage != null) {
+                                    stringResource(R.string.product_image_change)
+                                } else {
+                                    stringResource(R.string.product_image_pick)
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (displayedImage != null) {
+                            OutlinedButton(
+                                onClick = { viewModel.onRemoveImage() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.product_image_remove),
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    uiState.imageError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
                 // =====================================================================
                 // 1. DATA UMUM PRODUK
                 // =====================================================================
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = BorderStroke(1.dp, BorderHairline)
+                    colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
+                    border = BorderStroke(1.dp, GeceColors.Border)
                 ) {
                     Column(
                         modifier = Modifier
@@ -219,7 +303,7 @@ fun OwnerProductFormScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             ),
-                            color = TextPrimary
+                            color = GeceColors.TextMain
                         )
 
                         // Status Aktif/Nonaktif
@@ -232,14 +316,14 @@ fun OwnerProductFormScreen(
                                 Text(
                                     text = stringResource(R.string.owner_product_status_label),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = TextPrimary,
+                                    color = GeceColors.TextMain,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = stringResource(R.string.owner_product_status_hint),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -248,22 +332,22 @@ fun OwnerProductFormScreen(
                                 checked = uiState.aktif,
                                 onCheckedChange = viewModel::onAktifChanged,
                                 colors = SwitchDefaults.colors(
-                                    checkedThumbColor = InkBlack,
-                                    checkedTrackColor = AccentYellow,
-                                    uncheckedThumbColor = TextSecondary,
-                                    uncheckedTrackColor = SurfaceVariantColor
+                                    checkedThumbColor = GeceColors.OnAccent,
+                                    checkedTrackColor = GeceColors.Accent,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                                 )
                             )
                         }
 
-                        HorizontalDivider(thickness = 0.8.dp, color = BorderHairline)
+                        HorizontalDivider(thickness = 0.8.dp, color = MaterialTheme.colorScheme.outline)
 
                         // Nama Produk
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = stringResource(R.string.owner_product_name_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = GeceColors.TextMain
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             OutlinedTextField(
@@ -272,7 +356,7 @@ fun OwnerProductFormScreen(
                                 placeholder = {
                                     Text(
                                         text = stringResource(R.string.owner_product_name_placeholder),
-                                        color = TextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 isError = uiState.namaError != null,
@@ -296,7 +380,7 @@ fun OwnerProductFormScreen(
                             Text(
                                 text = stringResource(R.string.owner_product_category_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = GeceColors.TextMain
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             ExposedDropdownMenuBox(
@@ -312,7 +396,7 @@ fun OwnerProductFormScreen(
                                     placeholder = {
                                         Text(
                                             text = stringResource(R.string.owner_product_category_placeholder),
-                                            color = TextSecondary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     },
                                     trailingIcon = {
@@ -328,11 +412,11 @@ fun OwnerProductFormScreen(
                                 ExposedDropdownMenu(
                                     expanded = categoryDropdownExpanded,
                                     onDismissRequest = { categoryDropdownExpanded = false },
-                                    modifier = Modifier.background(SurfaceCard)
+                                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                                 ) {
                                     uiState.categories.forEach { cat ->
                                         DropdownMenuItem(
-                                            text = { Text(text = cat.nama, color = TextPrimary) },
+                                            text = { Text(text = cat.nama, color = MaterialTheme.colorScheme.onSurface) },
                                             onClick = {
                                                 viewModel.onCategoryIdSelected(cat.id)
                                                 categoryDropdownExpanded = false
@@ -356,7 +440,7 @@ fun OwnerProductFormScreen(
                             Text(
                                 text = stringResource(R.string.owner_product_fabric_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = GeceColors.TextMain
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             OutlinedTextField(
@@ -365,7 +449,7 @@ fun OwnerProductFormScreen(
                                 placeholder = {
                                     Text(
                                         text = stringResource(R.string.owner_product_fabric_placeholder),
-                                        color = TextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 isError = uiState.bahanError != null,
@@ -394,7 +478,7 @@ fun OwnerProductFormScreen(
                                 Text(
                                     text = stringResource(R.string.owner_product_desc_label),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = TextPrimary
+                                    color = GeceColors.TextMain
                                 )
                                 Text(
                                     text = "${uiState.deskripsi.length}/${ProductRules.MAX_DESKRIPSI_LENGTH}",
@@ -402,7 +486,7 @@ fun OwnerProductFormScreen(
                                     color = if (uiState.deskripsi.length > ProductRules.MAX_DESKRIPSI_LENGTH) {
                                         MaterialTheme.colorScheme.error
                                     } else {
-                                        TextSecondary
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     }
                                 )
                             }
@@ -413,7 +497,7 @@ fun OwnerProductFormScreen(
                                 placeholder = {
                                     Text(
                                         text = stringResource(R.string.owner_product_desc_placeholder),
-                                        color = TextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 minLines = 3,
@@ -438,7 +522,7 @@ fun OwnerProductFormScreen(
                             Text(
                                 text = stringResource(R.string.owner_product_price_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = TextPrimary
+                                color = GeceColors.TextMain
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             OutlinedTextField(
@@ -447,14 +531,14 @@ fun OwnerProductFormScreen(
                                 placeholder = {
                                     Text(
                                         text = stringResource(R.string.owner_product_price_placeholder),
-                                        color = TextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 prefix = {
                                     Text(
                                         text = "Rp ",
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = GeceColors.TextMain
                                     )
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -469,7 +553,7 @@ fun OwnerProductFormScreen(
                                 Text(
                                     text = Formatter.formatRupiah(parsedPrice) + " " + stringResource(R.string.detail_product_per_pcs),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 2.dp, start = 4.dp)
                                 )
                             }
@@ -482,44 +566,6 @@ fun OwnerProductFormScreen(
                                 )
                             }
                         }
-
-                        // Informasi Gambar Produk (Placeholder)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(ShapeControl)
-                                .background(GeceColors.Background)
-                                .border(1.dp, BorderHairline, ShapeControl)
-                                .padding(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Image,
-                                    contentDescription = null,
-                                    tint = TextSecondary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.owner_product_image_title),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.owner_product_image_note),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = TextSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -529,8 +575,8 @@ fun OwnerProductFormScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = BorderStroke(1.dp, BorderHairline)
+                    colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
+                    border = BorderStroke(1.dp, GeceColors.Border)
                 ) {
                     Column(
                         modifier = Modifier
@@ -550,22 +596,22 @@ fun OwnerProductFormScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
-                                    color = TextPrimary,
+                                    color = GeceColors.TextMain,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = stringResource(R.string.owner_product_material_subtitle),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = TextSecondary,
-                                    maxLines = 1,
+                                    color = GeceColors.TextMuted,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             TextButton(
                                 onClick = viewModel::addMaterialRow,
-                                colors = ButtonDefaults.textButtonColors(contentColor = InkBlack)
+                                colors = ButtonDefaults.textButtonColors(contentColor = GeceColors.TextMain)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
@@ -614,8 +660,8 @@ fun OwnerProductFormScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = BorderStroke(1.dp, BorderHairline)
+                    colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
+                    border = BorderStroke(1.dp, GeceColors.Border)
                 ) {
                     Column(
                         modifier = Modifier
@@ -635,22 +681,22 @@ fun OwnerProductFormScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 15.sp
                                     ),
-                                    color = TextPrimary,
+                                    color = GeceColors.TextMain,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = stringResource(R.string.owner_product_color_subtitle),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = TextSecondary,
-                                    maxLines = 1,
+                                    color = GeceColors.TextMuted,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
 
                             TextButton(
                                 onClick = viewModel::addColorRow,
-                                colors = ButtonDefaults.textButtonColors(contentColor = InkBlack)
+                                colors = ButtonDefaults.textButtonColors(contentColor = GeceColors.TextMain)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
@@ -676,7 +722,7 @@ fun OwnerProductFormScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ),
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -707,7 +753,7 @@ fun OwnerProductFormScreen(
                                                         .size(10.dp)
                                                         .clip(CircleShape)
                                                         .background(chipColor)
-                                                        .border(0.5.dp, BorderHairline, CircleShape)
+                                                        .border(0.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                                 )
                                                 Text(
                                                     text = preset.nama,
@@ -719,12 +765,12 @@ fun OwnerProductFormScreen(
                                         shape = ShapeControl,
                                         colors = FilterChipDefaults.filterChipColors(
                                             containerColor = GeceColors.Background,
-                                            labelColor = TextPrimary
+                                            labelColor = MaterialTheme.colorScheme.onSurface
                                         ),
                                         border = FilterChipDefaults.filterChipBorder(
                                             enabled = true,
                                             selected = false,
-                                            borderColor = BorderHairline
+                                            borderColor = MaterialTheme.colorScheme.outline
                                         )
                                     )
                                 }
@@ -762,8 +808,8 @@ fun OwnerProductFormScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = BorderStroke(1.dp, BorderHairline)
+                    colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
+                    border = BorderStroke(1.dp, GeceColors.Border)
                 ) {
                     Column(
                         modifier = Modifier
@@ -778,12 +824,12 @@ fun OwnerProductFormScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 ),
-                                color = TextPrimary
+                                color = GeceColors.TextMain
                             )
                             Text(
                                 text = stringResource(R.string.owner_product_size_subtitle),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
@@ -821,18 +867,18 @@ fun OwnerProductFormScreen(
                                             viewModel.toggleSizeSelection(sizeItem.label, isChecked)
                                         },
                                         colors = CheckboxDefaults.colors(
-                                            checkedColor = InkBlack,
-                                            checkmarkColor = AccentYellow,
-                                            uncheckedColor = TextSecondary
+                                            checkedColor = GeceColors.Accent,
+                                            checkmarkColor = GeceColors.OnAccent,
+                                            uncheckedColor = GeceColors.TextMuted
                                         )
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Ukuran ${sizeItem.label}",
+                                        text = stringResource(R.string.owner_product_size_item_label, sizeItem.label),
                                         style = MaterialTheme.typography.bodyMedium.copy(
                                             fontWeight = if (sizeItem.isSelected) FontWeight.Bold else FontWeight.Normal
                                         ),
-                                        color = TextPrimary,
+                                        color = GeceColors.TextMain,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -848,7 +894,7 @@ fun OwnerProductFormScreen(
                                             Text(
                                                 text = "+Rp ",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                color = TextSecondary
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -876,13 +922,13 @@ fun OwnerProductFormScreen(
                         .height(48.dp),
                     shape = ShapeControl,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentYellow,
-                        contentColor = InkBlack
+                        containerColor = GeceColors.Accent,
+                        contentColor = GeceColors.OnAccent
                     )
                 ) {
                     if (uiState.isSubmitting) {
                         CircularProgressIndicator(
-                            color = InkBlack,
+                            color = GeceColors.OnAccent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(20.dp)
                         )
@@ -971,7 +1017,7 @@ private fun MaterialRowEditor(
             .fillMaxWidth()
             .clip(ShapeControl)
             .background(GeceColors.Background)
-            .border(1.dp, BorderHairline, ShapeControl)
+            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -985,8 +1031,8 @@ private fun MaterialRowEditor(
                 selected = item.isDefault,
                 onClick = onSetDefault,
                 colors = RadioButtonDefaults.colors(
-                    selectedColor = InkBlack,
-                    unselectedColor = TextSecondary
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = Modifier.size(24.dp)
             )
@@ -999,7 +1045,7 @@ private fun MaterialRowEditor(
                     Text(
                         text = stringResource(R.string.owner_product_material_name_placeholder),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1018,7 +1064,7 @@ private fun MaterialRowEditor(
                     Text(
                         text = stringResource(R.string.owner_product_material_extra_placeholder),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1037,7 +1083,7 @@ private fun MaterialRowEditor(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.owner_product_btn_remove_material_row),
-                    tint = if (canRemove) MaterialTheme.colorScheme.error else TextSecondary.copy(alpha = 0.4f),
+                    tint = if (canRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1052,13 +1098,13 @@ private fun MaterialRowEditor(
                 Box(
                     modifier = Modifier
                         .clip(ShapePill)
-                        .background(AccentYellow)
+                        .background(GeceColors.Accent)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.owner_product_material_badge_default),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        color = InkBlack
+                        color = GeceColors.OnAccent
                     )
                 }
             }
@@ -1090,7 +1136,7 @@ private fun ColorRowEditor(
             .fillMaxWidth()
             .clip(ShapeControl)
             .background(GeceColors.Background)
-            .border(1.dp, BorderHairline, ShapeControl)
+            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -1105,7 +1151,7 @@ private fun ColorRowEditor(
                     .size(32.dp)
                     .clip(CircleShape)
                     .background(parsedColor)
-                    .border(1.dp, BorderHairline, CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
             )
 
             // Nama Warna
@@ -1116,7 +1162,7 @@ private fun ColorRowEditor(
                     Text(
                         text = stringResource(R.string.owner_product_color_name_placeholder),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1138,7 +1184,7 @@ private fun ColorRowEditor(
                     Text(
                         text = stringResource(R.string.owner_product_color_hex_placeholder),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 isError = !isHexValid && item.hex.isNotEmpty(),
@@ -1157,7 +1203,7 @@ private fun ColorRowEditor(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = stringResource(R.string.owner_product_btn_remove_color_row),
-                    tint = if (canRemove) MaterialTheme.colorScheme.error else TextSecondary.copy(alpha = 0.4f),
+                    tint = if (canRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1176,11 +1222,4 @@ private fun ColorRowEditor(
 }
 
 @Composable
-private fun formTextFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = GeceColors.Background,
-    unfocusedContainerColor = GeceColors.Background,
-    focusedBorderColor = InkBlack,
-    unfocusedBorderColor = BorderHairline,
-    focusedTextColor = TextPrimary,
-    unfocusedTextColor = TextPrimary
-)
+private fun formTextFieldColors() = geceTextFieldColors()

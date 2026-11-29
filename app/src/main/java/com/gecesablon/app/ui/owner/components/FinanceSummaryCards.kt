@@ -133,22 +133,21 @@ fun FinanceSummaryCards(
                         modifier = Modifier.weight(1f)
                     )
 
-                    val ratioOmzetText = if (expenseRatioToIncome != null) {
-                        stringResource(R.string.owner_finance_percent_omzet, Formatter.formatPercent(expenseRatioToIncome, 0))
-                    } else {
-                        stringResource(R.string.owner_finance_percent_omzet, "\u2014")
+                    if (expenseRatioToIncome != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.owner_finance_percent_omzet,
+                                Formatter.formatPercent(expenseRatioToIncome, 0)
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp
+                            ),
+                            color = GeceColors.TextMuted,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-
-                    Text(
-                        text = ratioOmzetText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp
-                        ),
-                        color = GeceColors.TextMuted,
-                        maxLines = 1,
-                        softWrap = false
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))

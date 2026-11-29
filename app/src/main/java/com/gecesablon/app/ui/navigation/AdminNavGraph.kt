@@ -107,7 +107,13 @@ fun NavGraphBuilder.adminNavGraph(
                 },
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToAbout = onNavigateToAbout,
-                onLogout = onLogout
+                onLogout = onLogout,
+                onNavigateToWorkshopContact = {
+                    navController.navigate(Routes.STAFF_WORKSHOP_CONTACT)
+                },
+                onNavigateToWelcomeSlides = {
+                    navController.navigate(Routes.STAFF_WELCOME_SLIDES)
+                }
             )
         }
 

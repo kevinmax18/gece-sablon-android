@@ -49,17 +49,10 @@ import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.owner.admin.OwnerAdminAccountsViewModel
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
-import com.gecesablon.app.ui.theme.White
 
 /**
  * Layar Kelola Akun Admin untuk pendaftaran, pemantauan status, dan pengaturan akun staf workshop oleh Owner.
@@ -86,8 +79,8 @@ fun OwnerAdminAccountsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,
-                containerColor = AccentYellow,
-                contentColor = InkBlack,
+                containerColor = GeceColors.Accent,
+                contentColor = GeceColors.OnAccent,
                 shape = CircleShape
             ) {
                 Icon(
@@ -146,8 +139,8 @@ private fun AdminAccountsTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(SurfaceCard)
-            .border(width = 0.5.dp, color = BorderHairline)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(width = 0.5.dp, color = MaterialTheme.colorScheme.outline)
             .padding(horizontal = 4.dp, vertical = 8.dp)
     ) {
         Row(
@@ -158,7 +151,7 @@ private fun AdminAccountsTopBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Kembali",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
             Spacer(modifier = Modifier.width(4.dp))
@@ -168,7 +161,7 @@ private fun AdminAccountsTopBar(
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 ),
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -187,8 +180,8 @@ private fun AdminAccountItem(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = ShapeCard,
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = BorderStroke(1.dp, BorderHairline)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier
@@ -207,7 +200,7 @@ private fun AdminAccountItem(
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = if (admin.isActive) TextPrimary else TextSecondary,
+                    tint = if (admin.isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -226,7 +219,7 @@ private fun AdminAccountItem(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -263,7 +256,7 @@ private fun AdminAccountItem(
                 Text(
                     text = admin.email,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -273,7 +266,7 @@ private fun AdminAccountItem(
                     Text(
                         text = admin.phone,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -285,7 +278,7 @@ private fun AdminAccountItem(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = TextSecondary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
         }

@@ -6,25 +6,25 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // WARNA RESMI GECE SCREEN PRINTING (DESIGN.md - Tema Terang)
-val InkBlack = Color(0xFF111111)
-val BackgroundCanvas = Color(0xFFFAFAF7)
-val SurfaceCard = Color(0xFFF1F1ED)
-val SurfaceVariantColor = Color(0xFFE5E2E1)
-val TextPrimary = Color(0xFF171717)
-val TextSecondary = Color(0xFF737373)
-val AccentYellow = Color(0xFFF5E85B)
-val BorderHairline = Color(0xFFE5E5E0)
+private val InkBlack = Color(0xFF111111)
+private val BackgroundCanvas = Color(0xFFFAFAF7)
+private val SurfaceCard = Color(0xFFF1F1ED)
+private val SurfaceVariantColor = Color(0xFFE5E2E1)
+private val TextPrimary = Color(0xFF171717)
+private val TextSecondary = Color(0xFF737373)
+private val AccentYellow = Color(0xFFF5E85B)
+private val BorderHairline = Color(0xFFE5E5E0)
 val ErrorRed = Color(0xFFBA1A1A)
-val White = Color(0xFFFFFFFF)
+private val White = Color(0xFFFFFFFF)
 
 // WARNA TURUNAN TEMA GELAP (diturunkan dari skema terang di DESIGN.md)
-val DarkBackgroundCanvas = Color(0xFF121210)
-val DarkSurfaceCard = Color(0xFF1D1D1A)
-val DarkSurfaceVariantColor = Color(0xFF2A2A26)
-val DarkInkPrimary = Color(0xFFF3F3EE)
-val DarkTextPrimary = Color(0xFFF3F3EE)
-val DarkTextSecondary = Color(0xFFA6A69E)
-val DarkBorderHairline = Color(0xFF2E2E29)
+private val DarkBackgroundCanvas = Color(0xFF121210)
+private val DarkSurfaceCard = Color(0xFF1D1D1A)
+private val DarkSurfaceVariantColor = Color(0xFF2A2A26)
+private val DarkInkPrimary = Color(0xFFF3F3EE)
+private val DarkTextPrimary = Color(0xFFF3F3EE)
+private val DarkTextSecondary = Color(0xFFA6A69E)
+private val DarkBorderHairline = Color(0xFF2E2E29)
 val DarkErrorRed = Color(0xFFFFB4AB)
 val DarkOnError = Color(0xFF690005)
 
@@ -98,10 +98,10 @@ val DarkGeceColorPalette = GeceColorPalette(
     statusSuccessText = Color(0xFF81C995),
     statusCancelledBg = Color(0xFF421A18),
     statusCancelledText = Color(0xFFF28B82),
-    highlightContainer = SurfaceCard,
-    onHighlight = InkBlack,
-    onHighlightMuted = Color(0xFF52524E),
-    highlightAccent = InkBlack
+    highlightContainer = DarkSurfaceCard,
+    onHighlight = DarkTextPrimary,
+    onHighlightMuted = DarkTextSecondary,
+    highlightAccent = AccentYellow
 )
 
 val LocalGeceColorPalette = staticCompositionLocalOf { LightGeceColorPalette }

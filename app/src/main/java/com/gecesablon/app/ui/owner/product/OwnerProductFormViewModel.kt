@@ -65,6 +65,10 @@ data class OwnerProductFormUiState(
     val deskripsi: String = "",
     val hargaDasarInput: String = "",
     val aktif: Boolean = true,
+    val gambarUrl: String? = null,
+    val pendingImageUri: String? = null,
+    val removeImageRequested: Boolean = false,
+    val imageError: String? = null,
     val materialRows: List<MaterialRowItem> = emptyList(),
     val colorRows: List<ColorRowItem> = emptyList(),
     val sizeSelections: List<SizeSelectionItem> = emptyList(),
@@ -446,14 +450,62 @@ class OwnerProductFormViewModel(
 
             when (result) {
                 is Resource.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false, isSuccess = true) }
-                    onSuccess?.invoke()
+                    val savedProduct = result.data
+                    var finalError: String? = null
+                    if (state.pendingImageUri != null) {
+                        val imgRes = productRepository.uploadGambar(session, savedProduct.id, state.pendingImageUri)
+                        if (imgRes is Resource.Error) {
+                            finalError = imgRes.message
+                        }
+                    } else if (state.removeImageRequested && state.isEditMode) {
+                        val imgRes = productRepository.hapusGambar(session, savedProduct.id)
+                        if (imgRes is Resource.Error) {
+                            finalError = imgRes.message
+                        }
+                    }
+                    if (finalError != null) {
+                        _uiState.update { it.copy(isSubmitting = false, errorMessage = finalError) }
+                    } else {
+                        _uiState.update { it.copy(isSubmitting = false, isSuccess = true) }
+                        onSuccess?.invoke()
+                    }
                 }
                 is Resource.Error -> {
                     _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
                 }
                 is Resource.Loading -> Unit
             }
+        }
+    }
+
+    fun onImageSelected(uriString: String, mimeType: String?, sizeBytes: Long?) {
+        val allowedTypes = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
+        if (mimeType != null && mimeType.lowercase() !in allowedTypes) {
+            _uiState.update { it.copy(imageError = "Format gambar harus JPG, PNG, atau WEBP.") }
+            return
+        }
+        val maxBytes = 10L * 1024L * 1024L
+        if (sizeBytes != null && sizeBytes > maxBytes) {
+            _uiState.update { it.copy(imageError = "Ukuran gambar maksimal 10 MB.") }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                pendingImageUri = uriString,
+                removeImageRequested = false,
+                imageError = null
+            )
+        }
+    }
+
+    fun onRemoveImage() {
+        _uiState.update {
+            it.copy(
+                pendingImageUri = null,
+                gambarUrl = null,
+                removeImageRequested = true,
+                imageError = null
+            )
         }
     }
 

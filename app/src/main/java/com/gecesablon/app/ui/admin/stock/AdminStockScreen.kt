@@ -58,8 +58,6 @@ import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
-import com.gecesablon.app.ui.theme.White
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +96,7 @@ fun AdminStockScreen(
                             text = stringResource(R.string.admin_stock_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = InkBlack
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.admin_stock_subtitle),
@@ -112,7 +110,7 @@ fun AdminStockScreen(
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
-                            tint = InkBlack
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -121,7 +119,7 @@ fun AdminStockScreen(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = stringResource(R.string.admin_stock_btn_add),
-                            tint = InkBlack
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -175,8 +173,8 @@ fun AdminStockScreen(
                         onClick = { viewModel.onCategorySelected(null) },
                         label = { Text(stringResource(R.string.admin_stock_filter_all)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White
+                            selectedContainerColor = GeceColors.Accent,
+                            selectedLabelColor = GeceColors.OnAccent
                         )
                     )
                 }
@@ -186,8 +184,8 @@ fun AdminStockScreen(
                         onClick = { viewModel.onCategorySelected(StockCategory.BAJU_POLOS) },
                         label = { Text(stringResource(R.string.admin_stock_filter_baju)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White
+                            selectedContainerColor = GeceColors.Accent,
+                            selectedLabelColor = GeceColors.OnAccent
                         )
                     )
                 }
@@ -197,8 +195,8 @@ fun AdminStockScreen(
                         onClick = { viewModel.onCategorySelected(StockCategory.MATERIAL_DTF) },
                         label = { Text(stringResource(R.string.admin_stock_filter_material)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White
+                            selectedContainerColor = GeceColors.Accent,
+                            selectedLabelColor = GeceColors.OnAccent
                         )
                     )
                 }
@@ -208,8 +206,8 @@ fun AdminStockScreen(
                         onClick = { viewModel.onCategorySelected(StockCategory.LAINNYA) },
                         label = { Text(stringResource(R.string.admin_stock_filter_lainnya)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White
+                            selectedContainerColor = GeceColors.Accent,
+                            selectedLabelColor = GeceColors.OnAccent
                         )
                     )
                 }
@@ -305,7 +303,7 @@ fun StockCard(
                         text = item.nama,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -350,7 +348,7 @@ fun StockCard(
                             text = "${item.jumlah}",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (item.isMenipis) GeceColors.StatusCancelledText else InkBlack
+                            color = if (item.isMenipis) GeceColors.StatusCancelledText else GeceColors.TextMain
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
@@ -372,7 +370,7 @@ fun StockCard(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit",
-                            tint = InkBlack
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
 

@@ -61,17 +61,10 @@ import com.gecesablon.app.R
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.owner.admin.OwnerAdminDetailViewModel
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
-import com.gecesablon.app.ui.theme.White
 
 /**
  * Layar Detail Akun Admin oleh Owner.
@@ -130,8 +123,8 @@ fun OwnerAdminDetailScreen(
                 Button(
                     onClick = viewModel::toggleStatus,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDeactivating) GeceColors.StatusCancelledText else AccentYellow,
-                        contentColor = if (isDeactivating) White else InkBlack
+                        containerColor = if (isDeactivating) GeceColors.StatusCancelledText else GeceColors.Accent,
+                        contentColor = if (isDeactivating) MaterialTheme.colorScheme.onError else GeceColors.OnAccent
                     )
                 ) {
                     Text(stringResource(R.string.owner_admin_detail_dialog_confirm))
@@ -139,7 +132,7 @@ fun OwnerAdminDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.showStatusDialog(false) }) {
-                    Text(stringResource(R.string.owner_admin_detail_dialog_cancel), color = TextPrimary)
+                    Text(stringResource(R.string.owner_admin_detail_dialog_cancel), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         )
@@ -151,8 +144,8 @@ fun OwnerAdminDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SurfaceCard)
-                    .border(width = 0.5.dp, color = BorderHairline)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(width = 0.5.dp, color = MaterialTheme.colorScheme.outline)
                     .padding(horizontal = 4.dp, vertical = 8.dp)
             ) {
                 Row(
@@ -163,7 +156,7 @@ fun OwnerAdminDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali",
-                            tint = TextPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -173,7 +166,7 @@ fun OwnerAdminDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -207,8 +200,8 @@ fun OwnerAdminDetailScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = ShapeCard,
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                        border = BorderStroke(1.dp, BorderHairline)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Row(
                             modifier = Modifier
@@ -226,7 +219,7 @@ fun OwnerAdminDetailScreen(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
-                                    tint = TextPrimary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -240,7 +233,7 @@ fun OwnerAdminDetailScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp
                                     ),
-                                    color = TextPrimary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -254,7 +247,7 @@ fun OwnerAdminDetailScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(ShapeBadge)
-                                            .background(AccentYellow)
+                                            .background(GeceColors.Accent)
                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
                                         Text(
@@ -263,7 +256,7 @@ fun OwnerAdminDetailScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 10.sp
                                             ),
-                                            color = InkBlack
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
 
@@ -302,28 +295,28 @@ fun OwnerAdminDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                     )
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = ShapeCard,
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                        border = BorderStroke(1.dp, BorderHairline)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             // Email (hanya baca)
                             Text(
                                 text = stringResource(R.string.owner_admin_form_email_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = admin.email,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (admin.phone.isNotBlank()) {
@@ -331,26 +324,26 @@ fun OwnerAdminDetailScreen(
                                 Text(
                                     text = stringResource(R.string.owner_admin_form_phone_label),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = TextSecondary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = admin.phone,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 12.dp),
-                                color = BorderHairline
+                                color = MaterialTheme.colorScheme.outline
                             )
 
                             // Edit Nama
                             Text(
                                 text = stringResource(R.string.owner_admin_form_name_label),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedTextField(
@@ -362,10 +355,10 @@ fun OwnerAdminDetailScreen(
                                 isError = uiState.nameError != null,
                                 supportingText = uiState.nameError?.let { { Text(it) } },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = InkBlack,
-                                    unfocusedBorderColor = BorderHairline,
-                                    focusedContainerColor = SurfaceCard,
-                                    unfocusedContainerColor = SurfaceCard
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                                 )
                             )
 
@@ -379,14 +372,14 @@ fun OwnerAdminDetailScreen(
                                     .height(44.dp),
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = AccentYellow,
-                                    contentColor = InkBlack
+                                    containerColor = GeceColors.Accent,
+                                    contentColor = GeceColors.OnAccent
                                 )
                             ) {
                                 if (uiState.isSavingName) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
-                                        color = InkBlack,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
@@ -408,15 +401,15 @@ fun OwnerAdminDetailScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                     )
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = ShapeCard,
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                        border = BorderStroke(1.dp, BorderHairline)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             // Atur Ulang Kata Sandi
@@ -424,21 +417,21 @@ fun OwnerAdminDetailScreen(
                                 Icon(
                                     imageVector = Icons.Default.LockReset,
                                     contentDescription = null,
-                                    tint = TextPrimary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.owner_admin_detail_reset_password_title),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = stringResource(R.string.owner_admin_detail_reset_password_desc),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -463,10 +456,10 @@ fun OwnerAdminDetailScreen(
                                 isError = uiState.newPasswordError != null,
                                 supportingText = uiState.newPasswordError?.let { { Text(it) } },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = InkBlack,
-                                    unfocusedBorderColor = BorderHairline,
-                                    focusedContainerColor = SurfaceCard,
-                                    unfocusedContainerColor = SurfaceCard
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
                                 )
                             )
 
@@ -480,14 +473,14 @@ fun OwnerAdminDetailScreen(
                                     .height(44.dp),
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = InkBlack,
-                                    contentColor = AccentYellow
+                                    containerColor = GeceColors.HighlightContainer,
+                                    contentColor = GeceColors.Accent
                                 )
                             ) {
                                 if (uiState.isResettingPassword) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
-                                        color = AccentYellow,
+                                        color = GeceColors.Accent,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
@@ -500,7 +493,7 @@ fun OwnerAdminDetailScreen(
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 16.dp),
-                                color = BorderHairline
+                                color = MaterialTheme.colorScheme.outline
                             )
 
                             // Tombol Aktifkan / Nonaktifkan Akun

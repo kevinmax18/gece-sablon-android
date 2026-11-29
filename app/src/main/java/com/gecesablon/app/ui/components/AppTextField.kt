@@ -120,21 +120,7 @@ fun AppTextField(
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             isError = isError,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = GeceColors.Background,
-                unfocusedContainerColor = GeceColors.Background,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                errorContainerColor = GeceColors.Background,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                errorBorderColor = MaterialTheme.colorScheme.error,
-                focusedTextColor = MaterialTheme.colorScheme.onBackground,
-                unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                errorTextColor = MaterialTheme.colorScheme.onBackground,
-                cursorColor = MaterialTheme.colorScheme.primary
-            )
+            colors = geceTextFieldColors()
         )
 
         if (isError && !errorMessage.isNullOrBlank()) {

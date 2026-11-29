@@ -179,9 +179,9 @@ fun OrderConfirmScreen(
                         shape = ShapeControl,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = GeceColors.Accent,
-                            contentColor = GeceColors.PrimaryInk,
+                            contentColor = GeceColors.OnAccent,
                             disabledContainerColor = GeceColors.Accent.copy(alpha = 0.5f),
-                            disabledContentColor = GeceColors.PrimaryInk.copy(alpha = 0.5f)
+                            disabledContentColor = GeceColors.OnAccent.copy(alpha = 0.5f)
                         ),
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
@@ -190,7 +190,7 @@ fun OrderConfirmScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = GeceColors.PrimaryInk
+                                color = GeceColors.OnAccent
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -250,7 +250,7 @@ fun OrderConfirmScreen(
                                 Text(
                                     text = stringResource(R.string.order_confirm_badge_check),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = GeceColors.PrimaryInk
+                                    color = GeceColors.OnAccent
                                 )
                             }
                         }

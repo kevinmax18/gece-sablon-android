@@ -21,7 +21,9 @@ fun OwnerAccountScreen(
     modifier: Modifier = Modifier,
     onNavigateToManageProducts: () -> Unit = {},
     onNavigateToManageCategories: () -> Unit = {},
-    onNavigateToManageAdmins: () -> Unit = {}
+    onNavigateToManageAdmins: () -> Unit = {},
+    onNavigateToWorkshopContact: () -> Unit = {},
+    onNavigateToWelcomeSlides: () -> Unit = {}
 ) {
     AccountScreenContent(
         viewModel = viewModel,
@@ -36,6 +38,8 @@ fun OwnerAccountScreen(
         onNavigateToManageProducts = onNavigateToManageProducts,
         onNavigateToManageCategories = onNavigateToManageCategories,
         onNavigateToManageAdmins = onNavigateToManageAdmins,
+        onNavigateToWorkshopContact = onNavigateToWorkshopContact,
+        onNavigateToWelcomeSlides = onNavigateToWelcomeSlides,
         modifier = modifier
     )
 }

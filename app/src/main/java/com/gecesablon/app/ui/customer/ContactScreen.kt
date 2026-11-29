@@ -44,7 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.gecesablon.app.core.util.PhoneRules
+import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.core.util.WhatsAppIntent
+import com.gecesablon.app.data.model.WorkshopContact
+import com.gecesablon.app.data.repository.WorkshopContactRepository
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -57,7 +63,15 @@ import com.gecesablon.app.ui.theme.ShapeControl
  * serta tombol aksi membuka WhatsApp via WhatsAppIntent.
  */
 @Composable
-fun ContactScreen(modifier: Modifier = Modifier) {
+fun ContactScreen(
+    modifier: Modifier = Modifier,
+    workshopContactRepository: WorkshopContactRepository? = null
+) {
+    val contactResource by (workshopContactRepository?.getContactFlow()
+        ?: kotlinx.coroutines.flow.flowOf(Resource.Loading))
+        .collectAsState(initial = Resource.Loading)
+    val contact = (contactResource as? Resource.Success)?.data
+    val whatsappNumber = contact?.let { PhoneRules.toInternationalFormat(it.noWhatsapp) } ?: ""
     val context = LocalContext.current
 
     Scaffold(

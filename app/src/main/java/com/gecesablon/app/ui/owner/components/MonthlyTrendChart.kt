@@ -131,7 +131,7 @@ fun MonthlyTrendChart(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(expenseNormalColor)
+                            .background(GeceColors.TextMuted)
                     )
                     Text(
                         text = stringResource(R.string.owner_dashboard_legend_expense),

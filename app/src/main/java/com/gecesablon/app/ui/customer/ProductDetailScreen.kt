@@ -53,6 +53,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.gecesablon.app.core.util.PhoneRules
+import com.gecesablon.app.core.util.Resource
+import com.gecesablon.app.data.repository.WorkshopContactRepository
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -102,10 +105,17 @@ fun ProductDetailScreen(
     onProfileClick: () -> Unit,
     onRequireLogin: (productId: String) -> Unit,
     onNavigateToOrderFlow: (productId: String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    workshopContactRepository: WorkshopContactRepository? = null
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val contactResource by (workshopContactRepository?.getContactFlow()
+        ?: kotlinx.coroutines.flow.flowOf(Resource.Loading))
+        .collectAsState(initial = Resource.Loading)
+    val workshopWa = (contactResource as? Resource.Success)?.data?.let {
+        PhoneRules.toInternationalFormat(it.noWhatsapp)
+    } ?: ""
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -149,11 +159,13 @@ fun ProductDetailScreen(
                         val productTitle = uiState.product?.nama ?: ""
                         TopBarStandardActions(
                             onChatClick = {
-                                WhatsAppIntent.openChat(
-                                    context = context,
-                                    phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
-                                    message = context.getString(R.string.whatsapp_msg_product, productTitle)
-                                )
+                                if (workshopWa.isNotBlank()) {
+                                    WhatsAppIntent.openChat(
+                                        context = context,
+                                        phoneNumber = workshopWa,
+                                        message = context.getString(R.string.whatsapp_msg_product, productTitle)
+                                    )
+                                }
                             },
                             onProfileClick = onProfileClick
                         )
@@ -220,7 +232,7 @@ fun ProductDetailScreen(
                             shape = ShapeControl,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.PrimaryInk
+                                contentColor = GeceColors.OnAccent
                             ),
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                         ) {
@@ -308,14 +320,14 @@ fun ProductDetailScreen(
                                     Icon(
                                         imageVector = Icons.Default.Print,
                                         contentDescription = null,
-                                        tint = GeceColors.PrimaryInk,
+                                        tint = GeceColors.OnAccent,
                                         modifier = Modifier.size(12.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = stringResource(R.string.detail_product_badge_dtf),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = GeceColors.PrimaryInk
+                                        color = GeceColors.OnAccent
                                     )
                                 }
                             }
@@ -347,7 +359,7 @@ fun ProductDetailScreen(
                                     Text(
                                         text = stringResource(R.string.detail_product_tag_exclusive),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = GeceColors.PrimaryInk
+                                        color = GeceColors.OnAccent
                                     )
                                 }
                             }
@@ -590,12 +602,12 @@ private fun SizePill(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val backgroundColor = if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.surface
-    val contentColor = if (isSelected) GeceColors.Background else MaterialTheme.colorScheme.onBackground
+    val backgroundColor = if (isSelected) GeceColors.Accent else GeceColors.Surface
+    val contentColor = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain
     val borderModifier = if (isSelected) {
         Modifier
     } else {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl)
+        Modifier.border(1.dp, GeceColors.Border, ShapeControl)
     }
 
     Box(
@@ -617,7 +629,7 @@ private fun SizePill(
                 Text(
                     text = "+${Formatter.formatRupiah(size.tambahanHarga)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
                 )
             }
         }
@@ -655,7 +667,7 @@ private fun SpecInfoCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = GeceColors.PrimaryInk,
+                    tint = GeceColors.OnAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }

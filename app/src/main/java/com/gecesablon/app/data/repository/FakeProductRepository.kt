@@ -328,4 +328,40 @@ class FakeProductRepository : ProductRepository {
 
         return Resource.Success(Unit)
     }
+
+    override suspend fun uploadGambar(
+        actor: Session,
+        productId: String,
+        imageUriString: String
+    ): Resource<Product> {
+        delay(300)
+        if (actor.role != Role.OWNER) {
+            return Resource.Error("Akses ditolak. Fitur ini hanya untuk Owner.")
+        }
+        val currentList = _productsFlow.value.toMutableList()
+        val index = currentList.indexOfFirst { it.id == productId }
+        if (index == -1) {
+            return Resource.Error("Produk tidak ditemukan.")
+        }
+        val updated = currentList[index].copy(gambarUrl = imageUriString)
+        currentList[index] = updated
+        _productsFlow.value = currentList
+        return Resource.Success(updated)
+    }
+
+    override suspend fun hapusGambar(actor: Session, productId: String): Resource<Product> {
+        delay(300)
+        if (actor.role != Role.OWNER) {
+            return Resource.Error("Akses ditolak. Fitur ini hanya untuk Owner.")
+        }
+        val currentList = _productsFlow.value.toMutableList()
+        val index = currentList.indexOfFirst { it.id == productId }
+        if (index == -1) {
+            return Resource.Error("Produk tidak ditemukan.")
+        }
+        val updated = currentList[index].copy(gambarUrl = null)
+        currentList[index] = updated
+        _productsFlow.value = currentList
+        return Resource.Success(updated)
+    }
 }

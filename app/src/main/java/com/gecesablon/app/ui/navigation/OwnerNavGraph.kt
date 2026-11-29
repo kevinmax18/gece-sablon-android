@@ -207,6 +207,12 @@ fun NavGraphBuilder.ownerNavGraph(
                 onNavigateToManageAdmins = {
                     navController.navigate(Routes.OWNER_ADMIN_ACCOUNTS)
                 },
+                onNavigateToWorkshopContact = {
+                    navController.navigate(Routes.STAFF_WORKSHOP_CONTACT)
+                },
+                onNavigateToWelcomeSlides = {
+                    navController.navigate(Routes.STAFF_WELCOME_SLIDES)
+                },
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToAbout = onNavigateToAbout,
                 onLogout = onLogout

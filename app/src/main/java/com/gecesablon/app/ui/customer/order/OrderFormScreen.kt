@@ -221,7 +221,7 @@ fun OrderFormScreen(
                         shape = ShapeControl,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = GeceColors.Accent,
-                            contentColor = GeceColors.PrimaryInk
+                            contentColor = GeceColors.OnAccent
                         ),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
                     ) {
@@ -323,12 +323,12 @@ fun OrderFormScreen(
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     Text(
-                                        text = "Bahan: ${uiState.selectedMaterial?.nama ?: product.bahan}",
+                                        text = stringResource(R.string.order_form_material_prefix, uiState.selectedMaterial?.nama ?: product.bahan),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "Harga Satuan: ${Formatter.formatRupiah(uiState.hargaSatuan)} /pcs",
+                                        text = stringResource(R.string.order_form_unit_price_format, Formatter.formatRupiah(uiState.hargaSatuan)),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
@@ -352,7 +352,7 @@ fun OrderFormScreen(
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
                                     Text(
-                                        text = "${product.daftarBahan.size} Opsi",
+                                        text = stringResource(R.string.order_form_options_count, product.daftarBahan.size),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -371,11 +371,11 @@ fun OrderFormScreen(
                                         Card(
                                             shape = ShapeControl,
                                             colors = CardDefaults.cardColors(
-                                                containerColor = if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.surface
+                                                containerColor = if (isSelected) GeceColors.Accent else GeceColors.Surface
                                             ),
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.outline
+                                                if (isSelected) GeceColors.Accent else GeceColors.Border
                                             ),
                                             modifier = Modifier.clickable { viewModel.onMaterialSelected(materialItem) }
                                         ) {
@@ -392,19 +392,19 @@ fun OrderFormScreen(
                                                         Text(
                                                             text = materialItem.nama,
                                                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = if (isSelected) GeceColors.Background else MaterialTheme.colorScheme.onSurface
+                                                            color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain
                                                         )
                                                         if (materialItem.isDefault) {
                                                             Box(
                                                                 modifier = Modifier
                                                                     .clip(ShapePill)
-                                                                    .background(if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.surfaceVariant)
+                                                                    .background(if (isSelected) GeceColors.OnAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant)
                                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                                             ) {
                                                                 Text(
                                                                     text = stringResource(R.string.order_form_material_badge_default),
                                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                    color = if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.onSurfaceVariant
+                                                                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
                                                                 )
                                                             }
                                                         }
@@ -413,7 +413,7 @@ fun OrderFormScreen(
                                                         Text(
                                                             text = "+${Formatter.formatRupiah(materialItem.tambahanHarga)}",
                                                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                                            color = if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                                                            color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
                                                         )
                                                     }
                                                 }
@@ -443,12 +443,12 @@ fun OrderFormScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Pilih Warna: ${uiState.selectedColor?.nama ?: "-"}",
+                                    text = stringResource(R.string.order_form_color_title, uiState.selectedColor?.nama ?: "-"),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
-                                    text = "${product.daftarWarna.size} Opsi",
+                                    text = stringResource(R.string.order_form_options_count, product.daftarWarna.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -491,7 +491,7 @@ fun OrderFormScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Pilih Ukuran",
+                                    text = stringResource(R.string.order_form_size_title),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
@@ -534,7 +534,7 @@ fun OrderFormScreen(
                     item {
                         Column {
                             Text(
-                                text = "Jumlah Pemesanan (pcs)",
+                                text = stringResource(R.string.order_form_quantity_title),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -589,13 +589,13 @@ fun OrderFormScreen(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(ShapeControl)
-                                            .background(GeceColors.PrimaryInk),
+                                            .background(GeceColors.Accent),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Print,
                                             contentDescription = null,
-                                            tint = GeceColors.Background,
+                                            tint = GeceColors.OnAccent,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -621,7 +621,7 @@ fun OrderFormScreen(
                                                 Text(
                                                     text = stringResource(R.string.order_form_spec_auto),
                                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = GeceColors.PrimaryInk
+                                                    color = GeceColors.OnAccent
                                                 )
                                             }
                                         }
@@ -776,8 +776,8 @@ fun OrderFormScreen(
                                             },
                                             shape = ShapeControl,
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = GeceColors.PrimaryInk,
-                                                contentColor = GeceColors.Background
+                                                containerColor = GeceColors.Accent,
+                                                contentColor = GeceColors.OnAccent
                                             ),
                                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                                         ) {
@@ -959,7 +959,7 @@ fun OrderFormScreen(
                                     Icon(
                                         imageVector = Icons.Default.AutoAwesome,
                                         contentDescription = null,
-                                        tint = GeceColors.PrimaryInk,
+                                        tint = GeceColors.OnAccent,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1028,15 +1028,15 @@ private fun SizePillItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val backgroundColor = if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.surface
-    val contentColor = if (isSelected) GeceColors.Background else MaterialTheme.colorScheme.onBackground
+    val backgroundColor = if (isSelected) GeceColors.Accent else GeceColors.Surface
+    val contentColor = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain
 
     Box(
         modifier = Modifier
             .clip(ShapeControl)
             .background(backgroundColor)
             .then(
-                if (isSelected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl)
+                if (isSelected) Modifier else Modifier.border(1.dp, GeceColors.Border, ShapeControl)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1052,7 +1052,7 @@ private fun SizePillItem(
                 Text(
                     text = "+${Formatter.formatRupiah(size.tambahanHarga)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
                 )
             }
         }

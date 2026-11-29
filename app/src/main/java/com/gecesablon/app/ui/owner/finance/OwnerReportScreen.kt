@@ -74,15 +74,9 @@ import com.gecesablon.app.ui.owner.components.FinanceHeroCard
 import com.gecesablon.app.ui.owner.components.FinanceSummaryCards
 import com.gecesablon.app.ui.owner.components.IncomeSourceCard
 import com.gecesablon.app.ui.owner.components.MonthlyTrendChart
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 /**
@@ -173,13 +167,13 @@ fun OwnerReportScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.owner_report_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -189,8 +183,8 @@ fun OwnerReportScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = BorderStroke(0.5.dp, BorderHairline)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Row(
                         modifier = Modifier
@@ -203,13 +197,13 @@ fun OwnerReportScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(InkBlack),
+                                .background(GeceColors.OnAccent),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = AccentYellow,
+                                tint = GeceColors.Accent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -220,7 +214,7 @@ fun OwnerReportScreen(
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp
                             ),
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -254,10 +248,10 @@ fun OwnerReportScreen(
                                 },
                                 label = { Text(label) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = InkBlack,
-                                    selectedLabelColor = AccentYellow,
+                                    selectedContainerColor = GeceColors.Accent,
+                                    selectedLabelColor = GeceColors.OnAccent,
                                     containerColor = GeceColors.Surface,
-                                    labelColor = TextPrimary
+                                    labelColor = MaterialTheme.colorScheme.onSurface
                                 )
                             )
                         }
@@ -268,8 +262,8 @@ fun OwnerReportScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = ShapeControl,
-                            color = SurfaceCard,
-                            border = BorderStroke(0.5.dp, BorderHairline)
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -279,7 +273,7 @@ fun OwnerReportScreen(
                                 Icon(
                                     imageVector = Icons.Default.CalendarToday,
                                     contentDescription = null,
-                                    tint = TextSecondary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -292,7 +286,7 @@ fun OwnerReportScreen(
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 11.sp
                                     ),
-                                    color = TextPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -366,7 +360,7 @@ fun OwnerReportScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             ),
-                            color = TextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         Row(

@@ -21,12 +21,8 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.data.model.Transaction
 import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.data.model.displayName
-import com.gecesablon.app.ui.theme.BorderHairline
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeCard
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
 
 @Composable
 fun TransactionListItem(
@@ -42,8 +38,8 @@ fun TransactionListItem(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = ShapeCard,
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = BorderStroke(1.dp, BorderHairline)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -54,14 +50,14 @@ fun TransactionListItem(
                 Text(
                     text = transaction.kategori.displayName(),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = Formatter.formatDateIndo(transaction.tanggal),
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(

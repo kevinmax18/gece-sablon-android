@@ -44,6 +44,16 @@ import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
 import com.gecesablon.app.ui.components.AppButton
 import com.gecesablon.app.ui.components.AppButtonVariant
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.gecesablon.app.core.util.ImageRatioRules
+import com.gecesablon.app.core.util.Resource
+import com.gecesablon.app.data.model.WelcomeSlide
+import com.gecesablon.app.data.repository.WelcomeSlideRepository
+import com.gecesablon.app.ui.components.ProductImage
 import com.gecesablon.app.ui.theme.GeceColors
 
 /**
@@ -59,9 +69,14 @@ fun WelcomeScreen(
     onNavigateToRegister: () -> Unit,
     onExploreAsGuest: () -> Unit,
     onNavigateToAbout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    welcomeSlideRepository: WelcomeSlideRepository? = null
 ) {
     val scrollState = rememberScrollState()
+    val slidesResource by (welcomeSlideRepository?.getActiveSlidesFlow()
+        ?: kotlinx.coroutines.flow.flowOf(Resource.Success(emptyList<WelcomeSlide>())))
+        .collectAsState(initial = Resource.Loading)
+    val activeSlides = (slidesResource as? Resource.Success)?.data.orEmpty()
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -116,15 +131,57 @@ fun WelcomeScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Hero Card Kontainer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-                    .padding(16.dp)
-            ) {
+            if (activeSlides.isNotEmpty()) {
+                val pagerState = rememberPagerState(pageCount = { activeSlides.size })
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(ImageRatioRules.WELCOME_SLIDE_ASPECT_RATIO)
+                            .clip(RoundedCornerShape(20.dp))
+                    ) { page ->
+                        val slide = activeSlides[page]
+                        ProductImage(
+                            imagePath = slide.imagePath,
+                            contentDescription = slide.judul ?: stringResource(R.string.welcome_slide_image_label),
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                    }
+                    if (activeSlides.size > 1) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(activeSlides.size) { index ->
+                                val selected = pagerState.currentPage == index
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (selected) 8.dp else 6.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (selected) GeceColors.Accent else MaterialTheme.colorScheme.outline
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                        .padding(16.dp)
+                ) {
                 // Badge Kanan Atas: Studio Spec
                 Box(
                     modifier = Modifier
@@ -180,6 +237,7 @@ fun WelcomeScreen(
                         )
                     }
                 }
+            }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

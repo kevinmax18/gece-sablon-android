@@ -39,6 +39,19 @@ object PhoneRules {
     }
 
     /**
+     * Mengubah nomor HP lokal (awalan 0) menjadi format internasional Indonesia (62...)
+     * untuk digunakan pada tautan WhatsApp (wa.me/62...).
+     */
+    fun toInternationalFormat(rawPhone: String): String {
+        val normalized = normalize(rawPhone)
+        return if (normalized.startsWith("0")) {
+            "62" + normalized.removePrefix("0")
+        } else {
+            normalized
+        }
+    }
+
+    /**
      * Memvalidasi format nomor HP.
      * Menerima input mentah atau yang sudah dinormalisasi.
      *

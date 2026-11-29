@@ -65,18 +65,14 @@ import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
-import com.gecesablon.app.ui.theme.AccentYellow
-import com.gecesablon.app.ui.theme.BorderHairline
+import com.gecesablon.app.ui.components.geceFilterChipBorder
+import com.gecesablon.app.ui.components.geceFilterChipColors
+import com.gecesablon.app.ui.components.geceSwitchColors
+import com.gecesablon.app.ui.components.geceTextFieldColors
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
-import com.gecesablon.app.ui.theme.SurfaceCard
-import com.gecesablon.app.ui.theme.SurfaceVariantColor
-import com.gecesablon.app.ui.theme.TextPrimary
-import com.gecesablon.app.ui.theme.TextSecondary
-import com.gecesablon.app.ui.theme.White
 
 /**
  * Layar Kelola Katalog Produk untuk Owner:
@@ -120,14 +116,14 @@ fun OwnerProductsScreen(
                 Text(
                     text = stringResource(R.string.owner_product_delete_dialog_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.owner_product_delete_dialog_msg, product.nama),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -143,11 +139,11 @@ fun OwnerProductsScreen(
                 TextButton(onClick = viewModel::dismissDeleteDialog) {
                     Text(
                         text = stringResource(R.string.owner_product_delete_cancel),
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
-            containerColor = SurfaceCard,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = ShapeCard
         )
     }
@@ -168,8 +164,8 @@ fun OwnerProductsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,
-                containerColor = AccentYellow,
-                contentColor = InkBlack,
+                containerColor = GeceColors.Accent,
+                contentColor = GeceColors.OnAccent,
                 shape = CircleShape
             ) {
                 Icon(
@@ -199,14 +195,14 @@ fun OwnerProductsScreen(
                         Text(
                             text = stringResource(R.string.owner_products_search_hint),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = TextSecondary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     },
@@ -216,7 +212,7 @@ fun OwnerProductsScreen(
                                 Icon(
                                     imageVector = Icons.Default.Clear,
                                     contentDescription = stringResource(R.string.content_desc_clear_text),
-                                    tint = TextSecondary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -224,12 +220,7 @@ fun OwnerProductsScreen(
                     },
                     singleLine = true,
                     shape = ShapeControl,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceCard,
-                        unfocusedContainerColor = SurfaceCard,
-                        focusedBorderColor = InkBlack,
-                        unfocusedBorderColor = BorderHairline
-                    ),
+                    colors = geceTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -255,17 +246,8 @@ fun OwnerProductsScreen(
                                 maxLines = 1
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White,
-                            containerColor = SurfaceCard,
-                            labelColor = TextPrimary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = if (isSelected) InkBlack else BorderHairline
-                        ),
+                        colors = geceFilterChipColors(),
+                        border = geceFilterChipBorder(isSelected),
                         shape = ShapeControl
                     )
                 }
@@ -282,17 +264,8 @@ fun OwnerProductsScreen(
                                 maxLines = 1
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = InkBlack,
-                            selectedLabelColor = White,
-                            containerColor = SurfaceCard,
-                            labelColor = TextPrimary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = if (isSelected) InkBlack else BorderHairline
-                        ),
+                        colors = geceFilterChipColors(),
+                        border = geceFilterChipBorder(isSelected),
                         shape = ShapeControl
                     )
                 }
@@ -333,7 +306,7 @@ fun OwnerProductsScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 80.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
@@ -377,8 +350,8 @@ private fun OwnerProductItemCard(
             .fillMaxWidth()
             .clickable(onClick = onEditClick),
         shape = ShapeCard,
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = BorderStroke(1.dp, BorderHairline)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
             modifier = Modifier
@@ -396,7 +369,7 @@ private fun OwnerProductItemCard(
                 Box(
                     modifier = Modifier
                         .clip(ShapeBadge)
-                        .background(AccentYellow)
+                        .background(GeceColors.Accent)
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
@@ -405,7 +378,7 @@ private fun OwnerProductItemCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         ),
-                        color = InkBlack,
+                        color = GeceColors.OnAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -426,18 +399,13 @@ private fun OwnerProductItemCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
                         ),
-                        color = if (product.aktif) GeceColors.StatusSuccessText else TextSecondary,
+                        color = if (product.aktif) GeceColors.StatusSuccessText else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                     Switch(
                         checked = product.aktif,
                         onCheckedChange = onToggleActive,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = InkBlack,
-                            checkedTrackColor = AccentYellow,
-                            uncheckedThumbColor = TextSecondary,
-                            uncheckedTrackColor = SurfaceVariantColor
-                        )
+                        colors = geceSwitchColors()
                     )
                 }
             }
@@ -450,7 +418,7 @@ private fun OwnerProductItemCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     ),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -460,7 +428,7 @@ private fun OwnerProductItemCard(
                 Text(
                     text = product.bahan,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -496,13 +464,13 @@ private fun OwnerProductItemCard(
                         Text(
                             text = "+${product.daftarWarna.size - 5}",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
-                        text = "\u2022 ${product.daftarUkuran.size} ukuran",
+                        text = "\u2022 " + stringResource(R.string.owner_products_size_count, product.daftarUkuran.size),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -519,7 +487,7 @@ private fun OwnerProductItemCard(
                     Text(
                         text = stringResource(R.string.owner_product_base_price_label),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                     Text(
@@ -528,7 +496,7 @@ private fun OwnerProductItemCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         ),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
                 }
@@ -544,7 +512,7 @@ private fun OwnerProductItemCard(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = stringResource(R.string.owner_product_btn_edit),
-                            tint = InkBlack,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                     }

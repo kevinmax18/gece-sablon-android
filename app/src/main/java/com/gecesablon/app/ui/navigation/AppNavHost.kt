@@ -32,6 +32,10 @@ import com.gecesablon.app.ui.onboarding.OnboardingScreen
 import com.gecesablon.app.ui.settings.SettingsScreen
 import com.gecesablon.app.ui.settings.SettingsViewModel
 import com.gecesablon.app.ui.splash.SplashScreen
+import com.gecesablon.app.ui.staff.WelcomeSlidesManageScreen
+import com.gecesablon.app.ui.staff.WelcomeSlidesManageViewModel
+import com.gecesablon.app.ui.staff.WorkshopContactEditScreen
+import com.gecesablon.app.ui.staff.WorkshopContactEditViewModel
 import com.gecesablon.app.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.launch
 
@@ -67,6 +71,10 @@ fun AppNavHost(
 
     fun navigateTab(targetRoute: String, startDestination: String) {
         if (currentRoute == targetRoute) return
+        if (targetRoute == startDestination) {
+            navController.popBackStack(startDestination, inclusive = false)
+            return
+        }
         navController.navigate(targetRoute) {
             popUpTo(startDestination) {
                 saveState = true
@@ -253,7 +261,8 @@ fun AppNavHost(
                             popUpTo(Routes.WELCOME) { inclusive = true }
                         }
                     },
-                    onNavigateToAbout = handleNavigateToAbout
+                    onNavigateToAbout = handleNavigateToAbout,
+                    welcomeSlideRepository = appContainer.welcomeSlideRepository
                 )
             }
 
@@ -360,6 +369,40 @@ fun AppNavHost(
                         navController.popBackStack()
                     }
                 )
+            }
+
+            // Layar Ubah Info Kontak Workshop (Admin & Owner)
+            composable(Routes.STAFF_WORKSHOP_CONTACT) {
+                val session = currentSession
+                if (session != null && (session.role == Role.ADMIN || session.role == Role.OWNER)) {
+                    val vm: WorkshopContactEditViewModel = viewModel(
+                        factory = WorkshopContactEditViewModel.factory(
+                            repository = appContainer.workshopContactRepository,
+                            sessionStore = appContainer.sessionStore
+                        )
+                    )
+                    WorkshopContactEditScreen(
+                        viewModel = vm,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            // Layar Kelola Slide Welcome (Admin & Owner)
+            composable(Routes.STAFF_WELCOME_SLIDES) {
+                val session = currentSession
+                if (session != null && (session.role == Role.ADMIN || session.role == Role.OWNER)) {
+                    val vm: WelcomeSlidesManageViewModel = viewModel(
+                        factory = WelcomeSlidesManageViewModel.factory(
+                            repository = appContainer.welcomeSlideRepository,
+                            sessionStore = appContainer.sessionStore
+                        )
+                    )
+                    WelcomeSlidesManageScreen(
+                        viewModel = vm,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
             }
 
             // Layar Pengaturan (Semua peran)

@@ -26,6 +26,10 @@ import com.gecesablon.app.data.repository.RemoteOrderRepository
 import com.gecesablon.app.data.repository.RemoteProductRepository
 import com.gecesablon.app.data.repository.RemoteStockRepository
 import com.gecesablon.app.data.repository.StockRepository
+import com.gecesablon.app.data.repository.WorkshopContactRepository
+import com.gecesablon.app.data.repository.FakeWorkshopContactRepository
+import com.gecesablon.app.data.repository.WelcomeSlideRepository
+import com.gecesablon.app.data.repository.FakeWelcomeSlideRepository
 
 /**
  * AppContainer menyediakan dependency injection manual (service locator) untuk
@@ -150,5 +154,21 @@ class AppContainer(private val context: Context) {
         } else {
             RemoteAccountRepository(api = remoteApi)
         }
+    }
+
+    /**
+     * Repository info kontak workshop.
+     * TODO: ganti ke Retrofit setelah endpoint siap
+     */
+    val workshopContactRepository: WorkshopContactRepository by lazy {
+        FakeWorkshopContactRepository()
+    }
+
+    /**
+     * Repository slide halaman Welcome.
+     * TODO: ganti ke Retrofit setelah endpoint siap
+     */
+    val welcomeSlideRepository: WelcomeSlideRepository by lazy {
+        FakeWelcomeSlideRepository()
     }
 }

@@ -18,7 +18,9 @@ fun AdminAccountScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToWorkshopContact: () -> Unit = {},
+    onNavigateToWelcomeSlides: () -> Unit = {}
 ) {
     AccountScreenContent(
         viewModel = viewModel,
@@ -30,6 +32,8 @@ fun AdminAccountScreen(
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToAbout = onNavigateToAbout,
         onLogout = onLogout,
+        onNavigateToWorkshopContact = onNavigateToWorkshopContact,
+        onNavigateToWelcomeSlides = onNavigateToWelcomeSlides,
         modifier = modifier
     )
 }

@@ -66,8 +66,6 @@ import com.gecesablon.app.core.util.PriceCalculator
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.ui.components.GeceButton
 import com.gecesablon.app.ui.theme.GeceColors
-import com.gecesablon.app.ui.theme.InkBlack
-import com.gecesablon.app.ui.theme.White
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -114,7 +112,7 @@ fun AdminManualOrderScreen(
                             text = stringResource(R.string.admin_manual_order_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = InkBlack
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.admin_manual_order_subtitle),
@@ -128,7 +126,7 @@ fun AdminManualOrderScreen(
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
-                            tint = InkBlack
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -157,7 +155,7 @@ fun AdminManualOrderScreen(
                         text = "1. Data Pelanggan",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     OutlinedTextField(
@@ -199,7 +197,7 @@ fun AdminManualOrderScreen(
                         text = "2. Spesifikasi Produk & Sablon",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     // Dropdown Produk
@@ -262,8 +260,8 @@ fun AdminManualOrderScreen(
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = InkBlack,
-                                        selectedLabelColor = White
+                                        selectedContainerColor = GeceColors.Accent,
+                                        selectedLabelColor = GeceColors.OnAccent
                                     )
                                 )
                             }
@@ -289,8 +287,8 @@ fun AdminManualOrderScreen(
                                     onClick = { viewModel.onColorSelected(color.nama) },
                                     label = { Text(color.nama) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = InkBlack,
-                                        selectedLabelColor = White
+                                        selectedContainerColor = GeceColors.Accent,
+                                        selectedLabelColor = GeceColors.OnAccent
                                     )
                                 )
                             }
@@ -322,8 +320,8 @@ fun AdminManualOrderScreen(
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = InkBlack,
-                                        selectedLabelColor = White
+                                        selectedContainerColor = GeceColors.Accent,
+                                        selectedLabelColor = GeceColors.OnAccent
                                     )
                                 )
                             }
@@ -340,7 +338,7 @@ fun AdminManualOrderScreen(
                             text = stringResource(R.string.admin_manual_order_qty_label),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = InkBlack
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
@@ -378,7 +376,7 @@ fun AdminManualOrderScreen(
                         text = "3. Instruksi Cetak & Desain",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     OutlinedTextField(
@@ -415,7 +413,7 @@ fun AdminManualOrderScreen(
                         text = stringResource(R.string.admin_manual_order_summary_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
@@ -444,7 +442,7 @@ fun AdminManualOrderScreen(
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = InkBlack
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
