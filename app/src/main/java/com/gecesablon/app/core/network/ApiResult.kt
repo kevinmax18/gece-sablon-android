@@ -1,9 +1,12 @@
 package com.gecesablon.app.core.network
 
+import android.util.Log
+import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.remote.dto.ApiEnvelope
 import com.gecesablon.app.data.remote.dto.ApiErrorResponse
 import com.gecesablon.app.data.remote.dto.PaginatedResponse
+import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -32,12 +35,27 @@ suspend fun <T> safeApiCall(
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            val path = e.response()?.raw()?.request?.url?.encodedPath ?: "unknown"
+            Log.w("ApiResult", "HTTP ${e.code()} on $path")
+        }
         handleHttpException(e)
+    } catch (e: SerializationException) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            Log.w("ApiResult", "Parse failure: ${e::class.java.simpleName}")
+        }
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: SocketTimeoutException) {
         Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: IOException) {
         Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            Log.w("ApiResult", "Unexpected failure: ${e::class.java.simpleName}")
+        }
         Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
     }
 }
@@ -59,12 +77,27 @@ suspend fun <T> safeApiCallUnit(
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            val path = e.response()?.raw()?.request?.url?.encodedPath ?: "unknown"
+            Log.w("ApiResult", "HTTP ${e.code()} on $path")
+        }
         handleHttpException(e)
+    } catch (e: SerializationException) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            Log.w("ApiResult", "Parse failure: ${e::class.java.simpleName}")
+        }
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: SocketTimeoutException) {
         Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: IOException) {
         Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (BuildConfig.DEBUG) {
+            // TODO: hapus setelah penyebab ditemukan
+            Log.w("ApiResult", "Unexpected failure: ${e::class.java.simpleName}")
+        }
         Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
     }
 }
