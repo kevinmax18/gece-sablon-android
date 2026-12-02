@@ -29,7 +29,10 @@ object ApiClient {
      * Membangun OkHttpClient dengan timeout 30 detik, header Accept: application/json,
      * bearer token auth interceptor, serta logging level BASIC untuk mode debug.
      */
-    fun createOkHttpClient(sessionStore: SessionStore): OkHttpClient {
+    fun createOkHttpClient(
+        sessionStore: SessionStore,
+        onSessionExpired: () -> Unit = {}
+    ): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -44,7 +47,7 @@ object ApiClient {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(AcceptInterceptor())
-            .addInterceptor(AuthInterceptor(sessionStore))
+            .addInterceptor(AuthInterceptor(sessionStore, onSessionExpired))
             .addInterceptor(loggingInterceptor)
             .build()
     }
@@ -70,8 +73,11 @@ object ApiClient {
     /**
      * Menyediakan instance GeceRemoteApi siap pakai.
      */
-    fun createGeceRemoteApi(sessionStore: SessionStore): GeceRemoteApi {
-        val client = createOkHttpClient(sessionStore)
+    fun createGeceRemoteApi(
+        sessionStore: SessionStore,
+        onSessionExpired: () -> Unit = {}
+    ): GeceRemoteApi {
+        val client = createOkHttpClient(sessionStore, onSessionExpired)
         val retrofit = createRetrofit(client)
         return retrofit.create(GeceRemoteApi::class.java)
     }

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gecesablon.app.core.datastore.SessionStore
+import com.gecesablon.app.core.network.ApiErrorStringResolver
+import com.gecesablon.app.core.util.ImageUploadRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.WelcomeSlide
@@ -80,14 +82,11 @@ class WelcomeSlidesManageViewModel(
     }
 
     fun onNewSlideImageSelected(uriString: String, mimeType: String?, sizeBytes: Long?) {
-        val allowedTypes = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
-        if (mimeType != null && mimeType.lowercase() !in allowedTypes) {
-            _uiState.update { it.copy(addDialogError = "Format gambar harus JPG, PNG, atau WEBP.") }
-            return
-        }
-        val maxBytes = 10L * 1024L * 1024L
-        if (sizeBytes != null && sizeBytes > maxBytes) {
-            _uiState.update { it.copy(addDialogError = "Ukuran gambar maksimal 10 MB.") }
+        val validationError = ImageUploadRules.validate(mimeType, sizeBytes)
+        if (validationError != null) {
+            _uiState.update {
+                it.copy(addDialogError = ApiErrorStringResolver.resolveImageValidation(validationError))
+            }
             return
         }
         _uiState.update { it.copy(newSlideUri = uriString, addDialogError = null) }

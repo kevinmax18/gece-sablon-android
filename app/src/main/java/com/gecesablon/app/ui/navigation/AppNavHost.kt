@@ -3,6 +3,7 @@ package com.gecesablon.app.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,15 @@ fun AppNavHost(
     val currentSession by appContainer.sessionStore.session.collectAsState(initial = null)
     val isGuest = currentSession == null
     val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(appContainer) {
+        appContainer.sessionExpiredEvents.collect {
+            navController.navigate(Routes.loginRoute()) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
 
     // ViewModel bersama untuk pengelolaan profil/akun dan logout
     val accountViewModel: AccountViewModel = viewModel(

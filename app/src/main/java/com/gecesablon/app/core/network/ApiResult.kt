@@ -24,21 +24,21 @@ suspend fun <T> safeApiCall(
             if (data != null) {
                 Resource.Success(data)
             } else {
-                Resource.Error(response.message ?: "Data tidak ditemukan.")
+                Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.NotFound))
             }
         } else {
-            Resource.Error(response.message ?: "Permintaan gagal diproses.")
+            Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
         handleHttpException(e)
     } catch (e: SocketTimeoutException) {
-        Resource.Error("Server tidak merespons. Coba lagi.")
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: IOException) {
-        Resource.Error("Tidak dapat terhubung ke server. Periksa koneksi dan alamat server.")
-    } catch (e: Exception) {
-        Resource.Error(e.message ?: "Terjadi kesalahan tidak terduga.")
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+    } catch (_: Exception) {
+        Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
     }
 }
 
@@ -54,18 +54,18 @@ suspend fun <T> safeApiCallUnit(
         if (response.success) {
             Resource.Success(Unit)
         } else {
-            Resource.Error(response.message ?: "Permintaan gagal diproses.")
+            Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
         handleHttpException(e)
     } catch (e: SocketTimeoutException) {
-        Resource.Error("Server tidak merespons. Coba lagi.")
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
     } catch (e: IOException) {
-        Resource.Error("Tidak dapat terhubung ke server. Periksa koneksi dan alamat server.")
-    } catch (e: Exception) {
-        Resource.Error(e.message ?: "Terjadi kesalahan tidak terduga.")
+        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+    } catch (_: Exception) {
+        Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
     }
 }
 
@@ -73,30 +73,9 @@ suspend fun <T> safeApiCallUnit(
  * Pemetaan status kode HTTP dan parsing body error dari Laravel.
  */
 private fun handleHttpException(e: HttpException): Resource.Error {
-    val code = e.code()
     val parsedError = parseErrorBody(e)
-    val serverMessage = parsedError?.message
-
-    return when (code) {
-        401 -> Resource.Error(serverMessage?.takeIf { it.isNotBlank() } ?: "Sesi berakhir atau kredensial salah. Silakan login ulang.")
-        403 -> Resource.Error("Anda tidak memiliki akses.")
-        404 -> Resource.Error("Data tidak ditemukan.")
-        422 -> {
-            val validationMessages = parsedError?.errors
-                ?.values
-                ?.flatten()
-                ?.filter { it.isNotBlank() }
-
-            val combined = if (!validationMessages.isNullOrEmpty()) {
-                validationMessages.joinToString("\n")
-            } else {
-                serverMessage ?: "Data yang dikirim tidak valid."
-            }
-            Resource.Error(combined)
-        }
-        in 500..599 -> Resource.Error("Terjadi kesalahan di server. Coba lagi.")
-        else -> Resource.Error(serverMessage ?: "Terjadi kesalahan ($code). Coba lagi.")
-    }
+    val mapped = ApiErrorMapper.mapHttpError(e.code(), parsedError)
+    return Resource.Error(ApiErrorStringResolver.resolve(mapped))
 }
 
 /**

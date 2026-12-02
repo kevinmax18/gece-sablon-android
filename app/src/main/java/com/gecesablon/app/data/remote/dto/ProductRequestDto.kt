@@ -37,7 +37,7 @@ data class ProductSizeRequestDto(
 @Serializable
 data class ProductRequestDto(
     @SerialName("name") val name: String,
-    @SerialName("category") val category: String,
+    @SerialName("category_id") val categoryId: Int,
     @SerialName("material") val material: String? = null,
     @SerialName("description") val description: String? = null,
     @SerialName("image_path") val imagePath: String? = null,
@@ -46,4 +46,14 @@ data class ProductRequestDto(
     @SerialName("materials") val materials: List<ProductMaterialRequestDto>? = null,
     @SerialName("colors") val colors: List<ProductColorRequestDto>? = null,
     @SerialName("sizes") val sizes: List<ProductSizeRequestDto>? = null
+)
+
+/**
+ * DTO respons unggah gambar produk dari POST /api/owner/products/{id}/image.
+ */
+@Serializable
+data class ProductImageResponseDto(
+    @Serializable(with = LenientStringIdSerializer::class)
+    @SerialName("id") val id: String,
+    @SerialName("image_path") val imagePath: String? = null
 )

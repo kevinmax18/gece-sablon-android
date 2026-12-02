@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gecesablon.app.core.datastore.SessionStore
+import com.gecesablon.app.core.network.ApiErrorStringResolver
+import com.gecesablon.app.core.util.ImageUploadRules
 import com.gecesablon.app.core.util.ProductRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Category
@@ -187,6 +189,7 @@ class OwnerProductFormViewModel(
                             deskripsi = p.deskripsi,
                             hargaDasarInput = p.hargaDasar.toString(),
                             aktif = p.aktif,
+                            gambarUrl = p.gambarUrl,
                             materialRows = if (loadedMaterials.isNotEmpty()) loadedMaterials else listOf(MaterialRowItem(isDefault = true)),
                             colorRows = if (loadedColors.isNotEmpty()) loadedColors else listOf(ColorRowItem()),
                             sizeSelections = loadedSizes
@@ -464,7 +467,15 @@ class OwnerProductFormViewModel(
                         }
                     }
                     if (finalError != null) {
-                        _uiState.update { it.copy(isSubmitting = false, errorMessage = finalError) }
+                        _uiState.update {
+                            it.copy(
+                                isEditMode = true,
+                                productId = savedProduct.id,
+                                gambarUrl = savedProduct.gambarUrl ?: it.gambarUrl,
+                                isSubmitting = false,
+                                errorMessage = finalError
+                            )
+                        }
                     } else {
                         _uiState.update { it.copy(isSubmitting = false, isSuccess = true) }
                         onSuccess?.invoke()
@@ -479,14 +490,11 @@ class OwnerProductFormViewModel(
     }
 
     fun onImageSelected(uriString: String, mimeType: String?, sizeBytes: Long?) {
-        val allowedTypes = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
-        if (mimeType != null && mimeType.lowercase() !in allowedTypes) {
-            _uiState.update { it.copy(imageError = "Format gambar harus JPG, PNG, atau WEBP.") }
-            return
-        }
-        val maxBytes = 10L * 1024L * 1024L
-        if (sizeBytes != null && sizeBytes > maxBytes) {
-            _uiState.update { it.copy(imageError = "Ukuran gambar maksimal 10 MB.") }
+        val validationError = ImageUploadRules.validate(mimeType, sizeBytes)
+        if (validationError != null) {
+            _uiState.update {
+                it.copy(imageError = ApiErrorStringResolver.resolveImageValidation(validationError))
+            }
             return
         }
         _uiState.update {

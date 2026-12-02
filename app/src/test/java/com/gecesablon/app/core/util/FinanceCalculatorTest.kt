@@ -420,9 +420,11 @@ class FinanceCalculatorTest {
         assertEquals(50.0, sources.manualPercentage!!, 0.001)
 
         // 3. Formatter.formatPercent (Locale id-ID dengan koma)
-        assertEquals("48,8%", Formatter.formatPercent(48.8, 1))
-        assertEquals("50,0%", Formatter.formatPercent(50.0, 1))
-        assertEquals("100,0%", Formatter.formatPercent(100.0, 1))
-        assertEquals("0,0%", Formatter.formatPercent(0.0, 1))
+        val idId = java.util.Locale("id", "ID")
+        assertEquals("48,8%", Formatter.formatPercent(48.8, 1, idId))
+        assertEquals("50,0%", Formatter.formatPercent(50.0, 1, idId))
+        assertEquals("100,0%", Formatter.formatPercent(100.0, 1, idId))
+        assertEquals("0,0%", Formatter.formatPercent(0.0, 1, idId))
+        assertEquals("48.8%", Formatter.formatPercent(48.8, 1, java.util.Locale.ENGLISH))
     }
 }

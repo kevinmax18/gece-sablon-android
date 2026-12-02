@@ -1,71 +1,114 @@
 package com.gecesablon.app.data.repository
 
+import com.gecesablon.app.core.network.ApiErrorStringResolver
+import com.gecesablon.app.core.network.MappedApiError
+import com.gecesablon.app.core.network.safeApiCall
+import com.gecesablon.app.core.network.safeApiCallUnit
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Category
+import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
+import com.gecesablon.app.data.remote.GeceRemoteApi
+import com.gecesablon.app.data.remote.dto.CategoryRequestDto
+import com.gecesablon.app.data.remote.mapper.toDomain
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Implementasi CategoryRepository untuk GeCe Sablon.
- * Catatan Arsitektur: Backend Laravel tidak menyediakan tabel atau endpoint /api/categories tersendiri,
- * melainkan kategori didefinisikan sebagai string validasi tetap ('kaos_custom', 'kaos_oversize', 'baju_polo').
- * Repository ini menyediakan daftar 3 kategori baku tersebut dan mengecek keaktifan via ProductRepository.
+ * Implementasi CategoryRepository yang terhubung ke REST API Laravel GeCe Sablon.
  */
 class RemoteCategoryRepository(
-    private val productRepository: ProductRepository
+    private val api: GeceRemoteApi
 ) : CategoryRepository {
 
-    private val staticCategories = listOf(
-        Category(id = "kaos_custom", nama = "Kaos Custom"),
-        Category(id = "kaos_oversize", nama = "Kaos Oversize"),
-        Category(id = "baju_polo", nama = "Baju Polo")
-    )
+    private val refreshTrigger = MutableStateFlow(0)
 
     override fun semuaKategoriFlow(): Flow<Resource<List<Category>>> = flow {
-        emit(Resource.Loading)
-        emit(getCategories())
+        refreshTrigger.collect {
+            emit(Resource.Loading)
+            emit(getCategories())
+        }
     }
 
     override suspend fun getCategories(): Resource<List<Category>> {
-        return Resource.Success(staticCategories)
+        val result = safeApiCall { api.getCategories(activeOnly = null) }
+        return when (result) {
+            is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
+            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Loading -> Resource.Loading
+        }
     }
 
     override suspend fun getCategoryById(id: String): Resource<Category> {
-        val cat = staticCategories.find { it.id == id }
-        return if (cat != null) {
-            Resource.Success(cat)
-        } else {
-            Resource.Error("Kategori tidak ditemukan.")
+        return when (val result = getCategories()) {
+            is Resource.Success -> {
+                val found = result.data.find { it.id == id }
+                if (found != null) {
+                    Resource.Success(found)
+                } else {
+                    Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.NotFound))
+                }
+            }
+            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Loading -> Resource.Loading
         }
     }
 
     override fun getCategoriesWithActiveProductsFlow(): Flow<Resource<List<Category>>> = flow {
-        emit(Resource.Loading)
-        emit(getCategoriesWithActiveProducts())
+        refreshTrigger.collect {
+            emit(Resource.Loading)
+            emit(getCategoriesWithActiveProducts())
+        }
     }
 
     override suspend fun getCategoriesWithActiveProducts(): Resource<List<Category>> {
-        return when (val prodResult = productRepository.getProducts()) {
-            is Resource.Success -> {
-                val activeCategoryIds = prodResult.data.map { it.categoryId }.toSet()
-                val filtered = staticCategories.filter { it.id in activeCategoryIds }
-                Resource.Success(filtered.ifEmpty { staticCategories })
-            }
-            is Resource.Error -> Resource.Error(prodResult.message)
+        val result = safeApiCall { api.getCategories(activeOnly = true) }
+        return when (result) {
+            is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
+            is Resource.Error -> Resource.Error(result.message)
             is Resource.Loading -> Resource.Loading
         }
     }
 
     override suspend fun tambah(actor: Session, nama: String): Resource<Category> {
-        return Resource.Error("Penambahan kategori dinamis belum didukung oleh server backend.")
+        if (actor.role != Role.OWNER) {
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
+        }
+        val result = safeApiCall { api.createCategory(CategoryRequestDto(nama = nama.trim())) }
+        return when (result) {
+            is Resource.Success -> {
+                refreshTrigger.value++
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Loading -> Resource.Loading
+        }
     }
 
     override suspend fun ubahNama(actor: Session, id: String, namaBaru: String): Resource<Category> {
-        return Resource.Error("Pengubahan nama kategori belum didukung oleh server backend.")
+        if (actor.role != Role.OWNER) {
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
+        }
+        val result = safeApiCall { api.updateCategory(id, CategoryRequestDto(nama = namaBaru.trim())) }
+        return when (result) {
+            is Resource.Success -> {
+                refreshTrigger.value++
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Loading -> Resource.Loading
+        }
     }
 
     override suspend fun hapus(actor: Session, id: String): Resource<Unit> {
-        return Resource.Error("Penghapusan kategori belum didukung oleh server backend.")
+        if (actor.role != Role.OWNER) {
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
+        }
+        val result = safeApiCallUnit { api.deleteCategory(id) }
+        if (result is Resource.Success) {
+            refreshTrigger.value++
+        }
+        return result
     }
 }

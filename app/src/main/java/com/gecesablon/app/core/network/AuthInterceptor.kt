@@ -11,7 +11,8 @@ import okhttp3.Response
  * jika token tersedia di SessionStore.
  */
 class AuthInterceptor(
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val onSessionExpired: () -> Unit = {}
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -32,7 +33,17 @@ class AuthInterceptor(
             original
         }
 
-        return chain.proceed(request)
+        val response = chain.proceed(request)
+        if (!token.isNullOrBlank() && response.code == 401) {
+            runBlocking {
+                try {
+                    sessionStore.clearSession()
+                } catch (_: Exception) {
+                }
+            }
+            onSessionExpired()
+        }
+        return response
     }
 }
 

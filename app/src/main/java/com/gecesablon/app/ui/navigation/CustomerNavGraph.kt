@@ -159,7 +159,9 @@ fun NavGraphBuilder.customerNavGraph(
         }
 
         composable(Routes.CUSTOMER_CONTACT) {
-            ContactScreen()
+            ContactScreen(
+                workshopContactRepository = appContainer.workshopContactRepository
+            )
         }
 
         composable(Routes.CUSTOMER_PROFILE) {

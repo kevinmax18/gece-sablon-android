@@ -36,6 +36,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -273,6 +274,14 @@ fun OwnerProductFormScreen(
                                 )
                             }
                         }
+                    }
+                    if (uiState.isSubmitting && uiState.pendingImageUri != null) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(
+                            text = stringResource(R.string.uploading_image_progress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GeceColors.TextMuted
+                        )
                     }
                     uiState.imageError?.let { err ->
                         Text(

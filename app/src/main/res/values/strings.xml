@@ -948,4 +948,46 @@
     <string name="order_form_color_title">Pilih Warna: %1$s</string>
     <string name="order_form_size_title">Pilih Ukuran</string>
     <string name="order_form_quantity_title">Jumlah Pemesanan (pcs)</string>
+
+    <!-- Tahap 7C Bagian B: Pemetaan Error API & Kontak Opsional -->
+    <string name="error_session_expired">Sesi Anda telah berakhir. Silakan masuk kembali.</string>
+    <string name="error_forbidden">Anda tidak memiliki izin untuk melakukan tindakan ini.</string>
+    <string name="error_not_found">Data yang diminta tidak ditemukan.</string>
+    <string name="error_category_in_use">Kategori tidak dapat dihapus karena masih digunakan oleh %1$d produk.</string>
+    <string name="error_max_active_slides">Maksimal 6 slide aktif sudah tercapai. Nonaktifkan atau hapus slide lain terlebih dahulu.</string>
+    <string name="error_image_invalid_type">Format gambar harus JPG, PNG, atau WEBP.</string>
+    <string name="error_image_too_large">Ukuran gambar maksimal 10 MB.</string>
+    <string name="error_image_invalid_or_large">Gambar tidak valid atau ukurannya melebihi 10 MB.</string>
+    <string name="error_image_read_failed">Gagal membaca berkas gambar yang dipilih.</string>
+    <string name="error_no_connection">Tidak dapat terhubung ke server. Periksa koneksi internet Anda.</string>
+    <string name="error_timeout">Server tidak merespons. Silakan coba lagi.</string>
+    <string name="error_server">Terjadi kesalahan pada server. Silakan coba lagi nanti.</string>
+    <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
+    <string name="error_validation_generic">Periksa kembali data yang Anda masukkan.</string>
+    <string name="error_validation_fields">Isian berikut tidak valid: %1$s.</string>
+    <string name="field_nama">Nama</string>
+    <string name="field_category">Kategori</string>
+    <string name="field_image">Gambar</string>
+    <string name="field_nama_workshop">Nama workshop</string>
+    <string name="field_no_whatsapp">Nomor WhatsApp</string>
+    <string name="field_alamat">Alamat</string>
+    <string name="field_jam_operasional">Jam operasional</string>
+    <string name="field_email">Email</string>
+    <string name="field_tautan_peta">Tautan peta</string>
+    <string name="field_instagram">Instagram</string>
+    <string name="field_judul">Judul slide</string>
+    <string name="field_aktif">Status aktif</string>
+    <string name="field_slide_ids">Urutan slide</string>
+    <string name="field_base_price">Harga dasar</string>
+    <string name="field_description">Deskripsi</string>
+    <string name="field_material">Bahan</string>
+    <string name="field_colors">Warna</string>
+    <string name="field_sizes">Ukuran</string>
+    <string name="contact_email_label">Email</string>
+    <string name="contact_maps_label">Lokasi Peta</string>
+    <string name="contact_instagram_label">Instagram</string>
+    <string name="contact_open_maps">Buka di Peta</string>
+    <string name="uploading_image_progress">Mengunggah gambar...</string>
+    <string name="field_phone">Nomor HP</string>
+    <string name="field_password">Kata sandi</string>
 </resources>

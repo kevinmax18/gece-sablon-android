@@ -24,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -161,6 +162,14 @@ fun WelcomeSlidesManageScreen(
                         Switch(
                             checked = uiState.newSlideActive,
                             onCheckedChange = viewModel::onNewSlideActiveChanged
+                        )
+                    }
+                    if (uiState.isSubmitting) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(
+                            text = stringResource(R.string.uploading_image_progress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GeceColors.TextMuted
                         )
                     }
                     uiState.addDialogError?.let { err ->

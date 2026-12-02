@@ -1,8 +1,10 @@
 package com.gecesablon.app.data.remote.mapper
 
 import com.gecesablon.app.BuildConfig
+import com.gecesablon.app.core.util.ImageUrlHelper
 import com.gecesablon.app.data.model.ActivityLogEntry
 import com.gecesablon.app.data.model.AdminAccount
+import com.gecesablon.app.data.model.Category
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderCreator
 import com.gecesablon.app.data.model.OrderItem
@@ -20,8 +22,11 @@ import com.gecesablon.app.data.model.Transaction
 import com.gecesablon.app.data.model.TransactionCategory
 import com.gecesablon.app.data.model.TransactionSource
 import com.gecesablon.app.data.model.TransactionType
+import com.gecesablon.app.data.model.WelcomeSlide
+import com.gecesablon.app.data.model.WorkshopContact
 import com.gecesablon.app.data.remote.dto.ActivityLogDto
 import com.gecesablon.app.data.remote.dto.AdminAccountDto
+import com.gecesablon.app.data.remote.dto.CategoryDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.OrderItemDto
 import com.gecesablon.app.data.remote.dto.ProductColorDto
@@ -31,6 +36,9 @@ import com.gecesablon.app.data.remote.dto.ProductSizeDto
 import com.gecesablon.app.data.remote.dto.ProductionStageDto
 import com.gecesablon.app.data.remote.dto.StockDto
 import com.gecesablon.app.data.remote.dto.TransactionDto
+import com.gecesablon.app.data.remote.dto.WelcomeSlideDto
+import com.gecesablon.app.data.remote.dto.WorkshopContactDto
+import com.gecesablon.app.data.remote.dto.WorkshopContactRequestDto
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -82,17 +90,7 @@ fun formatMillisToDateOnly(millis: Long): String {
 /**
  * Membentuk URL gambar penuh dari path relatif yang disimpan di backend.
  */
-fun resolveImageUrl(path: String?): String? {
-    if (path.isNullOrBlank()) return null
-    if (path.startsWith("http://") || path.startsWith("https://")) return path
-    val base = if (BuildConfig.BASE_URL.endsWith("/")) BuildConfig.BASE_URL else "${BuildConfig.BASE_URL}/"
-    val cleanPath = if (path.startsWith("/")) path.substring(1) else path
-    return if (cleanPath.startsWith("storage/")) {
-        "$base$cleanPath"
-    } else {
-        "${base}storage/$cleanPath"
-    }
-}
+fun resolveImageUrl(path: String?): String? = ImageUrlHelper.resolveImageUrl(path)
 
 // =============================================================================
 // Mapper Produk
@@ -118,7 +116,7 @@ fun ProductSizeDto.toDomain(): ProductSize = ProductSize(
 fun ProductDto.toDomain(): Product = Product(
     id = this.id.toString(),
     nama = this.name,
-    categoryId = this.category,
+    categoryId = this.categoryId ?: "",
     bahan = this.material ?: "",
     deskripsi = this.description ?: "",
     hargaDasar = this.basePrice,
@@ -298,4 +296,41 @@ fun AdminAccountDto.toDomain(): AdminAccount = AdminAccount(
     role = Role.ADMIN,
     isActive = this.isActive,
     createdAt = parseIsoDateToMillis(this.createdAt)
+)
+
+// =============================================================================
+// Mapper Kategori, Kontak Workshop, dan Slide Welcome (Tahap 7C)
+// =============================================================================
+
+fun CategoryDto.toDomain(): Category = Category(
+    id = this.id,
+    nama = this.nama
+)
+
+fun WorkshopContactDto.toDomain(): WorkshopContact = WorkshopContact(
+    namaWorkshop = this.namaWorkshop,
+    noWhatsapp = this.noWhatsapp,
+    alamat = this.alamat,
+    jamOperasional = this.jamOperasional,
+    email = this.email?.takeIf { it.isNotBlank() },
+    tautanPeta = this.tautanPeta?.takeIf { it.isNotBlank() },
+    instagram = this.instagram?.takeIf { it.isNotBlank() }
+)
+
+fun WorkshopContact.toRequestDto(): WorkshopContactRequestDto = WorkshopContactRequestDto(
+    namaWorkshop = this.namaWorkshop,
+    noWhatsapp = this.noWhatsapp,
+    alamat = this.alamat,
+    jamOperasional = this.jamOperasional,
+    email = this.email?.takeIf { it.isNotBlank() },
+    tautanPeta = this.tautanPeta?.takeIf { it.isNotBlank() },
+    instagram = this.instagram?.takeIf { it.isNotBlank() }
+)
+
+fun WelcomeSlideDto.toDomain(): WelcomeSlide = WelcomeSlide(
+    id = this.id,
+    imagePath = ImageUrlHelper.resolveImageUrl(this.imagePath) ?: "",
+    judul = this.judul?.takeIf { it.isNotBlank() },
+    urutan = this.urutan,
+    aktif = this.aktif
 )

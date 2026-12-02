@@ -1,7 +1,12 @@
 package com.gecesablon.app.data.repository
 
+import android.content.Context
+import com.gecesablon.app.core.network.ApiErrorStringResolver
+import com.gecesablon.app.core.network.MappedApiError
+import com.gecesablon.app.core.network.MultipartImageHelper
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.ImageUrlHelper
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.Role
@@ -13,18 +18,24 @@ import com.gecesablon.app.data.remote.dto.ProductRequestDto
 import com.gecesablon.app.data.remote.dto.ProductSizeRequestDto
 import com.gecesablon.app.data.remote.mapper.toDomain
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 /**
  * Implementasi ProductRepository yang terhubung ke REST API Laravel GeCe Sablon.
  */
 class RemoteProductRepository(
-    private val api: GeceRemoteApi
+    private val api: GeceRemoteApi,
+    private val context: Context
 ) : ProductRepository {
 
+    private val refreshTrigger = MutableStateFlow(0)
+
     override fun getActiveProductsStream(): Flow<Resource<List<Product>>> = flow {
-        emit(Resource.Loading)
-        emit(getProducts())
+        refreshTrigger.collect {
+            emit(Resource.Loading)
+            emit(getProducts())
+        }
     }
 
     override suspend fun getProducts(): Resource<List<Product>> {
@@ -44,7 +55,7 @@ class RemoteProductRepository(
                 if (domain.aktif) {
                     Resource.Success(domain)
                 } else {
-                    Resource.Error("Produk tidak ditemukan atau sedang tidak aktif.")
+                    Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.NotFound))
                 }
             }
             is Resource.Error -> Resource.Error(result.message)
@@ -55,7 +66,7 @@ class RemoteProductRepository(
     override suspend fun searchProducts(query: String, categoryId: String?): Resource<List<Product>> {
         val searchQuery = query.trim().ifEmpty { null }
         val categoryFilter = categoryId?.trim()?.ifEmpty { null }
-        val result = safeApiCall { api.getProducts(search = searchQuery, category = categoryFilter) }
+        val result = safeApiCall { api.getProducts(search = searchQuery, categoryId = categoryFilter) }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
             is Resource.Error -> Resource.Error(result.message)
@@ -64,13 +75,15 @@ class RemoteProductRepository(
     }
 
     override fun semuaProdukFlow(actor: Session): Flow<Resource<List<Product>>> = flow {
-        emit(Resource.Loading)
-        emit(semuaProduk(actor))
+        refreshTrigger.collect {
+            emit(Resource.Loading)
+            emit(semuaProduk(actor))
+        }
     }
 
     override suspend fun semuaProduk(actor: Session): Resource<List<Product>> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat melihat seluruh daftar produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val result = safeApiCall { api.getOwnerProducts() }
         return when (result) {
@@ -82,7 +95,7 @@ class RemoteProductRepository(
 
     override suspend fun getProductByIdForOwner(id: String, actor: Session): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat mengakses detail produk ini.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val result = safeApiCall { api.getProductById(id) }
         return when (result) {
@@ -94,39 +107,17 @@ class RemoteProductRepository(
 
     override suspend fun tambah(actor: Session, product: Product): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat menambahkan produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        val req = ProductRequestDto(
-            name = product.nama,
-            category = product.categoryId,
-            material = product.bahan.ifBlank { null },
-            description = product.deskripsi.ifBlank { null },
-            imagePath = product.gambarUrl,
-            basePrice = product.hargaDasar,
-            isActive = product.aktif,
-            materials = product.daftarBahan.map {
-                ProductMaterialRequestDto(
-                    name = it.nama,
-                    extraPrice = it.tambahanHarga,
-                    isDefault = it.isDefault
-                )
-            },
-            colors = product.daftarWarna.map {
-                ProductColorRequestDto(
-                    name = it.nama,
-                    hex = it.hex
-                )
-            },
-            sizes = product.daftarUkuran.map {
-                ProductSizeRequestDto(
-                    label = it.label,
-                    extraPrice = it.tambahanHarga
-                )
-            }
-        )
+        val categoryIntId = product.categoryId.toIntOrNull()
+            ?: return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.ValidationFailed(listOf("category_id"))))
+        val req = buildProductRequest(product, categoryIntId)
         val result = safeApiCall { api.createProduct(req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
+            is Resource.Success -> {
+                refreshTrigger.value++
+                Resource.Success(result.data.toDomain())
+            }
             is Resource.Error -> Resource.Error(result.message)
             is Resource.Loading -> Resource.Loading
         }
@@ -134,39 +125,17 @@ class RemoteProductRepository(
 
     override suspend fun ubah(actor: Session, product: Product): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat memperbarui produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        val req = ProductRequestDto(
-            name = product.nama,
-            category = product.categoryId,
-            material = product.bahan.ifBlank { null },
-            description = product.deskripsi.ifBlank { null },
-            imagePath = product.gambarUrl,
-            basePrice = product.hargaDasar,
-            isActive = product.aktif,
-            materials = product.daftarBahan.map {
-                ProductMaterialRequestDto(
-                    name = it.nama,
-                    extraPrice = it.tambahanHarga,
-                    isDefault = it.isDefault
-                )
-            },
-            colors = product.daftarWarna.map {
-                ProductColorRequestDto(
-                    name = it.nama,
-                    hex = it.hex
-                )
-            },
-            sizes = product.daftarUkuran.map {
-                ProductSizeRequestDto(
-                    label = it.label,
-                    extraPrice = it.tambahanHarga
-                )
-            }
-        )
+        val categoryIntId = product.categoryId.toIntOrNull()
+            ?: return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.ValidationFailed(listOf("category_id"))))
+        val req = buildProductRequest(product, categoryIntId)
         val result = safeApiCall { api.updateProduct(product.id, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
+            is Resource.Success -> {
+                refreshTrigger.value++
+                Resource.Success(result.data.toDomain())
+            }
             is Resource.Error -> Resource.Error(result.message)
             is Resource.Loading -> Resource.Loading
         }
@@ -174,21 +143,24 @@ class RemoteProductRepository(
 
     override suspend fun setAktif(actor: Session, productId: String, aktif: Boolean): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat mengubah status keaktifan produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val current = getProductByIdForOwner(productId, actor)
         if (current !is Resource.Success) {
-            return Resource.Error((current as? Resource.Error)?.message ?: "Produk tidak ditemukan.")
+            return Resource.Error((current as? Resource.Error)?.message ?: ApiErrorStringResolver.resolve(MappedApiError.NotFound))
         }
-        val p = current.data
-        return ubah(actor, p.copy(aktif = aktif))
+        return ubah(actor, current.data.copy(aktif = aktif))
     }
 
     override suspend fun hapus(actor: Session, productId: String): Resource<Unit> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat menghapus produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        return safeApiCallUnit { api.deleteProduct(productId) }
+        val result = safeApiCallUnit { api.deleteProduct(productId) }
+        if (result is Resource.Success) {
+            refreshTrigger.value++
+        }
+        return result
     }
 
     override suspend fun uploadGambar(
@@ -197,25 +169,101 @@ class RemoteProductRepository(
         imageUriString: String
     ): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat mengubah gambar produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        // TODO: ganti ke Retrofit setelah endpoint siap
-        val current = getProductByIdForOwner(productId, actor)
-        if (current !is Resource.Success) {
-            return Resource.Error((current as? Resource.Error)?.message ?: "Produk tidak ditemukan.")
+        val partResult = MultipartImageHelper.buildImagePart(
+            context = context,
+            uriString = imageUriString,
+            fieldName = "image"
+        )
+        if (partResult is Resource.Error) {
+            return Resource.Error(partResult.message)
         }
-        return Resource.Success(current.data.copy(gambarUrl = imageUriString))
+        val imagePart = (partResult as Resource.Success).data
+        val uploadResult = safeApiCall { api.uploadProductImage(productId, imagePart) }
+        return when (uploadResult) {
+            is Resource.Success -> {
+                refreshTrigger.value++
+                val refreshed = getProductByIdForOwner(productId, actor)
+                if (refreshed is Resource.Success) {
+                    refreshed
+                } else {
+                    Resource.Success(
+                        Product(
+                            id = productId,
+                            nama = "",
+                            categoryId = "",
+                            bahan = "",
+                            deskripsi = "",
+                            hargaDasar = 0L,
+                            gambarUrl = ImageUrlHelper.resolveImageUrl(uploadResult.data.imagePath)
+                        )
+                    )
+                }
+            }
+            is Resource.Error -> Resource.Error(uploadResult.message)
+            is Resource.Loading -> Resource.Loading
+        }
     }
 
     override suspend fun hapusGambar(actor: Session, productId: String): Resource<Product> {
         if (actor.role != Role.OWNER) {
-            return Resource.Error("Hanya Owner yang dapat menghapus gambar produk.")
+            return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        // TODO: ganti ke Retrofit setelah endpoint siap
-        val current = getProductByIdForOwner(productId, actor)
-        if (current !is Resource.Success) {
-            return Resource.Error((current as? Resource.Error)?.message ?: "Produk tidak ditemukan.")
+        val deleteResult = safeApiCallUnit { api.deleteProductImage(productId) }
+        return when (deleteResult) {
+            is Resource.Success -> {
+                refreshTrigger.value++
+                val refreshed = getProductByIdForOwner(productId, actor)
+                if (refreshed is Resource.Success) {
+                    refreshed
+                } else {
+                    Resource.Success(
+                        Product(
+                            id = productId,
+                            nama = "",
+                            categoryId = "",
+                            bahan = "",
+                            deskripsi = "",
+                            hargaDasar = 0L,
+                            gambarUrl = null
+                        )
+                    )
+                }
+            }
+            is Resource.Error -> Resource.Error(deleteResult.message)
+            is Resource.Loading -> Resource.Loading
         }
-        return Resource.Success(current.data.copy(gambarUrl = null))
+    }
+
+    private fun buildProductRequest(product: Product, categoryIntId: Int): ProductRequestDto {
+        return ProductRequestDto(
+            name = product.nama,
+            categoryId = categoryIntId,
+            material = product.bahan.ifBlank { null },
+            description = product.deskripsi.ifBlank { null },
+            imagePath = null,
+            basePrice = product.hargaDasar,
+            isActive = product.aktif,
+            materials = product.daftarBahan.map {
+                ProductMaterialRequestDto(
+                    name = it.nama,
+                    extraPrice = it.tambahanHarga,
+                    isDefault = it.isDefault
+                )
+            },
+            colors = product.daftarWarna.map {
+                ProductColorRequestDto(
+                    name = it.nama,
+                    hex = it.hex
+                )
+            },
+            sizes = product.daftarUkuran.map {
+                ProductSizeRequestDto(
+                    label = it.label,
+                    extraPrice = it.tambahanHarga
+                )
+            }
+        )
     }
 }

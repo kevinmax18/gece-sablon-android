@@ -3,14 +3,18 @@ package com.gecesablon.app.data.remote
 import com.gecesablon.app.data.remote.dto.AdminAccountDto
 import com.gecesablon.app.data.remote.dto.ApiEnvelope
 import com.gecesablon.app.data.remote.dto.AuthResponseDataDto
+import com.gecesablon.app.data.remote.dto.CategoryDto
+import com.gecesablon.app.data.remote.dto.CategoryRequestDto
 import com.gecesablon.app.data.remote.dto.CreateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.PaginatedResponse
 import com.gecesablon.app.data.remote.dto.ProductDto
+import com.gecesablon.app.data.remote.dto.ProductImageResponseDto
 import com.gecesablon.app.data.remote.dto.ProductRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
+import com.gecesablon.app.data.remote.dto.ReorderWelcomeSlidesRequestDto
 import com.gecesablon.app.data.remote.dto.StockDto
 import com.gecesablon.app.data.remote.dto.StockRequestDto
 import com.gecesablon.app.data.remote.dto.TransactionDto
@@ -18,6 +22,10 @@ import com.gecesablon.app.data.remote.dto.TransactionRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateOrderStatusRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateProductionRequestDto
+import com.gecesablon.app.data.remote.dto.UpdateWelcomeSlideRequestDto
+import com.gecesablon.app.data.remote.dto.WelcomeSlideDto
+import com.gecesablon.app.data.remote.dto.WorkshopContactDto
+import com.gecesablon.app.data.remote.dto.WorkshopContactRequestDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
@@ -72,7 +80,7 @@ interface GeceRemoteApi {
     @GET("api/products")
     suspend fun getProducts(
         @Query("search") search: String? = null,
-        @Query("category") category: String? = null
+        @Query("category_id") categoryId: String? = null
     ): ApiEnvelope<List<ProductDto>>
 
     /**
@@ -295,5 +303,80 @@ interface GeceRemoteApi {
     @DELETE("api/owner/admins/{id}")
     suspend fun deleteAdminAccount(
         @Path("id") id: Int
+    ): ApiEnvelope<Unit>
+
+    // =========================================================================
+    // 7. Kategori Produk, Gambar Produk, Kontak Workshop, & Slide Welcome (Tahap 7C)
+    // =========================================================================
+
+    @GET("api/categories")
+    suspend fun getCategories(
+        @Query("active_only") activeOnly: Boolean? = null
+    ): ApiEnvelope<List<CategoryDto>>
+
+    @POST("api/owner/categories")
+    suspend fun createCategory(
+        @Body request: CategoryRequestDto
+    ): ApiEnvelope<CategoryDto>
+
+    @PUT("api/owner/categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: String,
+        @Body request: CategoryRequestDto
+    ): ApiEnvelope<CategoryDto>
+
+    @DELETE("api/owner/categories/{id}")
+    suspend fun deleteCategory(
+        @Path("id") id: String
+    ): ApiEnvelope<Unit>
+
+    @Multipart
+    @POST("api/owner/products/{id}/image")
+    suspend fun uploadProductImage(
+        @Path("id") id: String,
+        @Part image: MultipartBody.Part
+    ): ApiEnvelope<ProductImageResponseDto>
+
+    @DELETE("api/owner/products/{id}/image")
+    suspend fun deleteProductImage(
+        @Path("id") id: String
+    ): ApiEnvelope<Unit>
+
+    @GET("api/workshop-contact")
+    suspend fun getWorkshopContact(): ApiEnvelope<WorkshopContactDto>
+
+    @PUT("api/staff/workshop-contact")
+    suspend fun updateWorkshopContact(
+        @Body request: WorkshopContactRequestDto
+    ): ApiEnvelope<WorkshopContactDto>
+
+    @GET("api/welcome-slides")
+    suspend fun getActiveWelcomeSlides(): ApiEnvelope<List<WelcomeSlideDto>>
+
+    @GET("api/staff/welcome-slides")
+    suspend fun getStaffWelcomeSlides(): ApiEnvelope<List<WelcomeSlideDto>>
+
+    @Multipart
+    @POST("api/staff/welcome-slides")
+    suspend fun createWelcomeSlide(
+        @Part image: MultipartBody.Part,
+        @Part("judul") judul: RequestBody? = null,
+        @Part("aktif") aktif: RequestBody
+    ): ApiEnvelope<WelcomeSlideDto>
+
+    @PUT("api/staff/welcome-slides/{id}")
+    suspend fun updateWelcomeSlide(
+        @Path("id") id: String,
+        @Body request: UpdateWelcomeSlideRequestDto
+    ): ApiEnvelope<WelcomeSlideDto>
+
+    @PUT("api/staff/welcome-slides/reorder")
+    suspend fun reorderWelcomeSlides(
+        @Body request: ReorderWelcomeSlidesRequestDto
+    ): ApiEnvelope<List<WelcomeSlideDto>>
+
+    @DELETE("api/staff/welcome-slides/{id}")
+    suspend fun deleteWelcomeSlide(
+        @Path("id") id: String
     ): ApiEnvelope<Unit>
 }

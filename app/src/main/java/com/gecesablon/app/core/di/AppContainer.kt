@@ -25,11 +25,14 @@ import com.gecesablon.app.data.repository.RemoteFinanceRepository
 import com.gecesablon.app.data.repository.RemoteOrderRepository
 import com.gecesablon.app.data.repository.RemoteProductRepository
 import com.gecesablon.app.data.repository.RemoteStockRepository
+import com.gecesablon.app.data.repository.RemoteWelcomeSlideRepository
+import com.gecesablon.app.data.repository.RemoteWorkshopContactRepository
 import com.gecesablon.app.data.repository.StockRepository
-import com.gecesablon.app.data.repository.WorkshopContactRepository
-import com.gecesablon.app.data.repository.FakeWorkshopContactRepository
 import com.gecesablon.app.data.repository.WelcomeSlideRepository
-import com.gecesablon.app.data.repository.FakeWelcomeSlideRepository
+import com.gecesablon.app.data.repository.WorkshopContactRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * AppContainer menyediakan dependency injection manual (service locator) untuk
@@ -52,6 +55,9 @@ class AppContainer(private val context: Context) {
     private val remoteFinance = true
     private val remoteAccounts = true
 
+    private val _sessionExpiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sessionExpiredEvents: SharedFlow<Unit> = _sessionExpiredEvents.asSharedFlow()
+
     val sessionStore: SessionStore by lazy {
         SessionStore(context.applicationContext)
     }
@@ -60,7 +66,10 @@ class AppContainer(private val context: Context) {
      * Instance GeceRemoteApi tunggal yang berbagi sessionStore yang sama untuk autentikasi token.
      */
     val remoteApi: GeceRemoteApi by lazy {
-        ApiClient.createGeceRemoteApi(sessionStore)
+        ApiClient.createGeceRemoteApi(
+            sessionStore = sessionStore,
+            onSessionExpired = { _sessionExpiredEvents.tryEmit(Unit) }
+        )
     }
 
     /**
@@ -90,7 +99,10 @@ class AppContainer(private val context: Context) {
         if (useFakeData || !remoteProducts) {
             FakeProductRepository()
         } else {
-            RemoteProductRepository(api = remoteApi)
+            RemoteProductRepository(
+                api = remoteApi,
+                context = context.applicationContext
+            )
         }
     }
 
@@ -101,7 +113,7 @@ class AppContainer(private val context: Context) {
         if (useFakeData || !remoteProducts) {
             FakeCategoryRepository(productRepository = productRepository)
         } else {
-            RemoteCategoryRepository(productRepository = productRepository)
+            RemoteCategoryRepository(api = remoteApi)
         }
     }
 
@@ -158,17 +170,18 @@ class AppContainer(private val context: Context) {
 
     /**
      * Repository info kontak workshop.
-     * TODO: ganti ke Retrofit setelah endpoint siap
      */
     val workshopContactRepository: WorkshopContactRepository by lazy {
-        FakeWorkshopContactRepository()
+        RemoteWorkshopContactRepository(api = remoteApi)
     }
 
     /**
      * Repository slide halaman Welcome.
-     * TODO: ganti ke Retrofit setelah endpoint siap
      */
     val welcomeSlideRepository: WelcomeSlideRepository by lazy {
-        FakeWelcomeSlideRepository()
+        RemoteWelcomeSlideRepository(
+            api = remoteApi,
+            context = context.applicationContext
+        )
     }
 }

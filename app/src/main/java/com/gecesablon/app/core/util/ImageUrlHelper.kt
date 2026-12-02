@@ -25,6 +25,10 @@ object ImageUrlHelper {
             "${BuildConfig.BASE_URL}/"
         }
         val cleanPath = trimmed.removePrefix("/")
-        return "${base}storage/$cleanPath"
+        return if (cleanPath.startsWith("storage/")) {
+            "$base$cleanPath"
+        } else {
+            "${base}storage/$cleanPath"
+        }
     }
 }

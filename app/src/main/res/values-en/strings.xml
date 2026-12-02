@@ -946,4 +946,46 @@
     <string name="order_form_color_title">Select Color: %1$s</string>
     <string name="order_form_size_title">Select Size</string>
     <string name="order_form_quantity_title">Order Quantity (pcs)</string>
+
+    <!-- Stage 7C Part B: API Error Mapping & Optional Contact -->
+    <string name="error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_forbidden">You do not have permission to perform this action.</string>
+    <string name="error_not_found">The requested data was not found.</string>
+    <string name="error_category_in_use">Category cannot be deleted because it is still used by %1$d products.</string>
+    <string name="error_max_active_slides">Maximum of 6 active slides reached. Deactivate or delete another slide first.</string>
+    <string name="error_image_invalid_type">Image format must be JPG, PNG, or WEBP.</string>
+    <string name="error_image_too_large">Maximum image size is 10 MB.</string>
+    <string name="error_image_invalid_or_large">Image is invalid or exceeds 10 MB.</string>
+    <string name="error_image_read_failed">Failed to read the selected image file.</string>
+    <string name="error_no_connection">Unable to connect to the server. Please check your internet connection.</string>
+    <string name="error_timeout">Server did not respond. Please try again.</string>
+    <string name="error_server">A server error occurred. Please try again later.</string>
+    <string name="error_unknown">An error occurred. Please try again.</string>
+    <string name="error_validation_generic">Please check the entered data.</string>
+    <string name="error_validation_fields">The following fields are invalid: %1$s.</string>
+    <string name="field_nama">Name</string>
+    <string name="field_category">Category</string>
+    <string name="field_image">Image</string>
+    <string name="field_nama_workshop">Workshop name</string>
+    <string name="field_no_whatsapp">WhatsApp number</string>
+    <string name="field_alamat">Address</string>
+    <string name="field_jam_operasional">Operating hours</string>
+    <string name="field_email">Email</string>
+    <string name="field_tautan_peta">Maps link</string>
+    <string name="field_instagram">Instagram</string>
+    <string name="field_judul">Slide title</string>
+    <string name="field_aktif">Active status</string>
+    <string name="field_slide_ids">Slide order</string>
+    <string name="field_base_price">Base price</string>
+    <string name="field_description">Description</string>
+    <string name="field_material">Material</string>
+    <string name="field_colors">Colors</string>
+    <string name="field_sizes">Sizes</string>
+    <string name="contact_email_label">Email</string>
+    <string name="contact_maps_label">Map Location</string>
+    <string name="contact_instagram_label">Instagram</string>
+    <string name="contact_open_maps">Open in Maps</string>
+    <string name="uploading_image_progress">Uploading image...</string>
+    <string name="field_phone">Phone number</string>
+    <string name="field_password">Password</string>
 </resources>

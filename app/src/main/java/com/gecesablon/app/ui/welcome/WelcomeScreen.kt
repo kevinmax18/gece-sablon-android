@@ -55,6 +55,7 @@ import com.gecesablon.app.data.model.WelcomeSlide
 import com.gecesablon.app.data.repository.WelcomeSlideRepository
 import com.gecesablon.app.ui.components.ProductImage
 import com.gecesablon.app.ui.theme.GeceColors
+import androidx.compose.runtime.setValue
 
 /**
  * Layar Welcome GeCe Screen Printing sesuai Figma:
@@ -73,10 +74,24 @@ fun WelcomeScreen(
     welcomeSlideRepository: WelcomeSlideRepository? = null
 ) {
     val scrollState = rememberScrollState()
-    val slidesResource by (welcomeSlideRepository?.getActiveSlidesFlow()
-        ?: kotlinx.coroutines.flow.flowOf(Resource.Success(emptyList<WelcomeSlide>())))
-        .collectAsState(initial = Resource.Loading)
-    val activeSlides = (slidesResource as? Resource.Success)?.data.orEmpty()
+    val slidesFlow = androidx.compose.runtime.remember(welcomeSlideRepository) {
+        welcomeSlideRepository?.getActiveSlidesFlow()
+            ?: kotlinx.coroutines.flow.flowOf(Resource.Success(emptyList<WelcomeSlide>()))
+    }
+    val slidesResource by slidesFlow.collectAsState(initial = Resource.Loading)
+    var lastLoadedSlides by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<List<WelcomeSlide>>(emptyList())
+    }
+    if (slidesResource is Resource.Success) {
+        lastLoadedSlides = (slidesResource as Resource.Success).data
+    }
+    val activeSlides = if (slidesResource is Resource.Success) {
+        (slidesResource as Resource.Success).data
+    } else if (slidesResource is Resource.Loading) {
+        lastLoadedSlides
+    } else {
+        emptyList()
+    }
 
     Surface(
         modifier = modifier.fillMaxSize(),

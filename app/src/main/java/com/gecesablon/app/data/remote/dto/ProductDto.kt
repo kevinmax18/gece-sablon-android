@@ -45,7 +45,9 @@ data class ProductSizeDto(
 data class ProductDto(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String,
-    @SerialName("category") val category: String,
+    @Serializable(with = LenientNullableStringIdSerializer::class)
+    @SerialName("category_id") val categoryId: String? = null,
+    @SerialName("category_name") val categoryName: String? = null,
     @SerialName("material") val material: String? = null,
     @SerialName("description") val description: String? = null,
     @SerialName("image_path") val imagePath: String? = null,

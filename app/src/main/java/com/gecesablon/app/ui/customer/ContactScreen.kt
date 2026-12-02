@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,20 +45,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.gecesablon.app.core.util.PhoneRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.core.util.WhatsAppIntent
-import com.gecesablon.app.data.model.WorkshopContact
+import com.gecesablon.app.data.repository.RemoteWorkshopContactRepository
 import com.gecesablon.app.data.repository.WorkshopContactRepository
 import com.gecesablon.app.ui.components.AppTopBar
+import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
+import androidx.compose.runtime.setValue
 
 /**
  * Layar Kontak Workshop Pelanggan:
@@ -67,10 +72,23 @@ fun ContactScreen(
     modifier: Modifier = Modifier,
     workshopContactRepository: WorkshopContactRepository? = null
 ) {
-    val contactResource by (workshopContactRepository?.getContactFlow()
-        ?: kotlinx.coroutines.flow.flowOf(Resource.Loading))
-        .collectAsState(initial = Resource.Loading)
-    val contact = (contactResource as? Resource.Success)?.data
+    val contactFlow = androidx.compose.runtime.remember(workshopContactRepository) {
+        workshopContactRepository?.getContactFlow()
+            ?: kotlinx.coroutines.flow.flowOf(Resource.Loading)
+    }
+    val contactResource by contactFlow.collectAsState(initial = Resource.Loading)
+    var lastLoadedContact by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<com.gecesablon.app.data.model.WorkshopContact?>(null)
+    }
+    if (contactResource is Resource.Success) {
+        lastLoadedContact = (contactResource as Resource.Success).data
+    }
+    val effectiveResource = if (contactResource is Resource.Loading && lastLoadedContact != null) {
+        Resource.Success(lastLoadedContact!!)
+    } else {
+        contactResource
+    }
+    val contact = (effectiveResource as? Resource.Success)?.data
     val whatsappNumber = contact?.let { PhoneRules.toInternationalFormat(it.noWhatsapp) } ?: ""
     val context = LocalContext.current
 
@@ -81,124 +99,176 @@ fun ContactScreen(
             AppTopBar(title = stringResource(R.string.title_contact))
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            // Kartu Profil Workshop
-            Card(
-                shape = ShapeCard,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+        when (val res = effectiveResource) {
+            is Resource.Loading -> {
+                LoadingState(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    message = stringResource(R.string.state_loading)
+                )
+            }
+            is Resource.Error -> {
+                ErrorState(
+                    title = stringResource(R.string.state_error_title),
+                    description = res.message,
+                    onRetry = { (workshopContactRepository as? RemoteWorkshopContactRepository)?.refresh() },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                )
+            }
+            is Resource.Success -> {
+                val loadedContact = res.data
+                val waInternational = PhoneRules.toInternationalFormat(loadedContact.noWhatsapp)
                 Column(
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(GeceColors.Accent)
-                                .padding(6.dp),
-                            contentAlignment = Alignment.Center
+                    // Kartu Profil Workshop
+                    Card(
+                        shape = ShapeCard,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp)
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.logo_gece),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(GeceColors.Accent)
+                                        .padding(6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.logo_gece),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(ShapeBadge)
+                                            .background(GeceColors.HighlightContainer)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.contact_studio_pill),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 0.5.sp
+                                            ),
+                                            color = GeceColors.HighlightAccent
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = loadedContact.namaWorkshop,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(20.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            // 1. Alamat Workshop
+                            ContactRow(
+                                icon = Icons.Default.LocationOn,
+                                label = stringResource(R.string.contact_workshop_address_label),
+                                value = loadedContact.alamat
                             )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Box(
-                                modifier = Modifier
-                                    .clip(ShapeBadge)
-                                    .background(GeceColors.HighlightContainer)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.contact_studio_pill),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.5.sp
-                                    ),
-                                    color = GeceColors.HighlightAccent
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // 2. Jam Operasional
+                            ContactRow(
+                                icon = Icons.Default.AccessTime,
+                                label = stringResource(R.string.contact_workshop_hours_label),
+                                value = loadedContact.jamOperasional
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // 3. Nomor WhatsApp
+                            ContactRow(
+                                icon = Icons.Default.Phone,
+                                label = stringResource(R.string.about_workshop_wa_label),
+                                value = loadedContact.noWhatsapp
+                            )
+
+                            loadedContact.email?.takeIf { it.isNotBlank() }?.let { email ->
+                                Spacer(modifier = Modifier.height(16.dp))
+                                ContactRow(
+                                    icon = Icons.Default.Email,
+                                    label = stringResource(R.string.contact_email_label),
+                                    value = email
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.contact_workshop_name),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
+
+                            loadedContact.tautanPeta?.takeIf { it.isNotBlank() }?.let { maps ->
+                                Spacer(modifier = Modifier.height(16.dp))
+                                ContactRow(
+                                    icon = Icons.Default.Map,
+                                    label = stringResource(R.string.contact_maps_label),
+                                    value = maps
+                                )
+                            }
+
+                            loadedContact.instagram?.takeIf { it.isNotBlank() }?.let { ig ->
+                                Spacer(modifier = Modifier.height(16.dp))
+                                ContactRow(
+                                    icon = Icons.Default.AlternateEmail,
+                                    label = stringResource(R.string.contact_instagram_label),
+                                    value = ig
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(20.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // 1. Alamat Workshop
-                    ContactRow(
-                        icon = Icons.Default.LocationOn,
-                        label = stringResource(R.string.contact_workshop_address_label),
-                        value = stringResource(R.string.contact_workshop_address)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 2. Jam Operasional
-                    ContactRow(
-                        icon = Icons.Default.AccessTime,
-                        label = stringResource(R.string.contact_workshop_hours_label),
-                        value = stringResource(R.string.contact_workshop_hours)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 3. Nomor WhatsApp
-                    ContactRow(
-                        icon = Icons.Default.Phone,
-                        label = stringResource(R.string.about_workshop_wa_label),
-                        value = BuildConfig.NOMOR_WA_WORKSHOP
-                    )
+                    // Tombol WhatsApp Utama
+                    Button(
+                        onClick = {
+                            WhatsAppIntent.openChat(
+                                context = context,
+                                phoneNumber = waInternational,
+                                message = context.getString(R.string.whatsapp_msg_consultation)
+                            )
+                        },
+                        enabled = waInternational.isNotBlank(),
+                        shape = ShapeControl,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Chat,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.contact_whatsapp_btn),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
                 }
-            }
-
-            // Tombol WhatsApp Utama
-            Button(
-                onClick = {
-                    WhatsAppIntent.openChat(
-                        context = context,
-                        phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
-                        message = context.getString(R.string.whatsapp_msg_consultation)
-                    )
-                },
-                shape = ShapeControl,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = 14.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Chat,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.contact_whatsapp_btn),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                )
             }
         }
     }
