@@ -69,8 +69,9 @@ object Routes {
     const val OWNER_ADMIN_FORM = "owner_admin_form"
     const val OWNER_ADMIN_DETAIL = "owner_admin_detail/{id}"
 
-    // Owner – Sub-rute Kelola Kategori Produk (Tahap 6D-2)
+    // Owner – Sub-rute Kelola Kategori Produk (Tahap 6D-2 & Tahap 9)
     const val OWNER_CATEGORIES = "owner_categories"
+    const val OWNER_CATEGORY_VARIANTS = "owner_category_variants/{categoryId}"
 
     // Staf Workshop (Netral Peran - Admin & Owner)
     const val STAFF_ORDER_DETAIL = "staff_order_detail/{orderId}"
@@ -121,6 +122,9 @@ object Routes {
 
     // Helper: rute kelola akun admin owner (Tahap 6B-2)
     fun ownerAdminDetailRoute(id: String): String = "owner_admin_detail/$id"
+
+    // Helper: rute kelola warna & ukuran kategori owner (Tahap 9)
+    fun ownerCategoryVariantsRoute(categoryId: String): String = "owner_category_variants/$categoryId"
 
     // Helper: bangun rute Login/Register dengan redirect dan productId opsional
     fun loginRoute(redirect: String? = null, productId: String? = null): String =

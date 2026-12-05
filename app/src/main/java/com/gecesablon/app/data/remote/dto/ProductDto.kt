@@ -17,25 +17,33 @@ data class ProductMaterialDto(
 )
 
 /**
- * DTO variasi warna produk (colors) dari Laravel API.
+ * DTO variasi warna produk (colors) dari Laravel API (merujuk ke category_colors).
  */
 @Serializable
 data class ProductColorDto(
-    @SerialName("id") val id: Int? = null,
+    @Serializable(with = LenientNullableStringIdSerializer::class)
+    @SerialName("id") val id: String? = null,
     @SerialName("product_id") val productId: Int? = null,
-    @SerialName("name") val name: String,
+    @SerialName("nama") val nama: String? = null,
+    @SerialName("name") val name: String? = null,
     @SerialName("hex") val hex: String
 )
 
 /**
- * DTO variasi ukuran produk (sizes) dari Laravel API.
+ * DTO variasi ukuran produk (sizes) dari Laravel API (merujuk ke category_sizes).
  */
 @Serializable
 data class ProductSizeDto(
-    @SerialName("id") val id: Int? = null,
+    @Serializable(with = LenientNullableStringIdSerializer::class)
+    @SerialName("id") val id: String? = null,
     @SerialName("product_id") val productId: Int? = null,
     @SerialName("label") val label: String,
-    @SerialName("extra_price") val extraPrice: Long? = 0L
+    @SerialName("extra_price") val extraPrice: Long? = 0L,
+    @SerialName("lebar_badan") val lebarBadan: Int? = null,
+    @SerialName("panjang_badan") val panjangBadan: Int? = null,
+    @SerialName("lengan_pendek") val lenganPendek: Int? = null,
+    @SerialName("lengan_panjang") val lenganPanjang: Int? = null,
+    @SerialName("lebar_bawah") val lebarBawah: Int? = null
 )
 
 /**
@@ -43,11 +51,13 @@ data class ProductSizeDto(
  */
 @Serializable
 data class ProductDto(
-    @SerialName("id") val id: Int,
+    @Serializable(with = LenientStringIdSerializer::class)
+    @SerialName("id") val id: String,
     @SerialName("name") val name: String,
     @Serializable(with = LenientNullableStringIdSerializer::class)
     @SerialName("category_id") val categoryId: String? = null,
     @SerialName("category_name") val categoryName: String? = null,
+    @SerialName("catatan_ukuran") val catatanUkuran: String? = null,
     @SerialName("material") val material: String? = null,
     @SerialName("description") val description: String? = null,
     @SerialName("image_path") val imagePath: String? = null,

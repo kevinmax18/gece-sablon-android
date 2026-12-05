@@ -3,6 +3,8 @@ package com.gecesablon.app.data.repository
 import com.gecesablon.app.core.util.CategoryRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Category
+import com.gecesablon.app.data.model.CategoryColor
+import com.gecesablon.app.data.model.CategorySize
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import kotlinx.coroutines.delay
@@ -97,7 +99,7 @@ class FakeCategoryRepository(
     // Fungsi Tulis (Khusus OWNER)
     // =========================================================================
 
-    override suspend fun tambah(actor: Session, nama: String): Resource<Category> {
+    override suspend fun tambah(actor: Session, nama: String, catatanUkuran: String?): Resource<Category> {
         delay(300)
         // TODO: di API asli aktor dari token
         if (actor.role != Role.OWNER) {
@@ -112,7 +114,8 @@ class FakeCategoryRepository(
         val cleaned = CategoryRules.cleanNama(nama)
         val newCategory = Category(
             id = "cat-${UUID.randomUUID().toString().take(8)}",
-            nama = cleaned
+            nama = cleaned,
+            catatanUkuran = catatanUkuran?.trim()?.ifEmpty { null }
         )
 
         val updated = _categoriesFlow.value.toMutableList()
@@ -122,7 +125,7 @@ class FakeCategoryRepository(
         return Resource.Success(newCategory)
     }
 
-    override suspend fun ubahNama(actor: Session, id: String, namaBaru: String): Resource<Category> {
+    override suspend fun ubahNama(actor: Session, id: String, namaBaru: String, catatanUkuran: String?): Resource<Category> {
         delay(300)
         // TODO: di API asli aktor dari token
         if (actor.role != Role.OWNER) {
@@ -141,7 +144,10 @@ class FakeCategoryRepository(
         }
 
         val cleaned = CategoryRules.cleanNama(namaBaru)
-        val updatedCategory = currentList[index].copy(nama = cleaned)
+        val updatedCategory = currentList[index].copy(
+            nama = cleaned,
+            catatanUkuran = catatanUkuran?.trim()?.ifEmpty { null }
+        )
         currentList[index] = updatedCategory
         _categoriesFlow.value = currentList
 
@@ -175,4 +181,39 @@ class FakeCategoryRepository(
 
         return Resource.Success(Unit)
     }
+
+    override suspend fun tambahWarna(actor: Session, categoryId: String, nama: String, hex: String): Resource<CategoryColor> =
+        Resource.Error("Gunakan RemoteCategoryRepository")
+
+    override suspend fun ubahWarna(actor: Session, categoryId: String, colorId: String, nama: String, hex: String): Resource<CategoryColor> =
+        Resource.Error("Gunakan RemoteCategoryRepository")
+
+    override suspend fun hapusWarna(actor: Session, categoryId: String, colorId: String): Resource<Unit> =
+        Resource.Error("Gunakan RemoteCategoryRepository")
+
+    override suspend fun tambahUkuran(
+        actor: Session,
+        categoryId: String,
+        label: String,
+        lebarBadan: Int,
+        panjangBadan: Int,
+        lenganPendek: Int?,
+        lenganPanjang: Int?,
+        lebarBawah: Int?
+    ): Resource<CategorySize> = Resource.Error("Gunakan RemoteCategoryRepository")
+
+    override suspend fun ubahUkuran(
+        actor: Session,
+        categoryId: String,
+        sizeId: String,
+        label: String,
+        lebarBadan: Int,
+        panjangBadan: Int,
+        lenganPendek: Int?,
+        lenganPanjang: Int?,
+        lebarBawah: Int?
+    ): Resource<CategorySize> = Resource.Error("Gunakan RemoteCategoryRepository")
+
+    override suspend fun hapusUkuran(actor: Session, categoryId: String, sizeId: String): Resource<Unit> =
+        Resource.Error("Gunakan RemoteCategoryRepository")
 }

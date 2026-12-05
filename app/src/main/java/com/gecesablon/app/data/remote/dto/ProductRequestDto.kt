@@ -14,21 +14,12 @@ data class ProductMaterialRequestDto(
 )
 
 /**
- * Item variasi warna untuk request produk.
+ * Item pilihan ukuran kategori untuk request produk.
  */
 @Serializable
-data class ProductColorRequestDto(
-    @SerialName("name") val name: String,
-    @SerialName("hex") val hex: String
-)
-
-/**
- * Item variasi ukuran untuk request produk.
- */
-@Serializable
-data class ProductSizeRequestDto(
-    @SerialName("label") val label: String,
-    @SerialName("extra_price") val extraPrice: Long? = 0L
+data class ProductSizeSelectionRequestDto(
+    @SerialName("size_id") val sizeId: Int,
+    @SerialName("extra_price") val extraPrice: Long = 0L
 )
 
 /**
@@ -44,8 +35,8 @@ data class ProductRequestDto(
     @SerialName("base_price") val basePrice: Long,
     @SerialName("is_active") val isActive: Boolean? = true,
     @SerialName("materials") val materials: List<ProductMaterialRequestDto>? = null,
-    @SerialName("colors") val colors: List<ProductColorRequestDto>? = null,
-    @SerialName("sizes") val sizes: List<ProductSizeRequestDto>? = null
+    @SerialName("color_ids") val colorIds: List<Int>,
+    @SerialName("sizes") val sizes: List<ProductSizeSelectionRequestDto>
 )
 
 /**

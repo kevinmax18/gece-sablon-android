@@ -22,6 +22,8 @@ object ApiErrorStringResolver {
             is MappedApiError.Forbidden -> context.getString(R.string.error_forbidden)
             is MappedApiError.NotFound -> context.getString(R.string.error_not_found)
             is MappedApiError.CategoryInUse -> context.getString(R.string.error_category_in_use, error.productCount)
+            is MappedApiError.CategoryColorInUse -> context.getString(R.string.error_category_color_in_use, error.productCount)
+            is MappedApiError.CategorySizeInUse -> context.getString(R.string.error_category_size_in_use, error.productCount)
             is MappedApiError.MaxActiveSlidesReached -> context.getString(R.string.error_max_active_slides)
             is MappedApiError.InvalidOrLargeImage -> context.getString(R.string.error_image_invalid_or_large)
             is MappedApiError.ValidationFailed -> {
@@ -37,6 +39,9 @@ object ApiErrorStringResolver {
             is MappedApiError.ServerError -> context.getString(R.string.error_server)
             is MappedApiError.Timeout -> context.getString(R.string.error_timeout)
             is MappedApiError.NoConnection -> context.getString(R.string.error_no_connection)
+            is MappedApiError.ConnectionRefused -> context.getString(R.string.error_connection_refused)
+            is MappedApiError.UnknownHost -> context.getString(R.string.error_unknown_host)
+            is MappedApiError.CleartextBlocked -> context.getString(R.string.error_cleartext_blocked)
             is MappedApiError.Unknown -> context.getString(R.string.error_unknown)
         }
     }
@@ -70,8 +75,16 @@ object ApiErrorStringResolver {
             "base_price" -> R.string.field_base_price
             "description" -> R.string.field_description
             "material", "materials" -> R.string.field_material
-            "colors" -> R.string.field_colors
-            "sizes" -> R.string.field_sizes
+            "colors", "color_ids" -> R.string.field_colors
+            "sizes", "size_id" -> R.string.field_sizes
+            "catatan_ukuran" -> R.string.field_catatan_ukuran
+            "hex" -> R.string.field_hex
+            "label" -> R.string.field_size_label
+            "lebar_badan" -> R.string.field_lebar_badan
+            "panjang_badan" -> R.string.field_panjang_badan
+            "lengan_pendek" -> R.string.field_lengan_pendek
+            "lengan_panjang" -> R.string.field_lengan_panjang
+            "lebar_bawah" -> R.string.field_lebar_bawah
             else -> null
         }
         return resId?.let { context.getString(it) }

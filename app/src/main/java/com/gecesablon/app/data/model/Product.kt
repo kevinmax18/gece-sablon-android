@@ -25,5 +25,6 @@ data class Product(
     val daftarBahan: List<ProductMaterial> = emptyList(),
     val daftarWarna: List<ProductColor> = emptyList(),
     val daftarUkuran: List<ProductSize> = emptyList(),
+    val catatanUkuran: String? = null,
     val aktif: Boolean = true
 )

@@ -5,6 +5,8 @@ import com.gecesablon.app.core.util.ImageUrlHelper
 import com.gecesablon.app.data.model.ActivityLogEntry
 import com.gecesablon.app.data.model.AdminAccount
 import com.gecesablon.app.data.model.Category
+import com.gecesablon.app.data.model.CategoryColor
+import com.gecesablon.app.data.model.CategorySize
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderCreator
 import com.gecesablon.app.data.model.OrderItem
@@ -26,7 +28,9 @@ import com.gecesablon.app.data.model.WelcomeSlide
 import com.gecesablon.app.data.model.WorkshopContact
 import com.gecesablon.app.data.remote.dto.ActivityLogDto
 import com.gecesablon.app.data.remote.dto.AdminAccountDto
+import com.gecesablon.app.data.remote.dto.CategoryColorDto
 import com.gecesablon.app.data.remote.dto.CategoryDto
+import com.gecesablon.app.data.remote.dto.CategorySizeDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.OrderItemDto
 import com.gecesablon.app.data.remote.dto.ProductColorDto
@@ -104,17 +108,24 @@ fun ProductMaterialDto.toDomain(): ProductMaterial = ProductMaterial(
 )
 
 fun ProductColorDto.toDomain(): ProductColor = ProductColor(
-    nama = this.name,
+    id = this.id ?: "",
+    nama = this.nama ?: this.name ?: "",
     hex = this.hex
 )
 
 fun ProductSizeDto.toDomain(): ProductSize = ProductSize(
+    id = this.id ?: "",
     label = this.label,
-    tambahanHarga = this.extraPrice ?: 0L
+    tambahanHarga = this.extraPrice ?: 0L,
+    lebarBadan = this.lebarBadan,
+    panjangBadan = this.panjangBadan,
+    lenganPendek = this.lenganPendek,
+    lenganPanjang = this.lenganPanjang,
+    lebarBawah = this.lebarBawah
 )
 
 fun ProductDto.toDomain(): Product = Product(
-    id = this.id.toString(),
+    id = this.id,
     nama = this.name,
     categoryId = this.categoryId ?: "",
     bahan = this.material ?: "",
@@ -124,6 +135,7 @@ fun ProductDto.toDomain(): Product = Product(
     daftarBahan = this.materials.map { it.toDomain() },
     daftarWarna = this.colors.map { it.toDomain() },
     daftarUkuran = this.sizes.map { it.toDomain() },
+    catatanUkuran = this.catatanUkuran,
     aktif = this.isActive
 )
 
@@ -302,9 +314,31 @@ fun AdminAccountDto.toDomain(): AdminAccount = AdminAccount(
 // Mapper Kategori, Kontak Workshop, dan Slide Welcome (Tahap 7C)
 // =============================================================================
 
+fun CategoryColorDto.toDomain(): CategoryColor = CategoryColor(
+    id = this.id,
+    nama = this.nama ?: this.name ?: "",
+    hex = this.hex
+)
+
+fun CategorySizeDto.toDomain(): CategorySize = CategorySize(
+    id = this.id,
+    label = this.label,
+    lebarBadan = this.lebarBadan,
+    panjangBadan = this.panjangBadan,
+    lenganPendek = this.lenganPendek,
+    lenganPanjang = this.lenganPanjang,
+    lebarBawah = this.lebarBawah
+)
+
 fun CategoryDto.toDomain(): Category = Category(
     id = this.id,
-    nama = this.nama
+    nama = this.nama,
+    catatanUkuran = this.catatanUkuran?.takeIf { it.isNotBlank() },
+    productCount = this.productCount ?: 0,
+    colorCount = this.colorCount ?: this.colors.size,
+    sizeCount = this.sizeCount ?: this.sizes.size,
+    colors = this.colors.map { it.toDomain() },
+    sizes = this.sizes.map { it.toDomain() }
 )
 
 fun WorkshopContactDto.toDomain(): WorkshopContact = WorkshopContact(

@@ -33,6 +33,8 @@ data class OwnerCategoriesUiState(
     val editingCategory: Category? = null,
     val formNamaInput: String = "",
     val formNamaError: String? = null,
+    val formCatatanInput: String = "",
+    val formCatatanError: String? = null,
 
     // Dialog Konfirmasi Hapus
     val categoryToDelete: Category? = null
@@ -95,7 +97,9 @@ class OwnerCategoriesViewModel(
                 showFormDialog = true,
                 editingCategory = null,
                 formNamaInput = "",
-                formNamaError = null
+                formNamaError = null,
+                formCatatanInput = "",
+                formCatatanError = null
             )
         }
     }
@@ -110,7 +114,9 @@ class OwnerCategoriesViewModel(
                 showFormDialog = true,
                 editingCategory = category,
                 formNamaInput = category.nama,
-                formNamaError = null
+                formNamaError = null,
+                formCatatanInput = category.catatanUkuran.orEmpty(),
+                formCatatanError = null
             )
         }
     }
@@ -121,7 +127,9 @@ class OwnerCategoriesViewModel(
                 showFormDialog = false,
                 editingCategory = null,
                 formNamaInput = "",
-                formNamaError = null
+                formNamaError = null,
+                formCatatanInput = "",
+                formCatatanError = null
             )
         }
     }
@@ -130,9 +138,16 @@ class OwnerCategoriesViewModel(
         _uiState.update { it.copy(formNamaInput = value, formNamaError = null) }
     }
 
+    fun onFormCatatanChanged(value: String) {
+        if (value.length <= 120) {
+            _uiState.update { it.copy(formCatatanInput = value, formCatatanError = null) }
+        }
+    }
+
     fun submitCategoryForm() {
         val state = _uiState.value
         val rawInput = state.formNamaInput
+        val rawNote = state.formCatatanInput.trim().ifEmpty { null }
         val editing = state.editingCategory
 
         val validationError = CategoryRules.validateNamaUnik(
@@ -156,9 +171,9 @@ class OwnerCategoriesViewModel(
             _uiState.update { it.copy(isActionInProgress = true) }
 
             val result = if (editing != null) {
-                categoryRepository.ubahNama(session, editing.id, rawInput)
+                categoryRepository.ubahNama(session, editing.id, rawInput, rawNote)
             } else {
-                categoryRepository.tambah(session, rawInput)
+                categoryRepository.tambah(session, rawInput, rawNote)
             }
 
             when (result) {

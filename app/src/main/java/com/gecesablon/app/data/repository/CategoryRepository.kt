@@ -2,6 +2,8 @@ package com.gecesablon.app.data.repository
 
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Category
+import com.gecesablon.app.data.model.CategoryColor
+import com.gecesablon.app.data.model.CategorySize
 import com.gecesablon.app.data.model.Session
 import kotlinx.coroutines.flow.Flow
 
@@ -49,19 +51,74 @@ interface CategoryRepository {
      * Menambahkan kategori baru.
      * // TODO: di API asli aktor dari token
      */
-    suspend fun tambah(actor: Session, nama: String): Resource<Category>
+    suspend fun tambah(
+        actor: Session,
+        nama: String,
+        catatanUkuran: String? = null
+    ): Resource<Category>
 
     /**
-     * Mengubah nama kategori. ID kategori tetap stabil.
-     * // TODO: di API asli aktor dari token
+     * Mengubah nama dan catatan ukuran kategori. ID kategori tetap stabil.
      */
-    suspend fun ubahNama(actor: Session, id: String, namaBaru: String): Resource<Category>
+    suspend fun ubahNama(
+        actor: Session,
+        id: String,
+        namaBaru: String,
+        catatanUkuran: String? = null
+    ): Resource<Category>
 
     /**
      * Menghapus kategori.
-     * Ditolak bila kategori masih digunakan oleh produk (baik aktif maupun nonaktif),
-     * dengan pesan yang menyebutkan jumlah produk yang memakainya.
-     * // TODO: di API asli aktor dari token
      */
     suspend fun hapus(actor: Session, id: String): Resource<Unit>
+
+    suspend fun tambahWarna(
+        actor: Session,
+        categoryId: String,
+        nama: String,
+        hex: String
+    ): Resource<CategoryColor>
+
+    suspend fun ubahWarna(
+        actor: Session,
+        categoryId: String,
+        colorId: String,
+        nama: String,
+        hex: String
+    ): Resource<CategoryColor>
+
+    suspend fun hapusWarna(
+        actor: Session,
+        categoryId: String,
+        colorId: String
+    ): Resource<Unit>
+
+    suspend fun tambahUkuran(
+        actor: Session,
+        categoryId: String,
+        label: String,
+        lebarBadan: Int,
+        panjangBadan: Int,
+        lenganPendek: Int? = null,
+        lenganPanjang: Int? = null,
+        lebarBawah: Int? = null
+    ): Resource<CategorySize>
+
+    suspend fun ubahUkuran(
+        actor: Session,
+        categoryId: String,
+        sizeId: String,
+        label: String,
+        lebarBadan: Int,
+        panjangBadan: Int,
+        lenganPendek: Int? = null,
+        lenganPanjang: Int? = null,
+        lebarBawah: Int? = null
+    ): Resource<CategorySize>
+
+    suspend fun hapusUkuran(
+        actor: Session,
+        categoryId: String,
+        sizeId: String
+    ): Resource<Unit>
 }

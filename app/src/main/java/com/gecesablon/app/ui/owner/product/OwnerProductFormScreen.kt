@@ -114,6 +114,7 @@ import com.gecesablon.app.ui.theme.ShapePill
 fun OwnerProductFormScreen(
     viewModel: OwnerProductFormViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToCategoryVariants: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -703,84 +704,14 @@ fun OwnerProductFormScreen(
                                 )
                             }
 
-                            TextButton(
-                                onClick = viewModel::addColorRow,
-                                colors = ButtonDefaults.textButtonColors(contentColor = GeceColors.TextMain)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.owner_product_btn_add_color),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                                )
-                            }
-                        }
-
-                        // Deretan Chip Warna Preset (Dapat digulir ke samping)
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.owner_product_color_preset_label),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                items(PresetColors.list) { preset ->
-                                    val chipColor = try {
-                                        Color(android.graphics.Color.parseColor(preset.hex))
-                                    } catch (e: Exception) {
-                                        Color.LightGray
-                                    }
-                                    val duplicateMsg = stringResource(
-                                        R.string.owner_product_color_duplicate_msg,
-                                        preset.nama
-                                    )
-                                    FilterChip(
-                                        selected = false,
-                                        onClick = {
-                                            viewModel.addPresetColor(preset, duplicateMsg)
-                                        },
-                                        label = {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(10.dp)
-                                                        .clip(CircleShape)
-                                                        .background(chipColor)
-                                                        .border(0.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                                )
-                                                Text(
-                                                    text = preset.nama,
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                    maxLines = 1
-                                                )
-                                            }
-                                        },
-                                        shape = ShapeControl,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            containerColor = GeceColors.Background,
-                                            labelColor = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        border = FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = false,
-                                            borderColor = MaterialTheme.colorScheme.outline
-                                        )
+                            if (uiState.colorSelections.isNotEmpty()) {
+                                val allColorsSelected = uiState.colorSelections.all { it.isSelected }
+                                TextButton(
+                                    onClick = { viewModel.selectAllColors(!allColorsSelected) }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.owner_product_select_all),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
                             }
@@ -795,18 +726,69 @@ fun OwnerProductFormScreen(
                             )
                         }
 
-                        // Baris-baris variasi warna
-                        uiState.colorRows.forEachIndexed { index, rowItem ->
-                            ColorRowEditor(
-                                item = rowItem,
-                                onUpdate = { nama, hex ->
-                                    viewModel.updateColorRow(index, nama, hex)
-                                },
-                                onRemove = {
-                                    viewModel.removeColorRow(index)
-                                },
-                                canRemove = uiState.colorRows.size > 1
+                        if (uiState.isCategoryVariantsLoading) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else if (uiState.colorSelections.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.owner_product_category_no_colors),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            uiState.categoryId?.let { catId ->
+                                OutlinedButton(
+                                    onClick = { onNavigateToCategoryVariants(catId) },
+                                    shape = ShapeControl
+                                ) {
+                                    Text(stringResource(R.string.owner_product_go_to_cat_variants))
+                                }
+                            }
+                        } else {
+                            uiState.colorSelections.forEach { colorItem ->
+                                val swatchColor = try {
+                                    Color(android.graphics.Color.parseColor(colorItem.hex))
+                                } catch (_: Exception) {
+                                    Color.LightGray
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(ShapeControl)
+                                        .background(if (colorItem.isSelected) GeceColors.Background else Color.Transparent)
+                                        .clickable {
+                                            viewModel.toggleColorSelection(colorItem.id, !colorItem.isSelected)
+                                        }
+                                        .padding(vertical = 4.dp, horizontal = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = colorItem.isSelected,
+                                        onCheckedChange = { checked ->
+                                            viewModel.toggleColorSelection(colorItem.id, checked)
+                                        },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = GeceColors.Accent,
+                                            checkmarkColor = GeceColors.OnAccent,
+                                            uncheckedColor = GeceColors.TextMuted
+                                        )
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(swatchColor)
+                                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "${colorItem.nama} (${colorItem.hex})",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = GeceColors.TextMain,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -826,20 +808,37 @@ fun OwnerProductFormScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.owner_product_size_title),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = GeceColors.TextMain
-                            )
-                            Text(
-                                text = stringResource(R.string.owner_product_size_subtitle),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.owner_product_size_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = GeceColors.TextMain
+                                )
+                                Text(
+                                    text = stringResource(R.string.owner_product_size_subtitle),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (uiState.sizeSelections.isNotEmpty()) {
+                                val allSizesSelected = uiState.sizeSelections.all { it.isSelected }
+                                TextButton(
+                                    onClick = { viewModel.selectAllSizes(!allSizesSelected) }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.owner_product_select_all),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                            }
                         }
 
                         uiState.ukuranError?.let { err ->
@@ -851,7 +850,23 @@ fun OwnerProductFormScreen(
                             )
                         }
 
-                        // Daftar Checklist Ukuran S-XXXL
+                        if (uiState.sizeSelections.isEmpty() && !uiState.isCategoryVariantsLoading) {
+                            Text(
+                                text = stringResource(R.string.owner_product_category_no_sizes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            uiState.categoryId?.let { catId ->
+                                OutlinedButton(
+                                    onClick = { onNavigateToCategoryVariants(catId) },
+                                    shape = ShapeControl
+                                ) {
+                                    Text(stringResource(R.string.owner_product_go_to_cat_variants))
+                                }
+                            }
+                        }
+
+                        // Daftar Checklist Ukuran dari Kategori
                         uiState.sizeSelections.forEach { sizeItem ->
                             Row(
                                 modifier = Modifier
@@ -867,13 +882,13 @@ fun OwnerProductFormScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable {
-                                            viewModel.toggleSizeSelection(sizeItem.label, !sizeItem.isSelected)
+                                            viewModel.toggleSizeSelection(sizeItem.id, !sizeItem.isSelected)
                                         }
                                 ) {
                                     Checkbox(
                                         checked = sizeItem.isSelected,
                                         onCheckedChange = { isChecked ->
-                                            viewModel.toggleSizeSelection(sizeItem.label, isChecked)
+                                            viewModel.toggleSizeSelection(sizeItem.id, isChecked)
                                         },
                                         colors = CheckboxDefaults.colors(
                                             checkedColor = GeceColors.Accent,
@@ -897,7 +912,7 @@ fun OwnerProductFormScreen(
                                     OutlinedTextField(
                                         value = sizeItem.tambahanHargaInput,
                                         onValueChange = { newVal ->
-                                            viewModel.updateSizeExtraPrice(sizeItem.label, newVal)
+                                            viewModel.updateSizeExtraPrice(sizeItem.id, newVal)
                                         },
                                         prefix = {
                                             Text(
@@ -1121,114 +1136,6 @@ private fun MaterialRowEditor(
     }
 }
 
-/**
- * Komposabel satu baris editor warna (Swatch + Nama + Hex + Hapus).
- */
-@Composable
-private fun ColorRowEditor(
-    item: ColorRowItem,
-    onUpdate: (String, String) -> Unit,
-    onRemove: () -> Unit,
-    canRemove: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val parsedColor = try {
-        Color(android.graphics.Color.parseColor(item.hex.trim()))
-    } catch (e: Exception) {
-        Color.LightGray
-    }
-
-    val isHexValid = ProductRules.isValidHexColor(item.hex)
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(ShapeControl)
-            .background(GeceColors.Background)
-            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeControl)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Swatch warna kotak/lingkaran pratinjau
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(parsedColor)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-            )
-
-            // Nama Warna
-            OutlinedTextField(
-                value = item.nama,
-                onValueChange = { newNama -> onUpdate(newNama, item.hex) },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.owner_product_color_name_placeholder),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                singleLine = true,
-                shape = ShapeControl,
-                colors = formTextFieldColors(),
-                modifier = Modifier.weight(1.3f)
-            )
-
-            // Kode Hex (#RRGGBB)
-            OutlinedTextField(
-                value = item.hex,
-                onValueChange = { newHex ->
-                    val normalized = ProductRules.normalizeHexInput(newHex)
-                    onUpdate(item.nama, normalized)
-                },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.owner_product_color_hex_placeholder),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                isError = !isHexValid && item.hex.isNotEmpty(),
-                singleLine = true,
-                shape = ShapeControl,
-                colors = formTextFieldColors(),
-                modifier = Modifier.weight(1f)
-            )
-
-            // Tombol Hapus Baris
-            IconButton(
-                onClick = onRemove,
-                enabled = canRemove,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.owner_product_btn_remove_color_row),
-                    tint = if (canRemove) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        // Pesan bantu/error kode hex spesifik jika hex tidak valid
-        if (!isHexValid && item.hex.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.owner_product_color_hex_error),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 40.dp)
-            )
-        }
-    }
-}
 
 @Composable
 private fun formTextFieldColors() = geceTextFieldColors()

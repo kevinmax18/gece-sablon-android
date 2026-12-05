@@ -990,4 +990,77 @@
     <string name="uploading_image_progress">Mengunggah gambar...</string>
     <string name="field_phone">Nomor HP</string>
     <string name="field_password">Kata sandi</string>
+    <string name="error_connection_refused">Server tidak dapat dihubungi. Pastikan server aktif.</string>
+    <string name="error_unknown_host">Alamat server tidak ditemukan. Periksa koneksi internet.</string>
+    <string name="error_cleartext_blocked">Koneksi tidak aman diblokir oleh sistem.</string>
+
+    <!-- Tahap 9: Warna & Ukuran per Kategori, Panduan Ukuran, Pemilih Warna -->
+    <string name="error_category_color_in_use">Warna tidak dapat dihapus karena masih digunakan oleh %1$d produk.</string>
+    <string name="error_category_size_in_use">Ukuran tidak dapat dihapus karena masih digunakan oleh %1$d produk.</string>
+    <string name="field_catatan_ukuran">Catatan ukuran</string>
+    <string name="field_hex">Kode warna</string>
+    <string name="field_size_label">Label ukuran</string>
+    <string name="field_lebar_badan">Lebar badan</string>
+    <string name="field_panjang_badan">Panjang badan</string>
+    <string name="field_lengan_pendek">Lengan pendek</string>
+    <string name="field_lengan_panjang">Lengan panjang</string>
+    <string name="field_lebar_bawah">Lebar bawah</string>
+
+    <string name="owner_categories_size_note_label">Catatan Ukuran (Opsional)</string>
+    <string name="owner_categories_size_note_placeholder">Contoh: Toleransi kesalahan ±1 cm</string>
+    <string name="owner_categories_manage_variants">Warna &amp; Ukuran</string>
+    <string name="owner_categories_variant_counts">%1$d warna • %2$d ukuran</string>
+
+    <string name="owner_cat_variants_title">Warna &amp; Ukuran</string>
+    <string name="owner_cat_variants_tab_colors">Warna</string>
+    <string name="owner_cat_variants_tab_sizes">Ukuran</string>
+    <string name="owner_cat_colors_empty">Belum ada warna untuk kategori ini.</string>
+    <string name="owner_cat_sizes_empty">Belum ada ukuran untuk kategori ini.</string>
+    <string name="owner_cat_color_add">Tambah Warna</string>
+    <string name="owner_cat_color_edit">Ubah Warna</string>
+    <string name="owner_cat_color_name_label">Nama Warna</string>
+    <string name="owner_cat_color_hex_label">Kode Warna (#RRGGBB)</string>
+    <string name="owner_cat_color_delete_title">Hapus Warna?</string>
+    <string name="owner_cat_color_delete_msg">Hapus warna \"%1$s\" dari kategori ini?</string>
+    <string name="owner_cat_size_add">Tambah Ukuran</string>
+    <string name="owner_cat_size_edit">Ubah Ukuran</string>
+    <string name="owner_cat_size_label_title">Label Ukuran</string>
+    <string name="owner_cat_size_lebar_badan">Lebar Badan (cm) *</string>
+    <string name="owner_cat_size_panjang_badan">Panjang Badan (cm) *</string>
+    <string name="owner_cat_size_lengan_pendek">Lengan Pendek (cm, Opsional)</string>
+    <string name="owner_cat_size_lengan_panjang">Lengan Panjang (cm, Opsional)</string>
+    <string name="owner_cat_size_lebar_bawah">Lebar Bawah (cm, Opsional)</string>
+    <string name="owner_cat_size_measurement_error">Harus bilangan bulat 10–200 cm</string>
+    <string name="owner_cat_size_required_error">Wajib diisi (10–200 cm)</string>
+    <string name="owner_cat_size_delete_title">Hapus Ukuran?</string>
+    <string name="owner_cat_size_delete_msg">Hapus ukuran \"%1$s\" dari kategori ini?</string>
+    <string name="owner_cat_size_all_used">Semua label ukuran sudah ditambahkan.</string>
+
+    <string name="owner_product_select_all">Pilih Semua</string>
+    <string name="owner_product_category_no_colors">Kategori ini belum memiliki warna. Tambahkan warna kategori terlebih dahulu.</string>
+    <string name="owner_product_category_no_sizes">Kategori ini belum memiliki ukuran. Tambahkan ukuran kategori terlebih dahulu.</string>
+    <string name="owner_product_go_to_cat_variants">Atur Warna &amp; Ukuran Kategori</string>
+
+    <string name="size_guide_title">Panduan Ukuran</string>
+    <string name="size_guide_col_size">Ukuran</string>
+    <string name="size_guide_col_lebar_badan">Lebar Badan</string>
+    <string name="size_guide_col_panjang_badan">Panjang Badan</string>
+    <string name="size_guide_col_lengan_pendek">Lengan Pendek</string>
+    <string name="size_guide_col_lengan_panjang">Lengan Panjang</string>
+    <string name="size_guide_col_lebar_bawah">Lebar Bawah</string>
+    <string name="size_guide_unit_cm">cm</string>
+    <string name="size_guide_empty">Belum ada data ukuran untuk produk ini.</string>
+    <string name="size_summary_format">%1$d × %2$d cm</string>
+
+    <string name="color_family_merah">Merah</string>
+    <string name="color_family_pink">Pink</string>
+    <string name="color_family_oranye">Oranye</string>
+    <string name="color_family_kuning">Kuning</string>
+    <string name="color_family_hijau">Hijau</string>
+    <string name="color_family_biru">Biru</string>
+    <string name="color_family_ungu">Ungu</string>
+    <string name="color_family_cokelat">Cokelat</string>
+    <string name="color_family_netral">Netral</string>
+    <string name="color_selected_label">Warna Terpilih: %1$s (%2$s)</string>
+    <string name="color_available_title">Pilihan Warna</string>
 </resources>

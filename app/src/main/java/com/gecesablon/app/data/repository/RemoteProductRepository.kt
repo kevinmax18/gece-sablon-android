@@ -12,10 +12,9 @@ import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.remote.GeceRemoteApi
-import com.gecesablon.app.data.remote.dto.ProductColorRequestDto
 import com.gecesablon.app.data.remote.dto.ProductMaterialRequestDto
 import com.gecesablon.app.data.remote.dto.ProductRequestDto
-import com.gecesablon.app.data.remote.dto.ProductSizeRequestDto
+import com.gecesablon.app.data.remote.dto.ProductSizeSelectionRequestDto
 import com.gecesablon.app.data.remote.mapper.toDomain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -252,17 +251,14 @@ class RemoteProductRepository(
                     isDefault = it.isDefault
                 )
             },
-            colors = product.daftarWarna.map {
-                ProductColorRequestDto(
-                    name = it.nama,
-                    hex = it.hex
-                )
-            },
-            sizes = product.daftarUkuran.map {
-                ProductSizeRequestDto(
-                    label = it.label,
-                    extraPrice = it.tambahanHarga
-                )
+            colorIds = product.daftarWarna.mapNotNull { it.id.toIntOrNull() },
+            sizes = product.daftarUkuran.mapNotNull { size ->
+                size.id.toIntOrNull()?.let { sizeId ->
+                    ProductSizeSelectionRequestDto(
+                        sizeId = sizeId,
+                        extraPrice = size.tambahanHarga
+                    )
+                }
             }
         )
     }

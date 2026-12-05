@@ -81,10 +81,6 @@ fun AppNavHost(
 
     fun navigateTab(targetRoute: String, startDestination: String) {
         if (currentRoute == targetRoute) return
-        if (targetRoute == startDestination) {
-            navController.popBackStack(startDestination, inclusive = false)
-            return
-        }
         navController.navigate(targetRoute) {
             popUpTo(startDestination) {
                 saveState = true

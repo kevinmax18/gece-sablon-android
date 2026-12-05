@@ -3,8 +3,12 @@ package com.gecesablon.app.data.remote
 import com.gecesablon.app.data.remote.dto.AdminAccountDto
 import com.gecesablon.app.data.remote.dto.ApiEnvelope
 import com.gecesablon.app.data.remote.dto.AuthResponseDataDto
+import com.gecesablon.app.data.remote.dto.CategoryColorDto
+import com.gecesablon.app.data.remote.dto.CategoryColorRequestDto
 import com.gecesablon.app.data.remote.dto.CategoryDto
 import com.gecesablon.app.data.remote.dto.CategoryRequestDto
+import com.gecesablon.app.data.remote.dto.CategorySizeDto
+import com.gecesablon.app.data.remote.dto.CategorySizeRequestDto
 import com.gecesablon.app.data.remote.dto.CreateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
@@ -100,7 +104,7 @@ interface GeceRemoteApi {
     /**
      * Menambahkan produk baru oleh Owner.
      */
-    @POST("api/products")
+    @POST("api/owner/products")
     suspend fun createProduct(
         @Body request: ProductRequestDto
     ): ApiEnvelope<ProductDto>
@@ -108,7 +112,7 @@ interface GeceRemoteApi {
     /**
      * Memperbarui informasi produk oleh Owner.
      */
-    @PUT("api/products/{id}")
+    @PUT("api/owner/products/{id}")
     suspend fun updateProduct(
         @Path("id") id: String,
         @Body request: ProductRequestDto
@@ -117,7 +121,7 @@ interface GeceRemoteApi {
     /**
      * Menghapus produk oleh Owner.
      */
-    @DELETE("api/products/{id}")
+    @DELETE("api/owner/products/{id}")
     suspend fun deleteProduct(
         @Path("id") id: String
     ): ApiEnvelope<Unit>
@@ -314,6 +318,11 @@ interface GeceRemoteApi {
         @Query("active_only") activeOnly: Boolean? = null
     ): ApiEnvelope<List<CategoryDto>>
 
+    @GET("api/categories/{id}")
+    suspend fun getCategoryById(
+        @Path("id") id: String
+    ): ApiEnvelope<CategoryDto>
+
     @POST("api/owner/categories")
     suspend fun createCategory(
         @Body request: CategoryRequestDto
@@ -328,6 +337,44 @@ interface GeceRemoteApi {
     @DELETE("api/owner/categories/{id}")
     suspend fun deleteCategory(
         @Path("id") id: String
+    ): ApiEnvelope<Unit>
+
+    @POST("api/owner/categories/{id}/colors")
+    suspend fun createCategoryColor(
+        @Path("id") categoryId: String,
+        @Body request: CategoryColorRequestDto
+    ): ApiEnvelope<CategoryColorDto>
+
+    @PUT("api/owner/categories/{id}/colors/{colorId}")
+    suspend fun updateCategoryColor(
+        @Path("id") categoryId: String,
+        @Path("colorId") colorId: String,
+        @Body request: CategoryColorRequestDto
+    ): ApiEnvelope<CategoryColorDto>
+
+    @DELETE("api/owner/categories/{id}/colors/{colorId}")
+    suspend fun deleteCategoryColor(
+        @Path("id") categoryId: String,
+        @Path("colorId") colorId: String
+    ): ApiEnvelope<Unit>
+
+    @POST("api/owner/categories/{id}/sizes")
+    suspend fun createCategorySize(
+        @Path("id") categoryId: String,
+        @Body request: CategorySizeRequestDto
+    ): ApiEnvelope<CategorySizeDto>
+
+    @PUT("api/owner/categories/{id}/sizes/{sizeId}")
+    suspend fun updateCategorySize(
+        @Path("id") categoryId: String,
+        @Path("sizeId") sizeId: String,
+        @Body request: CategorySizeRequestDto
+    ): ApiEnvelope<CategorySizeDto>
+
+    @DELETE("api/owner/categories/{id}/sizes/{sizeId}")
+    suspend fun deleteCategorySize(
+        @Path("id") categoryId: String,
+        @Path("sizeId") sizeId: String
     ): ApiEnvelope<Unit>
 
     @Multipart

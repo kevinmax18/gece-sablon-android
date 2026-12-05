@@ -6,6 +6,7 @@ package com.gecesablon.app.data.model
  * @param hex Kode hex warna kain (contoh: #111111).
  */
 data class ProductColor(
+    val id: String = "",
     val nama: String,
     val hex: String
 )

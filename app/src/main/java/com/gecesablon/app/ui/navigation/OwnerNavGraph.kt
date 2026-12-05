@@ -26,6 +26,8 @@ import com.gecesablon.app.ui.owner.admin.OwnerAdminDetailViewModel
 import com.gecesablon.app.ui.owner.admin.OwnerAdminFormViewModel
 import com.gecesablon.app.ui.owner.category.OwnerCategoriesScreen
 import com.gecesablon.app.ui.owner.category.OwnerCategoriesViewModel
+import com.gecesablon.app.ui.owner.category.OwnerCategoryVariantsScreen
+import com.gecesablon.app.ui.owner.category.OwnerCategoryVariantsViewModel
 import com.gecesablon.app.ui.owner.finance.OwnerReportScreen
 import com.gecesablon.app.ui.owner.finance.OwnerReportViewModel
 import com.gecesablon.app.ui.owner.finance.OwnerTransactionDetailScreen
@@ -372,7 +374,10 @@ fun NavGraphBuilder.ownerNavGraph(
                 )
                 OwnerProductFormScreen(
                     viewModel = formViewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCategoryVariants = { catId ->
+                        navController.navigate(Routes.ownerCategoryVariantsRoute(catId))
+                    }
                 )
             }
         }
@@ -467,6 +472,35 @@ fun NavGraphBuilder.ownerNavGraph(
                 )
                 OwnerCategoriesScreen(
                     viewModel = categoriesViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToVariants = { cat ->
+                        navController.navigate(Routes.ownerCategoryVariantsRoute(cat.id))
+                    }
+                )
+            }
+        }
+
+        // Sub-rute: Warna dan Ukuran Kategori Owner (Tahap 9)
+        composable(
+            route = Routes.OWNER_CATEGORY_VARIANTS,
+            arguments = listOf(navArgument("categoryId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val role = currentSession?.role
+            if (role != null && role != Role.OWNER) {
+                LaunchedEffect(Unit) {
+                    navController.popBackStack()
+                }
+            } else {
+                val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
+                val variantsViewModel: OwnerCategoryVariantsViewModel = viewModel(
+                    factory = OwnerCategoryVariantsViewModel.factory(
+                        categoryRepository = appContainer.categoryRepository,
+                        sessionStore = appContainer.sessionStore,
+                        categoryId = categoryId
+                    )
+                )
+                OwnerCategoryVariantsScreen(
+                    viewModel = variantsViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

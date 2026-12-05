@@ -75,6 +75,9 @@ import coil.compose.AsyncImage
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
+import com.gecesablon.app.core.util.SizeRules
+import com.gecesablon.app.ui.components.ColorFamilyPicker
+import com.gecesablon.app.ui.components.SizeGuideTable
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductSize
@@ -471,20 +474,11 @@ fun ProductDetailScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    product.daftarWarna.forEach { colorItem ->
-                                        ColorSwatch(
-                                            color = colorItem,
-                                            isSelected = selectedColor == colorItem,
-                                            onClick = { selectedColor = colorItem }
-                                        )
-                                    }
-                                }
+                                ColorFamilyPicker(
+                                    colors = product.daftarWarna,
+                                    selectedColor = selectedColor,
+                                    onColorSelected = { selectedColor = it }
+                                )
                             }
                         }
                     }
@@ -503,11 +497,6 @@ fun ProductDetailScreen(
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
-                                    Text(
-                                        text = stringResource(R.string.detail_product_size_guide),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
 
                                 Spacer(modifier = Modifier.height(12.dp))
@@ -518,15 +507,25 @@ fun ProductDetailScreen(
                                         .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    product.daftarUkuran.forEach { sizeItem ->
-                                        SizePill(
-                                            size = sizeItem,
-                                            isSelected = selectedSize == sizeItem,
-                                            onClick = { selectedSize = sizeItem }
-                                        )
-                                    }
+                                    product.daftarUkuran
+                                        .sortedBy { SizeRules.sortOrder(it.label) }
+                                        .forEach { sizeItem ->
+                                            SizePill(
+                                                size = sizeItem,
+                                                isSelected = selectedSize == sizeItem,
+                                                onClick = { selectedSize = sizeItem }
+                                            )
+                                        }
                                 }
                             }
+                        }
+
+                        // 5b. Panduan Ukuran (sebelum tombol pesan)
+                        item {
+                            SizeGuideTable(
+                                sizes = product.daftarUkuran,
+                                catatanUkuran = product.catatanUkuran
+                            )
                         }
                     }
 

@@ -7,7 +7,9 @@ import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.network.ApiErrorStringResolver
 import com.gecesablon.app.core.util.ImageUploadRules
 import com.gecesablon.app.core.util.ProductRules
+import com.gecesablon.app.core.util.ProductSelectionRules
 import com.gecesablon.app.core.util.Resource
+import com.gecesablon.app.core.util.SizeRules
 import com.gecesablon.app.data.model.Category
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.ProductColor
@@ -37,18 +39,20 @@ data class MaterialRowItem(
 )
 
 /**
- * Item baris variasi warna pada formulir.
+ * Item pilihan warna kategori pada formulir produk.
  */
-data class ColorRowItem(
-    val tempId: String = UUID.randomUUID().toString(),
-    val nama: String = "",
-    val hex: String = "#111111"
+data class ColorSelectionItem(
+    val id: String,
+    val nama: String,
+    val hex: String,
+    val isSelected: Boolean = true
 )
 
 /**
- * Item pilihan ukuran (S-XXXL) dengan tambahan harga pada formulir.
+ * Item pilihan ukuran kategori dengan tambahan harga pada formulir produk.
  */
 data class SizeSelectionItem(
+    val id: String = "",
     val label: String,
     val isSelected: Boolean = false,
     val tambahanHargaInput: String = "0"
@@ -72,8 +76,9 @@ data class OwnerProductFormUiState(
     val removeImageRequested: Boolean = false,
     val imageError: String? = null,
     val materialRows: List<MaterialRowItem> = emptyList(),
-    val colorRows: List<ColorRowItem> = emptyList(),
+    val colorSelections: List<ColorSelectionItem> = emptyList(),
     val sizeSelections: List<SizeSelectionItem> = emptyList(),
+    val isCategoryVariantsLoading: Boolean = false,
     val isLoading: Boolean = false,
     val isSubmitting: Boolean = false,
     val isSuccess: Boolean = false,
@@ -104,8 +109,7 @@ class OwnerProductFormViewModel(
             isEditMode = !productId.isNullOrBlank(),
             productId = productId ?: "",
             isLoading = true,
-            materialRows = listOf(MaterialRowItem(nama = "Cotton Combed 30s", tambahanHargaInput = "0", isDefault = true)),
-            sizeSelections = defaultSizeSelections()
+            materialRows = listOf(MaterialRowItem(nama = "Cotton Combed 30s", tambahanHargaInput = "0", isDefault = true))
         )
     )
     val uiState: StateFlow<OwnerProductFormUiState> = _uiState.asStateFlow()
@@ -141,10 +145,10 @@ class OwnerProductFormViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        colorRows = listOf(ColorRowItem(nama = "Hitam", hex = "#111111")),
                         materialRows = listOf(MaterialRowItem(nama = "Cotton Combed 30s", tambahanHargaInput = "0", isDefault = true))
                     )
                 }
+                _uiState.value.categoryId?.let { loadCategoryVariants(it) }
             }
         }
     }
@@ -170,16 +174,6 @@ class OwnerProductFormViewModel(
                             isDefault = it.isDefault
                         )
                     }
-                    val loadedColors = p.daftarWarna.map { ColorRowItem(nama = it.nama, hex = it.hex) }
-                    val loadedSizes = ProductRules.ALLOWED_SIZE_LABELS.map { label ->
-                        val existing = p.daftarUkuran.find { it.label.equals(label, ignoreCase = true) }
-                        SizeSelectionItem(
-                            label = label,
-                            isSelected = existing != null,
-                            tambahanHargaInput = (existing?.tambahanHarga ?: 0L).toString()
-                        )
-                    }
-
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -190,9 +184,14 @@ class OwnerProductFormViewModel(
                             hargaDasarInput = p.hargaDasar.toString(),
                             aktif = p.aktif,
                             gambarUrl = p.gambarUrl,
-                            materialRows = if (loadedMaterials.isNotEmpty()) loadedMaterials else listOf(MaterialRowItem(isDefault = true)),
-                            colorRows = if (loadedColors.isNotEmpty()) loadedColors else listOf(ColorRowItem()),
-                            sizeSelections = loadedSizes
+                            materialRows = if (loadedMaterials.isNotEmpty()) loadedMaterials else listOf(MaterialRowItem(isDefault = true))
+                        )
+                    }
+                    if (p.categoryId.isNotBlank()) {
+                        loadCategoryVariants(
+                            categoryId = p.categoryId,
+                            preselectedColors = p.daftarWarna,
+                            preselectedSizes = p.daftarUkuran
                         )
                     }
                 }
@@ -212,7 +211,80 @@ class OwnerProductFormViewModel(
     }
 
     fun onCategoryIdSelected(value: String) {
-        _uiState.update { it.copy(categoryId = value, kategoriError = null) }
+        val changed = _uiState.value.categoryId != value
+        _uiState.update { it.copy(categoryId = value, kategoriError = null, warnaError = null, ukuranError = null) }
+        if (changed) {
+            loadCategoryVariants(value)
+        }
+    }
+
+    fun reloadCurrentCategoryVariants() {
+        _uiState.value.categoryId?.let { catId ->
+            loadCategoryVariants(catId)
+        }
+    }
+
+    private fun loadCategoryVariants(
+        categoryId: String,
+        preselectedColors: List<ProductColor>? = null,
+        preselectedSizes: List<ProductSize>? = null
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCategoryVariantsLoading = true) }
+            when (val res = categoryRepository.getCategoryById(categoryId)) {
+                is Resource.Success -> {
+                    val cat = res.data
+                    val colors = cat.colors.map { catColor ->
+                        val selected = if (preselectedColors == null) {
+                            true
+                        } else {
+                            preselectedColors.any {
+                                (it.id.isNotBlank() && it.id == catColor.id) ||
+                                    it.nama.equals(catColor.nama, ignoreCase = true)
+                            }
+                        }
+                        ColorSelectionItem(
+                            id = catColor.id,
+                            nama = catColor.nama,
+                            hex = catColor.hex,
+                            isSelected = selected
+                        )
+                    }
+                    val sizes = cat.sizes
+                        .sortedBy { SizeRules.sortOrder(it.label) }
+                        .map { catSize ->
+                            val existing = preselectedSizes?.find {
+                                (it.id.isNotBlank() && it.id == catSize.id) ||
+                                    it.label.equals(catSize.label, ignoreCase = true)
+                            }
+                            SizeSelectionItem(
+                                id = catSize.id,
+                                label = catSize.label,
+                                isSelected = if (preselectedSizes == null) true else existing != null,
+                                tambahanHargaInput = (existing?.tambahanHarga ?: 0L).toString()
+                            )
+                        }
+                    _uiState.update {
+                        it.copy(
+                            isCategoryVariantsLoading = false,
+                            colorSelections = colors,
+                            sizeSelections = sizes,
+                            warnaError = null,
+                            ukuranError = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isCategoryVariantsLoading = false,
+                            errorMessage = res.message
+                        )
+                    }
+                }
+                is Resource.Loading -> Unit
+            }
+        }
     }
 
     fun onBahanChanged(value: String) {
@@ -282,85 +354,49 @@ class OwnerProductFormViewModel(
         }
     }
 
-    // Variasi Warna
-    fun addColorRow() {
-        _uiState.update {
-            it.copy(
-                colorRows = it.colorRows + ColorRowItem(nama = "", hex = "#111111"),
+
+    fun toggleColorSelection(colorId: String, isChecked: Boolean) {
+        _uiState.update { state ->
+            val updated = state.colorSelections.map {
+                if (it.id == colorId) it.copy(isSelected = isChecked) else it
+            }
+            state.copy(colorSelections = updated, warnaError = null)
+        }
+    }
+
+    fun selectAllColors(selected: Boolean) {
+        _uiState.update { state ->
+            state.copy(
+                colorSelections = state.colorSelections.map { it.copy(isSelected = selected) },
                 warnaError = null
             )
         }
     }
 
-    fun addPresetColor(preset: ProductColor, duplicateMsg: String) {
-        val currentRows = _uiState.value.colorRows
-        val isDuplicate = currentRows.any {
-            it.nama.trim().equals(preset.nama.trim(), ignoreCase = true) ||
-                it.hex.trim().equals(preset.hex.trim(), ignoreCase = true)
-        }
-        if (isDuplicate) {
-            _uiState.update { it.copy(warnaError = duplicateMsg) }
-        } else {
-            _uiState.update {
-                it.copy(
-                    colorRows = it.colorRows + ColorRowItem(nama = preset.nama, hex = preset.hex),
-                    warnaError = null
-                )
-            }
-        }
-    }
-
-    fun updateColorRow(index: Int, nama: String, hex: String) {
-        _uiState.update { state ->
-            val updated = state.colorRows.toMutableList()
-            if (index in updated.indices) {
-                updated[index] = updated[index].copy(nama = nama, hex = hex)
-            }
-            state.copy(colorRows = updated, warnaError = null)
-        }
-    }
-
-    fun removeColorRow(index: Int) {
-        _uiState.update { state ->
-            if (state.colorRows.size <= 1) {
-                state.copy(warnaError = "Minimal 1 varian warna harus dipertahankan.")
-            } else {
-                val updated = state.colorRows.toMutableList()
-                if (index in updated.indices) {
-                    updated.removeAt(index)
-                }
-                state.copy(
-                    colorRows = updated,
-                    warnaError = null
-                )
-            }
-        }
-    }
-
     // Variasi Ukuran
-    fun toggleSizeSelected(label: String) {
+    fun toggleSizeSelection(sizeId: String, isChecked: Boolean) {
         _uiState.update { state ->
             val updated = state.sizeSelections.map { sizeItem ->
-                if (sizeItem.label == label) sizeItem.copy(isSelected = !sizeItem.isSelected) else sizeItem
+                if (sizeItem.id == sizeId) sizeItem.copy(isSelected = isChecked) else sizeItem
             }
             state.copy(sizeSelections = updated, ukuranError = null)
         }
     }
 
-    fun toggleSizeSelection(label: String, isChecked: Boolean) {
+    fun selectAllSizes(selected: Boolean) {
         _uiState.update { state ->
-            val updated = state.sizeSelections.map { sizeItem ->
-                if (sizeItem.label == label) sizeItem.copy(isSelected = isChecked) else sizeItem
-            }
-            state.copy(sizeSelections = updated, ukuranError = null)
+            state.copy(
+                sizeSelections = state.sizeSelections.map { it.copy(isSelected = selected) },
+                ukuranError = null
+            )
         }
     }
 
-    fun updateSizeExtraPrice(label: String, priceInput: String) {
+    fun updateSizeExtraPrice(sizeId: String, priceInput: String) {
         val clean = priceInput.filter { it.isDigit() }
         _uiState.update { state ->
             val updated = state.sizeSelections.map { sizeItem ->
-                if (sizeItem.label == label) sizeItem.copy(tambahanHargaInput = clean) else sizeItem
+                if (sizeItem.id == sizeId) sizeItem.copy(tambahanHargaInput = clean) else sizeItem
             }
             state.copy(sizeSelections = updated, ukuranError = null)
         }
@@ -380,14 +416,15 @@ class OwnerProductFormViewModel(
             )
         }
 
-        val productColors = state.colorRows.map {
-            ProductColor(nama = it.nama.trim(), hex = it.hex.trim())
-        }
+        val productColors = state.colorSelections
+            .filter { it.isSelected }
+            .map { ProductColor(id = it.id, nama = it.nama, hex = it.hex) }
 
         val productSizes = state.sizeSelections
             .filter { it.isSelected }
             .map {
                 ProductSize(
+                    id = it.id,
                     label = it.label.trim(),
                     tambahanHarga = it.tambahanHargaInput.toLongOrNull() ?: 0L
                 )

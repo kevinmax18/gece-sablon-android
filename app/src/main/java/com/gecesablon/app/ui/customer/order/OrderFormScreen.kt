@@ -47,6 +47,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -57,7 +58,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,11 +77,14 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
+import com.gecesablon.app.core.util.SizeRules
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductMaterial
 import com.gecesablon.app.data.model.ProductSize
+import com.gecesablon.app.ui.components.ColorFamilyPicker
 import com.gecesablon.app.ui.components.ErrorView
 import com.gecesablon.app.ui.components.LoadingView
+import com.gecesablon.app.ui.components.SizeGuideTable
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
@@ -97,6 +103,24 @@ fun OrderFormScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    var showSizeGuideSheet by remember { mutableStateOf(false) }
+
+    if (showSizeGuideSheet && uiState.product != null) {
+        val currentProduct = uiState.product!!
+        ModalBottomSheet(onDismissRequest = { showSizeGuideSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                SizeGuideTable(
+                    sizes = currentProduct.daftarUkuran,
+                    catatanUkuran = currentProduct.catatanUkuran
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
 
     // ActivityResultContracts.PickVisualMedia untuk foto/artwork (tanpa butuh runtime permission)
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -456,20 +480,11 @@ fun OrderFormScreen(
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                product.daftarWarna.forEach { colorItem ->
-                                    ColorSwatchItem(
-                                        color = colorItem,
-                                        isSelected = uiState.selectedColor == colorItem,
-                                        onClick = { viewModel.onColorSelected(colorItem) }
-                                    )
-                                }
-                            }
+                            ColorFamilyPicker(
+                                colors = product.daftarWarna,
+                                selectedColor = uiState.selectedColor,
+                                onColorSelected = { viewModel.onColorSelected(it) }
+                            )
 
                             if (uiState.colorErrorRes != null) {
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -497,8 +512,9 @@ fun OrderFormScreen(
                                 )
                                 Text(
                                     text = stringResource(R.string.detail_product_size_guide),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { showSizeGuideSheet = true }
                                 )
                             }
 
@@ -510,13 +526,15 @@ fun OrderFormScreen(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                product.daftarUkuran.forEach { sizeItem ->
-                                    SizePillItem(
-                                        size = sizeItem,
-                                        isSelected = uiState.selectedSize == sizeItem,
-                                        onClick = { viewModel.onSizeSelected(sizeItem) }
-                                    )
-                                }
+                                product.daftarUkuran
+                                    .sortedBy { SizeRules.sortOrder(it.label) }
+                                    .forEach { sizeItem ->
+                                        SizePillItem(
+                                            size = sizeItem,
+                                            isSelected = uiState.selectedSize == sizeItem,
+                                            onClick = { viewModel.onSizeSelected(sizeItem) }
+                                        )
+                                    }
                             }
 
                             if (uiState.sizeErrorRes != null) {
@@ -1048,6 +1066,13 @@ private fun SizePillItem(
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = contentColor
             )
+            if (size.lebarBadan != null && size.panjangBadan != null) {
+                Text(
+                    text = stringResource(R.string.size_summary_format, size.lebarBadan, size.panjangBadan),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
+                )
+            }
             if (size.tambahanHarga > 0L) {
                 Text(
                     text = "+${Formatter.formatRupiah(size.tambahanHarga)}",

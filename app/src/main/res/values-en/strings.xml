@@ -988,4 +988,77 @@
     <string name="uploading_image_progress">Uploading image...</string>
     <string name="field_phone">Phone number</string>
     <string name="field_password">Password</string>
+    <string name="error_connection_refused">Unable to reach the server. Please make sure the server is running.</string>
+    <string name="error_unknown_host">Server address not found. Please check your internet connection.</string>
+    <string name="error_cleartext_blocked">Insecure connection was blocked by the system.</string>
+
+    <!-- Stage 9: Category Colors & Sizes, Size Guide, Clear Color Picker -->
+    <string name="error_category_color_in_use">Color cannot be deleted because it is still used by %1$d products.</string>
+    <string name="error_category_size_in_use">Size cannot be deleted because it is still used by %1$d products.</string>
+    <string name="field_catatan_ukuran">Size note</string>
+    <string name="field_hex">Color hex</string>
+    <string name="field_size_label">Size label</string>
+    <string name="field_lebar_badan">Body width</string>
+    <string name="field_panjang_badan">Body length</string>
+    <string name="field_lengan_pendek">Short sleeve</string>
+    <string name="field_lengan_panjang">Long sleeve</string>
+    <string name="field_lebar_bawah">Bottom width</string>
+
+    <string name="owner_categories_size_note_label">Size Note (Optional)</string>
+    <string name="owner_categories_size_note_placeholder">Example: Tolerance ±1 cm</string>
+    <string name="owner_categories_manage_variants">Colors &amp; Sizes</string>
+    <string name="owner_categories_variant_counts">%1$d colors • %2$d sizes</string>
+
+    <string name="owner_cat_variants_title">Colors &amp; Sizes</string>
+    <string name="owner_cat_variants_tab_colors">Colors</string>
+    <string name="owner_cat_variants_tab_sizes">Sizes</string>
+    <string name="owner_cat_colors_empty">No colors for this category yet.</string>
+    <string name="owner_cat_sizes_empty">No sizes for this category yet.</string>
+    <string name="owner_cat_color_add">Add Color</string>
+    <string name="owner_cat_color_edit">Edit Color</string>
+    <string name="owner_cat_color_name_label">Color Name</string>
+    <string name="owner_cat_color_hex_label">Color Code (#RRGGBB)</string>
+    <string name="owner_cat_color_delete_title">Delete Color?</string>
+    <string name="owner_cat_color_delete_msg">Delete color \"%1$s\" from this category?</string>
+    <string name="owner_cat_size_add">Add Size</string>
+    <string name="owner_cat_size_edit">Edit Size</string>
+    <string name="owner_cat_size_label_title">Size Label</string>
+    <string name="owner_cat_size_lebar_badan">Body Width (cm) *</string>
+    <string name="owner_cat_size_panjang_badan">Body Length (cm) *</string>
+    <string name="owner_cat_size_lengan_pendek">Short Sleeve (cm, Optional)</string>
+    <string name="owner_cat_size_lengan_panjang">Long Sleeve (cm, Optional)</string>
+    <string name="owner_cat_size_lebar_bawah">Bottom Width (cm, Optional)</string>
+    <string name="owner_cat_size_measurement_error">Must be an integer 10–200 cm</string>
+    <string name="owner_cat_size_required_error">Required (10–200 cm)</string>
+    <string name="owner_cat_size_delete_title">Delete Size?</string>
+    <string name="owner_cat_size_delete_msg">Delete size \"%1$s\" from this category?</string>
+    <string name="owner_cat_size_all_used">All size labels have been added.</string>
+
+    <string name="owner_product_select_all">Select All</string>
+    <string name="owner_product_category_no_colors">This category has no colors yet. Add category colors first.</string>
+    <string name="owner_product_category_no_sizes">This category has no sizes yet. Add category sizes first.</string>
+    <string name="owner_product_go_to_cat_variants">Manage Category Colors &amp; Sizes</string>
+
+    <string name="size_guide_title">Size Guide</string>
+    <string name="size_guide_col_size">Size</string>
+    <string name="size_guide_col_lebar_badan">Body Width</string>
+    <string name="size_guide_col_panjang_badan">Body Length</string>
+    <string name="size_guide_col_lengan_pendek">Short Sleeve</string>
+    <string name="size_guide_col_lengan_panjang">Long Sleeve</string>
+    <string name="size_guide_col_lebar_bawah">Bottom Width</string>
+    <string name="size_guide_unit_cm">cm</string>
+    <string name="size_guide_empty">No size data available for this product.</string>
+    <string name="size_summary_format">%1$d × %2$d cm</string>
+
+    <string name="color_family_merah">Red</string>
+    <string name="color_family_pink">Pink</string>
+    <string name="color_family_oranye">Orange</string>
+    <string name="color_family_kuning">Yellow</string>
+    <string name="color_family_hijau">Green</string>
+    <string name="color_family_biru">Blue</string>
+    <string name="color_family_ungu">Purple</string>
+    <string name="color_family_cokelat">Brown</string>
+    <string name="color_family_netral">Neutral</string>
+    <string name="color_selected_label">Selected Color: %1$s (%2$s)</string>
+    <string name="color_available_title">Available Colors</string>
 </resources>

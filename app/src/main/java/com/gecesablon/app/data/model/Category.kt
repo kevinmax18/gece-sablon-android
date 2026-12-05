@@ -7,5 +7,11 @@ package com.gecesablon.app.data.model
  */
 data class Category(
     val id: String,
-    val nama: String
+    val nama: String,
+    val catatanUkuran: String? = null,
+    val productCount: Int = 0,
+    val colorCount: Int = 0,
+    val sizeCount: Int = 0,
+    val colors: List<CategoryColor> = emptyList(),
+    val sizes: List<CategorySize> = emptyList()
 )
