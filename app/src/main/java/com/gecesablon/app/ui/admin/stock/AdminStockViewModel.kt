@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 data class AdminStockUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val items: List<StockItem> = emptyList(),
     val filteredItems: List<StockItem> = emptyList(),
     val searchQuery: String = "",
@@ -36,32 +37,42 @@ class AdminStockViewModel(
     val uiState: StateFlow<AdminStockUiState> = _uiState.asStateFlow()
 
     init {
-        loadStock()
+        loadStock(isRefresh = false)
     }
 
     private suspend fun getSession(): Session? {
         return sessionStore.session.firstOrNull()
     }
 
-    fun loadStock() {
+    fun loadStock(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.items.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val session = getSession()
             if (session == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sesi telah berakhir.") }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi telah berakhir.") }
                 return@launch
             }
 
             stockRepository.getAllStock(session).collect { resource ->
                 when (resource) {
                     is Resource.Loading -> {
-                        _uiState.update { it.copy(isLoading = true) }
+                        if (!_uiState.value.isRefreshing) {
+                            _uiState.update { it.copy(isLoading = true) }
+                        }
                     }
                     is Resource.Success -> {
                         val items = resource.data
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 items = items,
                                 filteredItems = filterItems(items, current.searchQuery, current.selectedCategory),
                                 errorMessage = null
@@ -72,6 +83,7 @@ class AdminStockViewModel(
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = resource.message
                             )
                         }

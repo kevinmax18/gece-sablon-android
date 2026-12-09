@@ -57,7 +57,9 @@ import com.gecesablon.app.R
 import com.gecesablon.app.data.model.Category
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.OwnerHeader
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -315,38 +317,55 @@ fun OwnerCategoriesScreen(
                 }
             }
 
-            when {
-                uiState.isLoading -> {
-                    LoadingState(modifier = Modifier.fillMaxSize())
-                }
-                uiState.errorMessage != null && uiState.categories.isEmpty() -> {
-                    ErrorState(
-                        modifier = Modifier.fillMaxSize(),
-                        title = stringResource(R.string.state_error_title),
-                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                        onRetry = viewModel::retryLoad
-                    )
-                }
-                uiState.categories.isEmpty() -> {
-                    EmptyState(
-                        title = stringResource(R.string.owner_categories_empty_title),
-                        description = stringResource(R.string.owner_categories_empty_desc),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(uiState.categories, key = { it.id }) { cat ->
-                            CategoryItemCard(
-                                category = cat,
-                                onManageVariants = { onNavigateToVariants(cat) },
-                                onEdit = { viewModel.openEditDialog(cat) },
-                                onDelete = { viewModel.openDeleteDialog(cat) }
-                            )
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading && uiState.categories.isEmpty() -> {
+                        LoadingState(modifier = Modifier.fillMaxSize())
+                    }
+                    uiState.errorMessage != null && uiState.categories.isEmpty() -> {
+                        ErrorState(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.state_error_title),
+                            description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                            onRetry = viewModel::retryLoad
+                        )
+                    }
+                    uiState.categories.isEmpty() -> {
+                        EmptyState(
+                            title = stringResource(R.string.owner_categories_empty_title),
+                            description = stringResource(R.string.owner_categories_empty_desc),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (uiState.errorMessage != null) {
+                                item {
+                                    RefreshErrorBanner(
+                                        message = uiState.errorMessage.orEmpty(),
+                                        isRetrying = uiState.isRefreshing,
+                                        onRetry = { viewModel.refresh() }
+                                    )
+                                }
+                            }
+                            items(uiState.categories, key = { it.id }) { cat ->
+                                CategoryItemCard(
+                                    category = cat,
+                                    onManageVariants = { onNavigateToVariants(cat) },
+                                    onEdit = { viewModel.openEditDialog(cat) },
+                                    onDelete = { viewModel.openDeleteDialog(cat) }
+                                )
+                            }
                         }
                     }
                 }

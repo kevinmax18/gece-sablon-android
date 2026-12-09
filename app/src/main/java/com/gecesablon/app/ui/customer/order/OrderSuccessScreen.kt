@@ -44,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,9 +90,11 @@ fun OrderSuccessScreen(
     var order by remember { mutableStateOf<Order?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var retryTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(orderId) {
+    LaunchedEffect(orderId, retryTick) {
         isLoading = true
+        errorMessage = null
         when (val res = orderRepository.getOrderById(orderId)) {
             is Resource.Success -> {
                 order = res.data
@@ -192,9 +195,7 @@ fun OrderSuccessScreen(
             errorMessage != null -> {
                 ErrorView(
                     message = errorMessage ?: stringResource(R.string.state_error_desc),
-                    onRetry = {
-                        // Re-fetch
-                    },
+                    onRetry = { retryTick++ },
                     modifier = Modifier.fillMaxSize().padding(innerPadding)
                 )
             }

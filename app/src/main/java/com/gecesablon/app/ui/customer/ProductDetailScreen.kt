@@ -56,6 +56,8 @@ import androidx.compose.runtime.getValue
 import com.gecesablon.app.core.util.PhoneRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.repository.WorkshopContactRepository
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,7 +168,10 @@ fun ProductDetailScreen(
                                     WhatsAppIntent.openChat(
                                         context = context,
                                         phoneNumber = workshopWa,
-                                        message = context.getString(R.string.whatsapp_msg_product, productTitle)
+                                        message = context.getString(
+                                            R.string.whatsapp_msg_product,
+                                            productTitle
+                                        )
                                     )
                                 }
                             },
@@ -189,7 +194,10 @@ fun ProductDetailScreen(
                 Surface(
                     color = GeceColors.Background,
                     tonalElevation = 8.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline
+                    )
                 ) {
                     Row(
                         modifier = Modifier
@@ -255,293 +263,319 @@ fun ProductDetailScreen(
             }
         }
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingView(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            }
-            uiState.errorMessage != null -> {
-                ErrorView(
-                    message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                    onRetry = { viewModel.loadProductDetail() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            }
-            uiState.product != null -> {
-                val product = uiState.product!!
-                var selectedColor by remember { mutableStateOf(product.daftarWarna.firstOrNull()) }
-                var selectedSize by remember { mutableStateOf(product.daftarUkuran.firstOrNull()) }
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadProductDetail(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.product == null -> {
+                    LoadingView(modifier = Modifier.fillMaxSize())
+                }
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    // 1. Gambar Preview Produk
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1.15f)
-                                .clip(ShapeCard)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (!product.gambarUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = product.gambarUrl,
-                                    contentDescription = product.nama,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Image,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(64.dp)
+                uiState.errorMessage != null && uiState.product == null -> {
+                    ErrorView(
+                        message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadProductDetail(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                uiState.product != null -> {
+                    val product = uiState.product!!
+                    var selectedColor by remember { mutableStateOf(product.daftarWarna.firstOrNull()) }
+                    var selectedSize by remember { mutableStateOf(product.daftarUkuran.firstOrNull()) }
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadProductDetail(isRefresh = true) }
                                 )
                             }
-
-                            // Badge CETAK DTF PRESISI di kiri atas
+                        }
+                        // 1. Gambar Preview Produk
+                        item {
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(12.dp)
-                                    .clip(ShapeBadge)
-                                    .background(GeceColors.Accent)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .fillMaxWidth()
+                                    .aspectRatio(1.15f)
+                                    .clip(ShapeCard)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!product.gambarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = product.gambarUrl,
+                                        contentDescription = product.nama,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
                                     Icon(
-                                        imageVector = Icons.Default.Print,
+                                        imageVector = Icons.Default.Image,
                                         contentDescription = null,
-                                        tint = GeceColors.OnAccent,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.detail_product_badge_dtf),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = GeceColors.OnAccent
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(64.dp)
                                     )
                                 }
-                            }
-                        }
-                    }
 
-                    // 2. Badges, Nama Produk & Meta Ulasan
-                    item {
-                        Column {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // Badge CETAK DTF PRESISI di kiri atas
                                 Box(
                                     modifier = Modifier
-                                        .clip(ShapeBadge)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = uiState.categoryName.ifBlank { stringResource(R.string.home_category_title) },
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(12.dp)
                                         .clip(ShapeBadge)
                                         .background(GeceColors.Accent)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.detail_product_tag_exclusive),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = GeceColors.OnAccent
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Text(
-                                text = product.nama,
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = stringResource(R.string.detail_product_meta),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Text(
-                                text = product.deskripsi,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-
-                    // 3. Pilihan Bahan
-                    item {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.detail_product_fabric_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = stringResource(R.string.detail_product_fabric_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Card(
-                                shape = ShapeControl,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = GeceColors.PrimaryInk,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = product.bahan,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onBackground
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Print,
+                                            contentDescription = null,
+                                            tint = GeceColors.OnAccent,
+                                            modifier = Modifier.size(12.dp)
                                         )
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = stringResource(R.string.detail_product_fabric_sub),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            text = stringResource(R.string.detail_product_badge_dtf),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = GeceColors.OnAccent
                                         )
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // 4. Pilihan Warna (Swatch dengan garis tepi tipis)
-                    if (product.daftarWarna.isNotEmpty()) {
+                        // 2. Badges, Nama Produk & Meta Ulasan
                         item {
                             Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.detail_product_color_title,
-                                            selectedColor?.nama ?: ""
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.detail_product_color_count,
-                                            product.daftarWarna.size
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(ShapeBadge)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = uiState.categoryName.ifBlank { stringResource(R.string.home_category_title) },
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(ShapeBadge)
+                                            .background(GeceColors.Accent)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.detail_product_tag_exclusive),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = GeceColors.OnAccent
+                                        )
+                                    }
                                 }
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Text(
+                                    text = product.nama,
+                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = stringResource(R.string.detail_product_meta),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                ColorFamilyPicker(
-                                    colors = product.daftarWarna,
-                                    selectedColor = selectedColor,
-                                    onColorSelected = { selectedColor = it }
+                                Text(
+                                    text = product.deskripsi,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onBackground
                                 )
                             }
                         }
-                    }
 
-                    // 5. Pilihan Ukuran
-                    if (product.daftarUkuran.isNotEmpty()) {
+                        // 3. Pilihan Bahan
                         item {
                             Column {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.detail_product_size_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.detail_product_fabric_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = stringResource(R.string.detail_product_fabric_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                Card(
+                                    shape = ShapeControl,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outline
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    product.daftarUkuran
-                                        .sortedBy { SizeRules.sortOrder(it.label) }
-                                        .forEach { sizeItem ->
-                                            SizePill(
-                                                size = sizeItem,
-                                                isSelected = selectedSize == sizeItem,
-                                                onClick = { selectedSize = sizeItem }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = GeceColors.PrimaryInk,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column {
+                                            Text(
+                                                text = product.bahan,
+                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.detail_product_fabric_sub),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+                                    }
                                 }
                             }
                         }
 
-                        // 5b. Panduan Ukuran (sebelum tombol pesan)
-                        item {
-                            SizeGuideTable(
-                                sizes = product.daftarUkuran,
-                                catatanUkuran = product.catatanUkuran
-                            )
-                        }
-                    }
+                        // 4. Pilihan Warna (Swatch dengan garis tepi tipis)
+                        if (product.daftarWarna.isNotEmpty()) {
+                            item {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.detail_product_color_title,
+                                                selectedColor?.nama ?: ""
+                                            ),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Text(
+                                            text = stringResource(
+                                                R.string.detail_product_color_count,
+                                                product.daftarWarna.size
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
 
-                    // 6. Rincian Spesifikasi & Keunggulan
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SpecInfoCard(
-                                icon = Icons.Default.Print,
-                                title = stringResource(R.string.detail_product_spec_dtf_title),
-                                description = stringResource(R.string.detail_product_spec_dtf_desc)
-                            )
-                            SpecInfoCard(
-                                icon = Icons.Default.AutoAwesome,
-                                title = stringResource(R.string.detail_product_spec_mockup_title),
-                                description = stringResource(R.string.detail_product_spec_mockup_desc)
-                            )
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    ColorFamilyPicker(
+                                        colors = product.daftarWarna,
+                                        selectedColor = selectedColor,
+                                        onColorSelected = { selectedColor = it }
+                                    )
+                                }
+                            }
+                        }
+
+                        // 5. Pilihan Ukuran
+                        if (product.daftarUkuran.isNotEmpty()) {
+                            item {
+                                Column {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.detail_product_size_title),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        product.daftarUkuran
+                                            .sortedBy { SizeRules.sortOrder(it.label) }
+                                            .forEach { sizeItem ->
+                                                SizePill(
+                                                    size = sizeItem,
+                                                    isSelected = selectedSize == sizeItem,
+                                                    onClick = { selectedSize = sizeItem }
+                                                )
+                                            }
+                                    }
+                                }
+                            }
+
+                            // 5b. Panduan Ukuran (sebelum tombol pesan)
+                            item {
+                                SizeGuideTable(
+                                    sizes = product.daftarUkuran,
+                                    catatanUkuran = product.catatanUkuran
+                                )
+                            }
+                        }
+
+                        // 6. Rincian Spesifikasi & Keunggulan
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SpecInfoCard(
+                                    icon = Icons.Default.Print,
+                                    title = stringResource(R.string.detail_product_spec_dtf_title),
+                                    description = stringResource(R.string.detail_product_spec_dtf_desc)
+                                )
+                                SpecInfoCard(
+                                    icon = Icons.Default.AutoAwesome,
+                                    title = stringResource(R.string.detail_product_spec_mockup_title),
+                                    description = stringResource(R.string.detail_product_spec_mockup_desc)
+                                )
+                            }
                         }
                     }
                 }

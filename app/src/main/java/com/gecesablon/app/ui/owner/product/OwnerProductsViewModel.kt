@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
  */
 data class OwnerProductsUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val allProducts: List<Product> = emptyList(),
     val categories: List<Category> = emptyList(),
     val searchQuery: String = "",
@@ -84,14 +85,22 @@ class OwnerProductsViewModel(
     /**
      * Memuat dan mengamati seluruh produk secara reaktif.
      */
-    fun loadAndObserveProducts() {
+    fun loadAndObserveProducts(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.allProducts.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val session = getOwnerSession()
             if (session == null) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner."
                     )
                 }
@@ -104,6 +113,7 @@ class OwnerProductsViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 allProducts = result.data,
                                 errorMessage = null
                             )
@@ -113,12 +123,48 @@ class OwnerProductsViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = result.message
                             )
                         }
                     }
                     is Resource.Loading -> Unit
                 }
+            }
+        }
+    }
+
+    fun refresh() {
+        val hasData = _uiState.value.allProducts.isNotEmpty()
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = !hasData,
+                    isRefreshing = hasData,
+                    errorMessage = null
+                )
+            }
+            val session = getOwnerSession()
+            if (session == null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner."
+                    )
+                }
+                return@launch
+            }
+            val catRes = categoryRepository.getCategories()
+            val prodRes = productRepository.semuaProduk(session)
+            _uiState.update { current ->
+                current.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    categories = (catRes as? Resource.Success)?.data ?: current.categories,
+                    allProducts = (prodRes as? Resource.Success)?.data ?: current.allProducts,
+                    errorMessage = (prodRes as? Resource.Error)?.message
+                )
             }
         }
     }

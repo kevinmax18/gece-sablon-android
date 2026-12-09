@@ -1,16 +1,17 @@
 package com.gecesablon.app.ui.owner.admin
 
-import androidx.lifecycle.SavedStateHandle
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
+import com.gecesablon.app.GeceApp
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.util.AccountRules
+import com.gecesablon.app.core.util.PasswordRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.AdminAccount
 import com.gecesablon.app.data.repository.AccountRepository
+import com.gecesablon.app.ui.components.toLocalizedString
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 
 data class OwnerAdminDetailUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val admin: AdminAccount? = null,
     val editedName: String = "",
     val nameError: String? = null,
@@ -28,6 +30,7 @@ data class OwnerAdminDetailUiState(
     val showStatusDialog: Boolean = false,
     val newPasswordInput: String = "",
     val newPasswordError: String? = null,
+    val passwordCriteria: PasswordRules.CriteriaStatus = PasswordRules.CriteriaStatus(),
     val isNewPasswordVisible: Boolean = false,
     val isResettingPassword: Boolean = false,
     val errorMessage: String? = null,
@@ -47,12 +50,25 @@ class OwnerAdminDetailViewModel(
         loadDetail()
     }
 
-    fun loadDetail() {
+    fun loadDetail(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val hasData = _uiState.value.admin != null
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val session = sessionStore.session.firstOrNull()
             if (session == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sesi Owner tidak ditemukan.") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        errorMessage = "Sesi Owner tidak ditemukan."
+                    )
+                }
                 return@launch
             }
 
@@ -62,15 +78,20 @@ class OwnerAdminDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             admin = acc,
                             editedName = acc.name,
+                            passwordCriteria = PasswordRules.evaluateCriteria(
+                                password = it.newPasswordInput,
+                                email = acc.email
+                            ),
                             errorMessage = null
                         )
                     }
                 }
                 is Resource.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, errorMessage = result.message)
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = result.message)
                     }
                 }
                 is Resource.Loading -> { /* no-op */ }
@@ -104,7 +125,14 @@ class OwnerAdminDetailViewModel(
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isSavingName = false, errorMessage = res.message) }
+                    val nameErr = res.fieldErrors["name"]
+                    _uiState.update {
+                        it.copy(
+                            isSavingName = false,
+                            nameError = nameErr,
+                            errorMessage = if (nameErr == null) res.message else null
+                        )
+                    }
                 }
                 is Resource.Loading -> { /* no-op */ }
             }
@@ -142,7 +170,16 @@ class OwnerAdminDetailViewModel(
     }
 
     fun onNewPasswordChange(value: String) {
-        _uiState.update { it.copy(newPasswordInput = value, newPasswordError = null) }
+        _uiState.update { state ->
+            state.copy(
+                newPasswordInput = value,
+                newPasswordError = null,
+                passwordCriteria = PasswordRules.evaluateCriteria(
+                    password = value,
+                    email = state.admin?.email
+                )
+            )
+        }
     }
 
     fun toggleNewPasswordVisibility() {
@@ -150,7 +187,12 @@ class OwnerAdminDetailViewModel(
     }
 
     fun resetPassword() {
-        val passErr = AccountRules.validasiPassword(_uiState.value.newPasswordInput)
+        val ctx = ContextCompat.getContextForLanguage(GeceApp.instance)
+        val state = _uiState.value
+        val passErr = PasswordRules.findFirstViolation(
+            password = state.newPasswordInput,
+            email = state.admin?.email
+        )?.toLocalizedString(ctx)
         if (passErr != null) {
             _uiState.update { it.copy(newPasswordError = passErr) }
             return
@@ -170,12 +212,20 @@ class OwnerAdminDetailViewModel(
                         it.copy(
                             isResettingPassword = false,
                             newPasswordInput = "",
+                            passwordCriteria = PasswordRules.CriteriaStatus(),
                             successSnackbarMessage = "Kata sandi berhasil diatur ulang."
                         )
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isResettingPassword = false, errorMessage = res.message) }
+                    val passFieldErr = res.fieldErrors["password"]
+                    _uiState.update {
+                        it.copy(
+                            isResettingPassword = false,
+                            newPasswordError = passFieldErr,
+                            errorMessage = if (passFieldErr == null) res.message else null
+                        )
+                    }
                 }
                 is Resource.Loading -> { /* no-op */ }
             }

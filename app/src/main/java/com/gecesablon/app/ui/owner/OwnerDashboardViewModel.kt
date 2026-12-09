@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 
 data class OwnerDashboardUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val hasLoadedData: Boolean = false,
     val ownerName: String = "Owner",
     val currentMonthRangeText: String = "",
     // Ringkasan keuangan bulan ini
@@ -65,19 +67,27 @@ class OwnerDashboardViewModel(
     val uiState: StateFlow<OwnerDashboardUiState> = _uiState.asStateFlow()
 
     init {
-        loadDashboard()
+        loadDashboard(isRefresh = false)
     }
 
     private suspend fun getSession(): Session? = sessionStore.session.firstOrNull()
 
-    fun loadDashboard() {
+    fun loadDashboard(isRefresh: Boolean = false) {
+        val state = _uiState.value
+        val hasData = state.hasLoadedData
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
 
             val session = getSession()
             if (session == null || session.role != Role.OWNER) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
+                    it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
                 }
                 return@launch
             }
@@ -111,12 +121,15 @@ class OwnerDashboardViewModel(
                 val trendRes = data.trend
                 val stockRes = data.stock
 
-                if (ordersRes is Resource.Error) {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = ordersRes.message) }
+                val firstError = listOf(ordersRes, summaryRes, trendRes, stockRes)
+                    .filterIsInstance<Resource.Error>()
+                    .firstOrNull()
+                if (firstError != null) {
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = firstError.message) }
                     return@collect
                 }
 
-                if (ordersRes is Resource.Success) {
+                if (ordersRes is Resource.Success && summaryRes is Resource.Success && stockRes is Resource.Success) {
                     val orders = ordersRes.data
 
                     // Hitungan produksi 2x2
@@ -187,6 +200,8 @@ class OwnerDashboardViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
+                            hasLoadedData = true,
                             ownerName = ownerName,
                             currentMonthRangeText = rangeText,
                             pemasukanBulanIni = pemasukan,

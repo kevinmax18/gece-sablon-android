@@ -8,10 +8,12 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.gecesablon.app.core.di.AppContainer
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.ui.admin.order.AdminManualOrderScreen
 import com.gecesablon.app.ui.admin.order.AdminManualOrderViewModel
+import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.staff.StaffOrderDetailScreen
 import com.gecesablon.app.ui.staff.StaffOrderDetailViewModel
 
@@ -49,7 +51,11 @@ fun NavGraphBuilder.staffOrderRoutes(
                     sessionStore = appContainer.sessionStore
                 )
             )
-
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { detailViewModel.loadOrderDetail(isRefresh = true) }
+            )
             StaffOrderDetailScreen(
                 viewModel = detailViewModel,
                 onNavigateBack = {

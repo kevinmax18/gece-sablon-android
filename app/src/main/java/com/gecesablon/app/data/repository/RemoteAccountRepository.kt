@@ -2,6 +2,9 @@ package com.gecesablon.app.data.repository
 
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
+import com.gecesablon.app.core.util.PasswordRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.AdminAccount
 import com.gecesablon.app.data.model.Role
@@ -18,7 +21,8 @@ import kotlinx.coroutines.flow.flow
  * Hanya dapat diakses oleh Owner untuk mengelola staf admin.
  */
 class RemoteAccountRepository(
-    private val api: GeceRemoteApi
+    private val api: GeceRemoteApi,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : AccountRepository {
 
     override fun daftarAdmin(actor: Session): Flow<Resource<List<AdminAccount>>> = flow {
@@ -30,7 +34,7 @@ class RemoteAccountRepository(
         val result = safeApiCall { api.getAdminAccounts() }
         when (result) {
             is Resource.Success -> emit(Resource.Success(result.data.map { it.toDomain() }))
-            is Resource.Error -> emit(Resource.Error(result.message))
+            is Resource.Error -> emit(Resource.Error(result.message, result.fieldErrors))
             is Resource.Loading -> emit(Resource.Loading)
         }
     }
@@ -49,7 +53,7 @@ class RemoteAccountRepository(
                     Resource.Error("Akun staf admin dengan ID $accountId tidak ditemukan.")
                 }
             }
-            is Resource.Error -> Resource.Error(listResult.message)
+            is Resource.Error -> Resource.Error(listResult.message, listResult.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -64,8 +68,8 @@ class RemoteAccountRepository(
         if (actor.role != Role.OWNER) {
             return Resource.Error("Akses ditolak: Hanya Owner yang dapat menambahkan akun admin.")
         }
-        if (initialPassword.length < 8) {
-            return Resource.Error("Password awal minimal 8 karakter.")
+        PasswordRules.validasiPassword(initialPassword, email)?.let {
+            return Resource.Error(it)
         }
         val req = CreateAdminAccountRequestDto(
             name = name,
@@ -75,8 +79,11 @@ class RemoteAccountRepository(
         )
         val result = safeApiCall { api.createAdminAccount(req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.ADMINS)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -93,7 +100,11 @@ class RemoteAccountRepository(
             ?: return Resource.Error("ID akun tidak valid: $accountId")
 
         val req = UpdateAdminAccountRequestDto(name = newName)
-        return safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        val result = safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.ADMINS)
+        }
+        return result
     }
 
     override suspend fun setAktif(
@@ -108,7 +119,11 @@ class RemoteAccountRepository(
             ?: return Resource.Error("ID akun tidak valid: $accountId")
 
         val req = UpdateAdminAccountRequestDto(isActive = isActive)
-        return safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        val result = safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.ADMINS)
+        }
+        return result
     }
 
     override suspend fun aturUlangPassword(
@@ -119,13 +134,17 @@ class RemoteAccountRepository(
         if (actor.role != Role.OWNER) {
             return Resource.Error("Akses ditolak: Hanya Owner yang dapat mengatur ulang password.")
         }
-        if (newPassword.length < 8) {
-            return Resource.Error("Password baru minimal 8 karakter.")
+        PasswordRules.validasiPassword(newPassword)?.let {
+            return Resource.Error(it)
         }
         val intId = accountId.toIntOrNull()
             ?: return Resource.Error("ID akun tidak valid: $accountId")
 
         val req = UpdateAdminAccountRequestDto(password = newPassword)
-        return safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        val result = safeApiCallUnit { api.updateAdminAccount(intId, req) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.ADMINS)
+        }
+        return result
     }
 }

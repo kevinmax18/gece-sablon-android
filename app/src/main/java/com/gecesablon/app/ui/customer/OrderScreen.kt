@@ -50,8 +50,10 @@ import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.OrderCard
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.TopBarStandardActions
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeControl
@@ -120,7 +122,8 @@ fun OrderScreen(
                 OrderFilterTab.SELESAI to stringResource(R.string.order_tab_completed)
             )
 
-            val selectedTabIndex = tabs.indexOfFirst { it.first == uiState.activeFilter }.let { if (it == -1) 0 else it }
+            val selectedTabIndex = tabs.indexOfFirst { it.first == uiState.activeFilter }
+                .let { if (it == -1) 0 else it }
 
             TabRow(
                 selectedTabIndex = selectedTabIndex,
@@ -158,86 +161,65 @@ fun OrderScreen(
             }
 
             // Konten: Loading, Error, Empty State, atau Daftar Kartu Pesanan
-            when {
-                uiState.isLoading -> {
-                    LoadingView(modifier = Modifier.fillMaxSize())
-                }
-                uiState.errorMessage != null -> {
-                    ErrorView(
-                        message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                        onRetry = { /* Re-fetch orders */ },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                uiState.filteredOrders.isEmpty() -> {
-                    val (emptyTitle, emptyDesc) = when (uiState.activeFilter) {
-                        OrderFilterTab.SEMUA -> Pair(
-                            stringResource(R.string.order_empty_all_title),
-                            stringResource(R.string.order_empty_all_desc)
-                        )
-                        OrderFilterTab.AKTIF -> Pair(
-                            stringResource(R.string.order_empty_active_title),
-                            stringResource(R.string.order_empty_active_desc)
-                        )
-                        OrderFilterTab.SELESAI -> Pair(
-                            stringResource(R.string.order_empty_completed_title),
-                            stringResource(R.string.order_empty_completed_desc)
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.loadOrders(isRefresh = true) },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                when {
+                    uiState.isLoading && uiState.allOrders.isEmpty() -> {
+                        LoadingView(modifier = Modifier.fillMaxSize())
+                    }
+
+                    uiState.errorMessage != null && uiState.allOrders.isEmpty() -> {
+                        ErrorView(
+                            message = uiState.errorMessage
+                                ?: stringResource(R.string.state_error_desc),
+                            onRetry = { viewModel.loadOrders(isRefresh = false) },
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        EmptyState(
-                            title = emptyTitle,
-                            description = emptyDesc
-                        )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        Button(
-                            onClick = onCreateNewOrder,
-                            shape = ShapeControl,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.OnAccent
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                    uiState.filteredOrders.isEmpty() -> {
+                        val (emptyTitle, emptyDesc) = when (uiState.activeFilter) {
+                            OrderFilterTab.SEMUA -> Pair(
+                                stringResource(R.string.order_empty_all_title),
+                                stringResource(R.string.order_empty_all_desc)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.order_btn_create_new),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+
+                            OrderFilterTab.AKTIF -> Pair(
+                                stringResource(R.string.order_empty_active_title),
+                                stringResource(R.string.order_empty_active_desc)
+                            )
+
+                            OrderFilterTab.SELESAI -> Pair(
+                                stringResource(R.string.order_empty_completed_title),
+                                stringResource(R.string.order_empty_completed_desc)
                             )
                         }
-                    }
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        // Tombol Buat Pesanan Baru di bagian paling atas
-                        item {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            EmptyState(
+                                title = emptyTitle,
+                                description = emptyDesc
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
                             Button(
                                 onClick = onCreateNewOrder,
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = GeceColors.PrimaryInk,
-                                    contentColor = GeceColors.Background
+                                    containerColor = GeceColors.Accent,
+                                    contentColor = GeceColors.OnAccent
                                 ),
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(vertical = 12.dp)
+                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
@@ -251,32 +233,74 @@ fun OrderScreen(
                                 )
                             }
                         }
+                    }
 
-                        // Daftar Kartu OrderCard
-                        items(
-                            items = uiState.filteredOrders,
-                            key = { it.id }
-                        ) { order ->
-                            val firstItem = order.items.firstOrNull()
-                            val itemName = firstItem?.namaProduk ?: "Pesanan Sablon DTF"
-                            val itemVariant = if (firstItem != null) {
-                                "${firstItem.warnaNama} \u2022 Ukuran ${firstItem.ukuranLabel}"
-                            } else {
-                                ""
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            if (uiState.errorMessage != null) {
+                                item {
+                                    RefreshErrorBanner(
+                                        message = uiState.errorMessage.orEmpty(),
+                                        isRetrying = uiState.isRefreshing,
+                                        onRetry = { viewModel.loadOrders(isRefresh = true) }
+                                    )
+                                }
                             }
-                            val quantityPcs = firstItem?.jumlah ?: 1
+                            // Tombol Buat Pesanan Baru di bagian paling atas
+                            item {
+                                Button(
+                                    onClick = onCreateNewOrder,
+                                    shape = ShapeControl,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = GeceColors.PrimaryInk,
+                                        contentColor = GeceColors.Background
+                                    ),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(vertical = 12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.order_btn_create_new),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                            }
 
-                            OrderCard(
-                                orderCode = order.kode,
-                                date = Formatter.formatDateIndo(order.dibuatPada),
-                                status = order.status,
-                                title = itemName,
-                                itemName = itemName,
-                                itemVariant = itemVariant,
-                                quantityPcs = quantityPcs,
-                                footerInfo = "Total: ${Formatter.formatRupiah(order.total)}",
-                                onClick = { onOrderClick(order.id) }
-                            )
+                            // Daftar Kartu OrderCard
+                            items(
+                                items = uiState.filteredOrders,
+                                key = { it.id }
+                            ) { order ->
+                                val firstItem = order.items.firstOrNull()
+                                val itemName = firstItem?.namaProduk ?: "Pesanan Sablon DTF"
+                                val itemVariant = if (firstItem != null) {
+                                    "${firstItem.warnaNama} \u2022 Ukuran ${firstItem.ukuranLabel}"
+                                } else {
+                                    ""
+                                }
+                                val quantityPcs = firstItem?.jumlah ?: 1
+
+                                OrderCard(
+                                    orderCode = order.kode,
+                                    date = Formatter.formatDateIndo(order.dibuatPada),
+                                    status = order.status,
+                                    title = itemName,
+                                    itemName = itemName,
+                                    itemVariant = itemVariant,
+                                    quantityPcs = quantityPcs,
+                                    footerInfo = "Total: ${Formatter.formatRupiah(order.total)}",
+                                    onClick = { onOrderClick(order.id) }
+                                )
+                            }
                         }
                     }
                 }

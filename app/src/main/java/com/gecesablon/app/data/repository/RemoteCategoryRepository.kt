@@ -5,6 +5,8 @@ import com.gecesablon.app.core.network.MappedApiError
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
 import com.gecesablon.app.core.util.CategoryColorRules
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.core.util.SizeRules
 import com.gecesablon.app.data.model.Category
@@ -25,15 +27,23 @@ import kotlinx.coroutines.flow.flow
  * Implementasi CategoryRepository yang terhubung ke REST API Laravel GeCe Sablon.
  */
 class RemoteCategoryRepository(
-    private val api: GeceRemoteApi
+    private val api: GeceRemoteApi,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : CategoryRepository {
 
     private val refreshTrigger = MutableStateFlow(0)
 
     override fun semuaKategoriFlow(): Flow<Resource<List<Category>>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            emit(getCategories())
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            val res = getCategories()
+            if (res is Resource.Success) {
+                hasData = true
+            }
+            emit(res)
         }
     }
 
@@ -41,7 +51,7 @@ class RemoteCategoryRepository(
         val result = safeApiCall { api.getCategories(activeOnly = null) }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -50,15 +60,22 @@ class RemoteCategoryRepository(
         val result = safeApiCall { api.getCategoryById(id) }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
 
     override fun getCategoriesWithActiveProductsFlow(): Flow<Resource<List<Category>>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            emit(getCategoriesWithActiveProducts())
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            val res = getCategoriesWithActiveProducts()
+            if (res is Resource.Success) {
+                hasData = true
+            }
+            emit(res)
         }
     }
 
@@ -66,7 +83,7 @@ class RemoteCategoryRepository(
         val result = safeApiCall { api.getCategories(activeOnly = true) }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -86,9 +103,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -109,9 +127,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -123,6 +142,7 @@ class RemoteCategoryRepository(
         val result = safeApiCallUnit { api.deleteCategory(id) }
         if (result is Resource.Success) {
             refreshTrigger.value++
+            dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
         }
         return result
     }
@@ -144,9 +164,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -169,9 +190,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -187,6 +209,7 @@ class RemoteCategoryRepository(
         val result = safeApiCallUnit { api.deleteCategoryColor(categoryId, colorId) }
         if (result is Resource.Success) {
             refreshTrigger.value++
+            dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
         }
         return result
     }
@@ -224,9 +247,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -266,9 +290,10 @@ class RemoteCategoryRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -284,6 +309,7 @@ class RemoteCategoryRepository(
         val result = safeApiCallUnit { api.deleteCategorySize(categoryId, sizeId) }
         if (result is Resource.Success) {
             refreshTrigger.value++
+            dataRefreshManager.markStale(DataSourceKey.CATEGORIES, DataSourceKey.PRODUCTS)
         }
         return result
     }

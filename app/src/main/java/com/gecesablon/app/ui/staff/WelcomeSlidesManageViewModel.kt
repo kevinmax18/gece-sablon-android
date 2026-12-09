@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 data class WelcomeSlidesManageUiState(
     val slides: List<WelcomeSlide> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
     val loadError: String? = null,
     val errorMessage: String? = null,
@@ -43,22 +44,33 @@ class WelcomeSlidesManageViewModel(
         observeSlides()
     }
 
-    fun observeSlides() {
+    fun observeSlides(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.slides.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, loadError = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    loadError = null
+                )
+            }
             val session = sessionStore.session.firstOrNull()
             if (session == null || (session.role != Role.ADMIN && session.role != Role.OWNER)) {
-                _uiState.update { it.copy(isLoading = false, loadError = "Akses ditolak.") }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false, loadError = "Akses ditolak.") }
                 return@launch
             }
             repository.getAllSlidesFlow(session).collect { res ->
                 when (res) {
-                    is Resource.Loading -> _uiState.update { it.copy(isLoading = true) }
+                    is Resource.Loading -> {
+                        if (!_uiState.value.isRefreshing) {
+                            _uiState.update { it.copy(isLoading = true) }
+                        }
+                    }
                     is Resource.Success -> _uiState.update {
-                        it.copy(slides = res.data, isLoading = false, loadError = null)
+                        it.copy(slides = res.data, isLoading = false, isRefreshing = false, loadError = null)
                     }
                     is Resource.Error -> _uiState.update {
-                        it.copy(isLoading = false, loadError = res.message)
+                        it.copy(isLoading = false, isRefreshing = false, loadError = res.message)
                     }
                 }
             }

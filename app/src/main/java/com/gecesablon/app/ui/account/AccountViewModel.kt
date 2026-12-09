@@ -5,29 +5,38 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.gecesablon.app.core.datastore.SessionStore
+import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
  * UiState bersama untuk layar profil/akun (Customer ProfileScreen,
  * AdminAccountScreen, OwnerAccountScreen).
- * @param logoutDone  true setelah logout selesai; memicu navigasi ke Welcome.
+ * Email & phone hanya disimpan di memori UiState layar (tidak di SessionStore/DataStore/log).
+ * @param logoutDone true setelah logout selesai; memicu navigasi ke Welcome.
  */
 data class AccountUiState(
     val name: String = "",
     val role: Role? = null,
+    val email: String? = null,
+    val phone: String? = null,
+    val hasLoadedProfile: Boolean = false,
+    val isProfileLoading: Boolean = false,
+    val isProfileRefreshing: Boolean = false,
+    val profileError: String? = null,
     val showLogoutDialog: Boolean = false,
     val logoutDone: Boolean = false
 )
 
 /**
  * ViewModel bersama untuk ProfileScreen, AdminAccountScreen, dan OwnerAccountScreen.
- * Membaca sesi dari SessionStore dan menangani logout.
+ * Membaca sesi dari SessionStore, memuat profil dari GET /api/me, dan menangani logout.
  */
 class AccountViewModel(
     private val authRepository: AuthRepository,
@@ -41,10 +50,77 @@ class AccountViewModel(
         viewModelScope.launch {
             sessionStore.session.collect { session ->
                 _uiState.update { state ->
-                    state.copy(
-                        name = session?.name ?: "",
-                        role = session?.role
+                    if (session == null) {
+                        state.copy(
+                            name = "",
+                            role = null,
+                            email = null,
+                            phone = null,
+                            hasLoadedProfile = false,
+                            isProfileLoading = false,
+                            isProfileRefreshing = false,
+                            profileError = null
+                        )
+                    } else {
+                        state.copy(
+                            name = state.name.ifBlank { session.name },
+                            role = state.role ?: session.role
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadProfile(isRefresh: Boolean = false) {
+        val current = _uiState.value
+        if (current.isProfileLoading || current.isProfileRefreshing) return
+
+        val showPullRefresh = isRefresh && current.hasLoadedProfile
+        _uiState.update {
+            it.copy(
+                isProfileLoading = !showPullRefresh,
+                isProfileRefreshing = showPullRefresh,
+                profileError = null
+            )
+        }
+
+        viewModelScope.launch {
+            if (sessionStore.session.firstOrNull() == null) {
+                _uiState.update {
+                    it.copy(
+                        isProfileLoading = false,
+                        isProfileRefreshing = false
                     )
+                }
+                return@launch
+            }
+
+            when (val result = authRepository.getProfile()) {
+                is Resource.Loading -> Unit
+                is Resource.Success -> {
+                    val profile = result.data
+                    _uiState.update {
+                        it.copy(
+                            name = profile.name,
+                            role = profile.role,
+                            email = profile.email,
+                            phone = profile.phone,
+                            hasLoadedProfile = true,
+                            isProfileLoading = false,
+                            isProfileRefreshing = false,
+                            profileError = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isProfileLoading = false,
+                            isProfileRefreshing = false,
+                            profileError = result.message
+                        )
+                    }
                 }
             }
         }

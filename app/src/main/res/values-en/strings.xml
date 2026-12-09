@@ -128,7 +128,7 @@
     <string name="login_title">Sign In</string>
     <string name="login_subtitle">Sign in to place orders and track your order progress.</string>
     <string name="login_explore_as_guest">Explore Catalog as Guest</string>
-    <string name="login_label_identifier">EMAIL / PHONE NO.</string>
+    <string name="login_label_identifier">EMAIL</string>
     <string name="login_placeholder_identifier">name@email.com</string>
     <string name="login_label_password">PASSWORD</string>
     <string name="login_placeholder_password">Enter your password</string>
@@ -733,7 +733,7 @@
     <string name="change_password_new_placeholder">Enter new password</string>
     <string name="change_password_confirm_label">Confirm New Password</string>
     <string name="change_password_confirm_placeholder">Re-enter new password</string>
-    <string name="change_password_hint_rules">Password must be at least 8 characters, contain letters and numbers, and cannot be the same as the current password.</string>
+    <string name="change_password_hint_rules">Password must be 8–72 characters, include lowercase, uppercase, number, and symbol, and cannot match your email or current password.</string>
     <string name="change_password_btn_submit">Save Password</string>
     <string name="change_password_success">Password updated</string>
 
@@ -807,7 +807,7 @@
     <string name="owner_admin_form_phone_label">WhatsApp / Phone Number</string>
     <string name="owner_admin_form_phone_placeholder">081234567890</string>
     <string name="owner_admin_form_password_label">Initial Password</string>
-    <string name="owner_admin_form_password_placeholder">Minimum 8 characters (letters &amp; numbers)</string>
+    <string name="owner_admin_form_password_placeholder">Minimum 8 chars (upper/lower, number, symbol)</string>
     <string name="owner_admin_form_password_hint">Temporary password to be given to the admin staff.</string>
     <string name="owner_admin_form_btn_submit">Create Admin Account</string>
 
@@ -958,7 +958,7 @@
     <string name="error_image_invalid_or_large">Image is invalid or exceeds 10 MB.</string>
     <string name="error_image_read_failed">Failed to read the selected image file.</string>
     <string name="error_no_connection">Unable to connect to the server. Please check your internet connection.</string>
-    <string name="error_timeout">Server did not respond. Please try again.</string>
+    <string name="error_timeout">Connection is slow, please try again.</string>
     <string name="error_server">A server error occurred. Please try again later.</string>
     <string name="error_unknown">An error occurred. Please try again.</string>
     <string name="error_validation_generic">Please check the entered data.</string>
@@ -988,7 +988,7 @@
     <string name="uploading_image_progress">Uploading image...</string>
     <string name="field_phone">Phone number</string>
     <string name="field_password">Password</string>
-    <string name="error_connection_refused">Unable to reach the server. Please make sure the server is running.</string>
+    <string name="error_connection_refused">Server cannot be reached.</string>
     <string name="error_unknown_host">Server address not found. Please check your internet connection.</string>
     <string name="error_cleartext_blocked">Insecure connection was blocked by the system.</string>
 
@@ -1061,4 +1061,91 @@
     <string name="color_family_netral">Neutral</string>
     <string name="color_selected_label">Selected Color: %1$s (%2$s)</string>
     <string name="color_available_title">Available Colors</string>
+
+    <!-- Stage 10: Email OTP Verification & Forgot Password -->
+    <string name="error_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_email_not_verified">Email is not verified. Please enter the verification code.</string>
+    <string name="error_otp_invalid">Invalid verification code. Please check and try again.</string>
+    <string name="error_otp_expired">Code is expired or no longer valid. Tap Resend for a new code.</string>
+    <string name="error_otp_too_many_attempts">Too many incorrect codes. This code has been cancelled. Tap Resend to get a new code.</string>
+    <string name="error_otp_resend_too_soon">Wait %1$d seconds before resending the code.</string>
+    <string name="error_email_send_failed">Failed to send email. Please try again later.</string>
+    <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_weak_password">Password must be at least 8 characters and include lowercase, uppercase, number, and symbol.</string>
+    <string name="field_otp_code">Verification code</string>
+
+    <string name="auth_error_email_empty">Email is required.</string>
+    <string name="auth_error_email_invalid">Invalid email format.</string>
+    <string name="auth_error_otp_empty">OTP code is required.</string>
+    <string name="auth_error_otp_digits">OTP code must be exactly 6 digits.</string>
+    <string name="auth_error_password_min">Password must be at least 8 characters.</string>
+    <string name="auth_error_password_alphanumeric">Password must contain letters and numbers.</string>
+    <string name="auth_error_password_confirm">Password confirmation does not match.</string>
+
+    <string name="verify_email_topbar_title">Verify Email</string>
+    <string name="verify_email_title">Enter Verification Code</string>
+    <string name="verify_email_subtitle">A 6-digit verification code has been sent to %1$s</string>
+    <string name="verify_email_subtitle_generic">Enter the 6-digit verification code sent to your email.</string>
+    <string name="verify_email_info_hint">Code is valid for 10 minutes. If you have not received the email, tap Resend. A new code invalidates the previous one, so use the code from the latest email.</string>
+    <string name="verify_email_label_code">VERIFICATION CODE (6 DIGITS)</string>
+    <string name="verify_email_placeholder_code">Example: 123456</string>
+    <string name="verify_email_btn_submit">Verify</string>
+    <string name="verify_email_btn_resend">Resend Code</string>
+    <string name="verify_email_btn_resend_countdown">Resend (%1$ds)</string>
+    <string name="verify_email_resend_success">A new verification code has been sent.</string>
+    <string name="verify_email_success_msg">Email verified successfully. Please sign in.</string>
+
+    <string name="forgot_password_topbar_title">Forgot Password</string>
+    <string name="forgot_password_title">Reset Your Password</string>
+    <string name="forgot_password_subtitle">Enter your account email. We will send a 6-digit OTP code to reset your password.</string>
+    <string name="forgot_password_label_email">EMAIL</string>
+    <string name="forgot_password_placeholder_email">name@email.com</string>
+    <string name="forgot_password_btn_submit">Send OTP Code</string>
+    <string name="forgot_password_generic_sent">If the email is registered, a verification code has been sent to your email.</string>
+
+    <string name="reset_password_topbar_title">New Password</string>
+    <string name="reset_password_title">Create New Password</string>
+    <string name="reset_password_subtitle">Enter the 6-digit code sent to your email along with your new password.</string>
+    <string name="reset_password_label_code">OTP CODE (6 DIGITS)</string>
+    <string name="reset_password_label_password">NEW PASSWORD</string>
+    <string name="reset_password_placeholder_password">Minimum 8 characters</string>
+    <string name="reset_password_label_confirm">CONFIRM PASSWORD</string>
+    <string name="reset_password_placeholder_confirm">Re-enter new password</string>
+    <string name="reset_password_btn_submit">Save Password</string>
+    <string name="reset_password_success_msg">Password has been reset. Please sign in with your new password.</string>
+
+    <!-- Post-Stage 10 Stabilization -->
+    <string name="val_err_email_unique">This email is already registered. Use another email or sign in.</string>
+    <string name="val_err_phone_unique">This phone number is already registered.</string>
+    <string name="val_err_phone_invalid">Invalid phone number format.</string>
+    <string name="val_err_email_invalid">Invalid email format.</string>
+    <string name="val_err_required">This field is required.</string>
+    <string name="val_err_current_password">Current password is incorrect.</string>
+    <string name="val_err_password_same_as_old">New password cannot be the same as the current password.</string>
+    <string name="val_err_password_same_as_email">Password cannot be the same as your email.</string>
+    <string name="val_err_password_confirm">Password confirmation does not match.</string>
+    <string name="val_err_password_max_72">Password must be at most 72 characters.</string>
+    <string name="val_err_password_lowercase">Password must contain a lowercase letter.</string>
+    <string name="val_err_password_uppercase">Password must contain an uppercase letter.</string>
+    <string name="val_err_password_digit">Password must contain a number.</string>
+    <string name="val_err_password_symbol">Password must contain a symbol.</string>
+    <string name="field_current_password">Current password</string>
+    <string name="field_password_confirmation">Password confirmation</string>
+
+    <string name="error_rate_limited_retry">Too many attempts. Try again in %1$d seconds.</string>
+    <string name="verify_email_code_cancelled_hint">Previous code was cancelled. Tap Resend for a new code.</string>
+
+    <string name="password_criteria_title">Password requirements:</string>
+    <string name="password_criteria_length">8–72 characters</string>
+    <string name="password_criteria_lowercase">Lowercase letter (a–z)</string>
+    <string name="password_criteria_uppercase">Uppercase letter (A–Z)</string>
+    <string name="password_criteria_digit">Number (0–9)</string>
+    <string name="password_criteria_symbol">Symbol (e.g. !@#$%)</string>
+    <string name="password_criteria_not_email">Not the same as email</string>
+    <string name="password_criteria_not_old">Different from current password</string>
+
+    <string name="profile_load_error_title">Failed to Load Profile</string>
+    <string name="profile_refresh_error">Failed to refresh profile. Showing last loaded data.</string>
+    <string name="change_password_other_devices_note">Your session on this device stays active; other devices will be signed out.</string>
+    <string name="phone_error_prefix_08">Phone number must start with 08, +62, or 62.</string>
 </resources>

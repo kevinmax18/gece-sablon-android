@@ -9,7 +9,7 @@ Dokumen ini mendefinisikan kontrak REST API dan skema database untuk fitur Tahap
 ## Aturan Umum
 - **Autentikasi**: Bearer Token (`Authorization: Bearer <token>`) dari Laravel Sanctum.
 - **Format Respons Sukses**: JSON object `{ "data": ... }` atau `{ "message": "...", "data": ... }`.
-- **Format Respons Error**: JSON object `{ "message": "...", "code": "ERROR_CODE", "errors": { ... } }` dengan status HTTP yang sesuai (`400`, `401`, `403`, `404`, `422`, `409`).
+- **Format Respons Error**: JSON object `{ "message": "...", "code": "ERROR_CODE", "errors": { ... }, "error_codes": { ... } }` dengan status HTTP yang sesuai (`400`, `401`, `403`, `404`, `422`, `409`, `429`, `503`). Pada HTTP `422`, `error_codes` berisi peta `{ "<kolom>": ["<kode>", ...] }` (misalnya `unique`, `invalid_phone`, `required`, `email`, `strong_password`).
 - **Path Gambar**: Server mengembalikan path relatif (mis. `products/abc.jpg`), app memakai `BASE_URL + "storage/" + path`.
 - **Validasi File Gambar**: Format yang diterima `jpg`, `jpeg`, `png`, `webp`. Ukuran maksimal `10 MB` (10.240 KB). Server memeriksa MIME type dari isi file (bukan hanya ekstensi), membuat nama file acak/unik, dan menghapus file lama saat gambar diganti atau dihapus.
 
@@ -518,14 +518,14 @@ Memakai prefix rute autentikasi yang sudah ada: `/api/` (sejajar dengan `POST /a
 }
 ```
 - **Kode Error**: `422` (validasi kolom `name`, `email`, `phone`, `password`), `429` (rate limit umum), `503` (`EMAIL_SEND_FAILED` jika gagal kirim email).
-- **[PERLU KONFIRMASI]**: Format nilai `resend_after` pada `data` — apakah berupa jumlah detik tersisa dari sekarang (mis. `60`), UNIX timestamp (detik/milidetik), atau string ISO-8601?
+- **Catatan**: `resend_after` adalah jumlah detik tersisa (bilangan bulat, bisa `0`).
 
 #### 2. Login (`POST /api/login`) — Diperbarui
 - **Peran yang Diizinkan**: Publik (Tamu tanpa token)
-- **Body (`application/json`)**: `{ "login": "...", "password": "..." }` *(tetap seperti sebelumnya)*
+- **Body (`application/json`)**: `{ "login": "budi@example.com", "password": "..." }` *(login hanya memakai email; nomor HP tidak dipakai untuk login dan tidak diverifikasi)*
 - **Perilaku bila kredensial benar tetapi `email_verified_at == null`**:
   - Menolak login dan **tidak** mengembalikan token sesi.
-  - Jika belum ada kode OTP aktif dan batas kirim ulang (60 detik) sudah lewat, server mengirim kode OTP baru ke email akun tersebut.
+  - Server hanya mengirim kode OTP baru bila belum ada kode aktif (dan batas kirim ulang 60 detik sudah lewat). Jadi `403 EMAIL_NOT_VERIFIED` tidak selalu berarti kode baru dikirim.
 - **Respons `403 Forbidden`** (belum terverifikasi):
 ```json
 {
@@ -538,8 +538,8 @@ Memakai prefix rute autentikasi yang sudah ada: `/api/` (sejajar dengan `POST /a
   }
 }
 ```
-- **Kode Error Lain**: `401` / `422` (kredensial salah), `403` (akun nonaktif), `429` (rate limit umum), `503` (`EMAIL_SEND_FAILED` jika pengiriman OTP otomatis gagal).
-- **[PERLU KONFIRMASI]**: Jika pengguna login menggunakan nomor HP (`login` berisi nomor HP, bukan email) dan terkena `403 EMAIL_NOT_VERIFIED`, aplikasi tidak memiliki alamat email asli di memori untuk dikirim ke `/api/email/verify` dan `/api/email/resend`. Apakah `data` pada `403 EMAIL_NOT_VERIFIED` tetap hanya berisi `email_masked` (lalu `/email/verify` & `/email/resend` menerima `login` atau `email`), atau ada mekanisme lain?
+- **Kode Error Lain**: `401` (kredensial salah), `403` (akun nonaktif), `422` (validasi kolom), `429` (rate limit umum), `503` (`EMAIL_SEND_FAILED` jika pengiriman OTP otomatis gagal).
+- **Catatan**: Email yang diketik pengguna disimpan hanya di memori selama alur verifikasi untuk dikirim ke `/api/email/verify` dan `/api/email/resend`. `resend_after` adalah detik tersisa (bilangan bulat, bisa `0`).
 
 ---
 
@@ -585,14 +585,17 @@ Memakai prefix rute autentikasi yang sudah ada: `/api/` (sejajar dengan `POST /a
 - **Perilaku**:
   - Memeriksa jeda kirim ulang minimal 60 detik sejak pengiriman terakhir.
   - Jika lolos, membuat/memperbarui OTP 6 digit baru (berlaku 10 menit) dan mengirimkannya ke email.
-- **Respons `200 OK`** (pesan generik):
+- **Respons `200 OK`** (pesan generik + data `email_masked` & `resend_after`):
 ```json
 {
   "success": true,
-  "message": "Jika email terdaftar dan belum terverifikasi, kode OTP telah dikirim."
+  "message": "Jika email terdaftar dan belum terverifikasi, kode OTP telah dikirim.",
+  "data": {
+    "email_masked": "b***@example.com",
+    "resend_after": 60
+  }
 }
 ```
-- **[PERLU KONFIRMASI]**: Apakah respons `200 OK` pada `POST /api/email/resend` juga mengembalikan `data: { "email_masked": "...", "resend_after": ... }` untuk memperbarui hitung mundur di UI?
 - **Kode Error**:
   - `429 Too Many Requests` (`OTP_RESEND_TOO_SOON`):
     ```json
@@ -622,16 +625,16 @@ Memakai prefix rute autentikasi yang sudah ada: `/api/` (sejajar dengan `POST /a
 ```json
 {
   "success": true,
-  "message": "Jika email terdaftar, kode verifikasi telah dikirim ke email Anda."
+  "message": "Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.",
+  "data": {
+    "resend_after": 60
+  }
 }
 ```
 - **Kode Error**:
   - `422 Unprocessable Entity` (jika format `email` tidak valid).
-  - `429 Too Many Requests` (pembatasan umum / rate limit).
+  - `429 Too Many Requests` (pembatasan IP / rate limit umum; tidak ada `OTP_RESEND_TOO_SOON` pada forgot — jeda 60 detik ditegakkan di sisi aplikasi, dan pembatasan per email dilakukan diam-diam oleh server dengan tetap mengembalikan `200 OK` tanpa mengirim email).
   - `503 Service Unavailable` (`EMAIL_SEND_FAILED`) jika pengiriman email gagal.
-- **[PERLU KONFIRMASI]**:
-  1. Apakah `POST /api/password/forgot` juga menerapkan `429 OTP_RESEND_TOO_SOON` dengan `retry_after`, atau tetap mengembalikan `200 OK` generik agar tidak membocorkan status pendaftaran email?
-  2. Bagaimana perlakuan jika `email` terdaftar tetapi akunnya belum terverifikasi (`email_verified_at == null`)?
 
 #### 4. Atur Ulang Kata Sandi (`POST /api/password/reset`)
 - **Peran yang Diizinkan**: Publik (Tamu tanpa token)
@@ -686,7 +689,77 @@ Memakai prefix rute autentikasi yang sudah ada: `/api/` (sejajar dengan `POST /a
 1. **Tabel `users`**:
    - Pastikan kolom `email_verified_at` (`TIMESTAMP NULL`) tersedia.
    - **Migrasi akun lama**: seluruh akun yang sudah ada sebelum Tahap 10 diisi `email_verified_at = NOW()` agar dianggap sudah terverifikasi.
-   - Akun baru dari `POST /api/register` dan `POST /api/owner/admins` dibuat dengan `email_verified_at = NULL`.
-   - **[PERLU KONFIRMASI]**: Apakah `POST /api/owner/admins` langsung mengirim email OTP saat akun dibuat oleh Owner, atau OTP baru dikirim saat admin mencoba login pertama kali (`403 EMAIL_NOT_VERIFIED`)?
+   - Akun baru dari `POST /api/register` dan `POST /api/owner/admins` dibuat dengan `email_verified_at = NULL`. Admin buatan Owner baru menerima kode OTP saat mencoba login pertama kali (`403 EMAIL_NOT_VERIFIED`).
 2. **Penyimpanan OTP (`email_otps` / `password_reset_tokens`)**:
    - Menyimpan hash kode OTP 6 digit (bukan teks polos), tujuan (`email_verification` / `password_reset`), jumlah percobaan gagal (`attempts`, maks 5), waktu kedaluwarsa (`expires_at`, +10 menit), waktu kirim terakhir (cooldown 60 detik), dan penanda sudah dipakai (`used_at` / hapus baris setelah terpakai).
+
+---
+
+### E. Pembaruan Kontrak Stabilisasi Pasca-Uji Tahap 10
+
+#### 1. Kode Validasi Terstruktur pada HTTP `422` (`error_codes`)
+- Berlaku untuk semua endpoint form/validasi (`POST /api/register`, `POST /api/owner/admins`, `PUT /api/owner/admins/{id}`, `POST /api/password/change`, `POST /api/password/reset`, dll.).
+- **Format Respons `422`**:
+```json
+{
+  "success": false,
+  "message": "Data yang dikirim tidak valid.",
+  "errors": {
+    "email": ["..."]
+  },
+  "error_codes": {
+    "email": ["unique"]
+  }
+}
+```
+- Kode standar yang dipetakan aplikasi: `unique`, `invalid_phone`, `required`, `email`, `strong_password`, `current_password`, `same_as_current` (atau `different`), dan `confirmed`. Jika `error_codes` tidak ada, aplikasi menggunakan fallback daftar kolom dari `errors`.
+
+#### 2. Profil Pengguna Saat Ini (`GET /api/me`)
+- **Peran yang Diizinkan**: Semua pengguna login (`CUSTOMER`, `ADMIN`, `OWNER`).
+- **Respons `200 OK`**:
+```json
+{
+  "data": {
+    "id": 1,
+    "name": "Budi Santoso",
+    "email": "budi@example.com",
+    "phone": "081234567890",
+    "role": "customer"
+  }
+}
+```
+- Field `email` dan `phone` dapat bernilai `null`.
+
+#### 3. Ubah Kata Sandi (`POST /api/password/change`)
+- **Peran yang Diizinkan**: Semua pengguna login (`CUSTOMER`, `ADMIN`, `OWNER`).
+- **Body (`application/json`)**:
+```json
+{
+  "current_password": "...",
+  "password": "...",
+  "password_confirmation": "..."
+}
+```
+- **Perilaku**:
+  - Memeriksa kesesuaian `current_password` dengan kata sandi akun saat ini.
+  - Memvalidasi aturan kata sandi baru (8–72 karakter, wajib huruf kecil, huruf besar, angka, simbol, tidak boleh sama dengan email akun maupun kata sandi lama) dan kesesuaian `password_confirmation`.
+  - Token sesi saat ini tetap berlaku; seluruh token perangkat lain dicabut.
+- **Respons `200 OK`**:
+```json
+{
+  "success": true,
+  "message": "Kata sandi berhasil diperbarui."
+}
+```
+- **Kode Error (`422`)**: `error_codes` per kolom pada `current_password` (`current_password`, `required`), `password` (`strong_password`, `same_as_current`, `required`), dan `password_confirmation` (`confirmed`, `required`).
+
+#### 4. Pembedaan Status `429` pada Verifikasi Email
+- `429` dengan `code: "OTP_TOO_MANY_ATTEMPTS"`: kode OTP aktif telah dibatalkan oleh server; pengguna wajib menekan Kirim Ulang untuk mendapatkan kode baru.
+- `429` dengan `code: "RATE_LIMITED"` (atau tanpa `OTP_TOO_MANY_ATTEMPTS`): pembatasan laju umum dengan `retry_after` (detik) opsional; pengguna hanya perlu menunggu sebelum mencoba lagi.
+
+#### 5. Kebutuhan Backend Tertunda — Aturan Nomor HP Awalan `08` (Stabilisasi 2)
+Server perlu menerapkan aturan format nomor HP yang sama (setelah normalisasi `+62`/`62` -> `0`, wajib diawali `08`, hanya angka, 10–14 digit; menolak awalan `0` lain seperti `021`) pada endpoint berikut:
+- `POST /api/register` (Publik/Tamu): kolom `phone` -> `422` dengan `error_codes: { "phone": ["invalid_phone"] }`.
+- `POST /api/owner/admins` (`OWNER`): kolom `phone` -> `422` dengan `error_codes: { "phone": ["invalid_phone"] }`.
+- `POST /api/staff/orders` (`ADMIN`, `OWNER`): kolom `customer_phone` -> `422` dengan `error_codes: { "customer_phone": ["invalid_phone"] }`.
+- `PUT /api/workshop-contact` (`ADMIN`, `OWNER`): kolom `no_whatsapp` -> `422` dengan `error_codes: { "no_whatsapp": ["invalid_phone"] }`.

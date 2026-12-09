@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.ui.components.EmptyView
@@ -150,262 +152,286 @@ fun CatalogScreen(
             }
         }
     ) { innerPadding ->
-        LazyColumn(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.refresh() },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(innerPadding)
         ) {
-            // 1. Header Banner Title (Compact)
-            item {
-                Column {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 12.dp,
+                    end = 16.dp,
+                    bottom = 16.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // 1. Header Banner Title (Compact)
+                item {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(GeceColors.Accent)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.catalog_badge),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = stringResource(R.string.catalog_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        Text(
+                            text = stringResource(R.string.catalog_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // 2. Kolom Pencarian
+                item {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = { viewModel.onSearchQueryChanged(it) },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.catalog_search_placeholder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            if (uiState.searchQuery.isNotBlank()) {
+                                IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.content_desc_clear_text),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = ShapeControl,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedBorderColor = GeceColors.PrimaryInk,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // 3. Chip Filter Kategori (Semua + Kategori dengan Produk Aktif)
+                item {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(GeceColors.Accent)
+                        CategoryChip(
+                            label = stringResource(R.string.category_all),
+                            isSelected = uiState.selectedCategoryId == null,
+                            onClick = { viewModel.onCategorySelected(null) }
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = stringResource(R.string.catalog_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        uiState.categories.forEach { cat ->
+                            CategoryChip(
+                                label = cat.nama,
+                                isSelected = uiState.selectedCategoryId == cat.id,
+                                onClick = { viewModel.onCategorySelected(cat.id) }
+                            )
+                        }
+                    }
+                }
+
+                // 4. Daftar Produk (Grid 2 Kolom)
+                when {
+                    uiState.isLoading && uiState.products.isEmpty() -> {
+                        item {
+                            LoadingView(modifier = Modifier.fillMaxWidth().height(180.dp))
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    uiState.errorMessage != null && uiState.products.isEmpty() -> {
+                        item {
+                            ErrorView(
+                                message = uiState.errorMessage
+                                    ?: stringResource(R.string.state_error_desc),
+                                onRetry = { viewModel.loadProducts(isRefresh = false) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
 
-                    Text(
-                        text = stringResource(R.string.catalog_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    uiState.products.isEmpty() -> {
+                        item {
+                            EmptyView(
+                                title = stringResource(R.string.catalog_empty_title),
+                                description = stringResource(R.string.catalog_empty_desc),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            )
+                        }
+                    }
 
-                    Text(
-                        text = stringResource(R.string.catalog_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // 2. Kolom Pencarian
-            item {
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = { viewModel.onSearchQueryChanged(it) },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.catalog_search_placeholder),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    trailingIcon = {
-                        if (uiState.searchQuery.isNotBlank()) {
-                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.content_desc_clear_text),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
+                    else -> {
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.refresh() }
                                 )
                             }
                         }
-                    },
-                    singleLine = true,
-                    shape = ShapeControl,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = GeceColors.PrimaryInk,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            // 3. Chip Filter Kategori (Semua + Kategori dengan Produk Aktif)
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CategoryChip(
-                        label = stringResource(R.string.category_all),
-                        isSelected = uiState.selectedCategoryId == null,
-                        onClick = { viewModel.onCategorySelected(null) }
-                    )
-                    uiState.categories.forEach { cat ->
-                        CategoryChip(
-                            label = cat.nama,
-                            isSelected = uiState.selectedCategoryId == cat.id,
-                            onClick = { viewModel.onCategorySelected(cat.id) }
-                        )
-                    }
-                }
-            }
-
-            // 4. Daftar Produk (Grid 2 Kolom)
-            when {
-                uiState.isLoading -> {
-                    item {
-                        LoadingView(modifier = Modifier.fillMaxWidth().height(180.dp))
-                    }
-                }
-                uiState.errorMessage != null -> {
-                    item {
-                        ErrorView(
-                            message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                            onRetry = { viewModel.loadProducts() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                uiState.products.isEmpty() -> {
-                    item {
-                        EmptyView(
-                            title = stringResource(R.string.catalog_empty_title),
-                            description = stringResource(R.string.catalog_empty_desc),
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
-                        )
-                    }
-                }
-                else -> {
-                    val pairs = uiState.products.chunked(2)
-                    items(pairs) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            ProductCard(
-                                title = pair[0].nama,
-                                materialSubtitle = pair[0].bahan,
-                                priceFormatted = Formatter.formatRupiah(pair[0].hargaDasar),
-                                imageUrl = pair[0].gambarUrl,
-                                onClick = { onProductClick(pair[0].id) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (pair.size > 1) {
+                        val pairs = uiState.products.chunked(2)
+                        items(pairs) { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 ProductCard(
-                                    title = pair[1].nama,
-                                    materialSubtitle = pair[1].bahan,
-                                    priceFormatted = Formatter.formatRupiah(pair[1].hargaDasar),
-                                    imageUrl = pair[1].gambarUrl,
-                                    onClick = { onProductClick(pair[1].id) },
+                                    title = pair[0].nama,
+                                    materialSubtitle = pair[0].bahan,
+                                    priceFormatted = Formatter.formatRupiah(pair[0].hargaDasar),
+                                    imageUrl = pair[0].gambarUrl,
+                                    onClick = { onProductClick(pair[0].id) },
                                     modifier = Modifier.weight(1f)
                                 )
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
+                                if (pair.size > 1) {
+                                    ProductCard(
+                                        title = pair[1].nama,
+                                        materialSubtitle = pair[1].bahan,
+                                        priceFormatted = Formatter.formatRupiah(pair[1].hargaDasar),
+                                        imageUrl = pair[1].gambarUrl,
+                                        onClick = { onProductClick(pair[1].id) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // 5. Banner Punya Spek Custom Sendiri? (Bespoke Studio)
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShapeCard)
-                        .background(GeceColors.HighlightContainer)
-                        .padding(16.dp)
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.catalog_custom_spec_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                                fontSize = 10.sp
-                            ),
-                            color = GeceColors.HighlightAccent
-                        )
+                // 5. Banner Punya Spek Custom Sendiri? (Bespoke Studio)
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShapeCard)
+                            .background(GeceColors.HighlightContainer)
+                            .padding(16.dp)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.catalog_custom_spec_badge),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = GeceColors.HighlightAccent
+                            )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                        Text(
-                            text = stringResource(R.string.catalog_custom_spec_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = GeceColors.OnHighlight
-                        )
+                            Text(
+                                text = stringResource(R.string.catalog_custom_spec_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = GeceColors.OnHighlight
+                            )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                        Text(
-                            text = stringResource(R.string.catalog_custom_spec_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = GeceColors.OnHighlightMuted
-                        )
+                            Text(
+                                text = stringResource(R.string.catalog_custom_spec_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = GeceColors.OnHighlightMuted
+                            )
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
 
-                        Button(
-                            onClick = {
-                                WhatsAppIntent.openChat(
-                                    context = context,
-                                    phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
-                                    message = context.getString(R.string.whatsapp_msg_consultation)
+                            Button(
+                                onClick = {
+                                    WhatsAppIntent.openChat(
+                                        context = context,
+                                        phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
+                                        message = context.getString(R.string.whatsapp_msg_consultation)
+                                    )
+                                },
+                                shape = ShapeControl,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = GeceColors.Accent,
+                                    contentColor = GeceColors.OnAccent
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(vertical = 12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Chat,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
                                 )
-                            },
-                            shape = ShapeControl,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.OnAccent
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(vertical = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Chat,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.catalog_custom_spec_btn),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.catalog_custom_spec_btn),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceAround
-                        ) {
-                            Text(
-                                text = stringResource(R.string.catalog_badge_mockup),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = GeceColors.OnHighlight
-                            )
-                            Text(
-                                text = stringResource(R.string.catalog_badge_guarantee),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = GeceColors.OnHighlight
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceAround
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.catalog_badge_mockup),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = GeceColors.OnHighlight
+                                )
+                                Text(
+                                    text = stringResource(R.string.catalog_badge_guarantee),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = GeceColors.OnHighlight
+                                )
+                            }
                         }
                     }
                 }

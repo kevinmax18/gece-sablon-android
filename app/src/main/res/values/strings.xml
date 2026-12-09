@@ -128,7 +128,7 @@
     <string name="login_title">Masuk</string>
     <string name="login_subtitle">Masuk untuk memesan dan memantau pesanan Anda.</string>
     <string name="login_explore_as_guest">Jelajahi Katalog sebagai Tamu</string>
-    <string name="login_label_identifier">EMAIL / NO. HP</string>
+    <string name="login_label_identifier">EMAIL</string>
     <string name="login_placeholder_identifier">nama@email.com</string>
     <string name="login_label_password">PASSWORD</string>
     <string name="login_placeholder_password">Masukkan kata sandi</string>
@@ -735,7 +735,7 @@
     <string name="change_password_new_placeholder">Masukkan kata sandi baru</string>
     <string name="change_password_confirm_label">Konfirmasi Kata Sandi Baru</string>
     <string name="change_password_confirm_placeholder">Ulangi kata sandi baru</string>
-    <string name="change_password_hint_rules">Kata sandi minimal 8 karakter, mengandung kombinasi huruf dan angka, serta tidak boleh sama dengan kata sandi lama.</string>
+    <string name="change_password_hint_rules">Kata sandi 8–72 karakter, wajib huruf kecil, huruf besar, angka, simbol, tidak sama dengan email maupun kata sandi lama.</string>
     <string name="change_password_btn_submit">Simpan Kata Sandi</string>
     <string name="change_password_success">Kata sandi diperbarui</string>
 
@@ -809,7 +809,7 @@
     <string name="owner_admin_form_phone_label">Nomor WhatsApp / HP</string>
     <string name="owner_admin_form_phone_placeholder">081234567890</string>
     <string name="owner_admin_form_password_label">Kata Sandi Awal</string>
-    <string name="owner_admin_form_password_placeholder">Minimal 8 karakter (huruf &amp; angka)</string>
+    <string name="owner_admin_form_password_placeholder">Minimal 8 karakter (huruf besar/kecil, angka, simbol)</string>
     <string name="owner_admin_form_password_hint">Kata sandi sementara yang akan diberikan kepada staf admin.</string>
     <string name="owner_admin_form_btn_submit">Buat Akun Admin</string>
 
@@ -960,7 +960,7 @@
     <string name="error_image_invalid_or_large">Gambar tidak valid atau ukurannya melebihi 10 MB.</string>
     <string name="error_image_read_failed">Gagal membaca berkas gambar yang dipilih.</string>
     <string name="error_no_connection">Tidak dapat terhubung ke server. Periksa koneksi internet Anda.</string>
-    <string name="error_timeout">Server tidak merespons. Silakan coba lagi.</string>
+    <string name="error_timeout">Koneksi lambat, coba lagi.</string>
     <string name="error_server">Terjadi kesalahan pada server. Silakan coba lagi nanti.</string>
     <string name="error_unknown">Terjadi kesalahan. Silakan coba lagi.</string>
     <string name="error_validation_generic">Periksa kembali data yang Anda masukkan.</string>
@@ -990,7 +990,7 @@
     <string name="uploading_image_progress">Mengunggah gambar...</string>
     <string name="field_phone">Nomor HP</string>
     <string name="field_password">Kata sandi</string>
-    <string name="error_connection_refused">Server tidak dapat dihubungi. Pastikan server aktif.</string>
+    <string name="error_connection_refused">Server tidak dapat dihubungi.</string>
     <string name="error_unknown_host">Alamat server tidak ditemukan. Periksa koneksi internet.</string>
     <string name="error_cleartext_blocked">Koneksi tidak aman diblokir oleh sistem.</string>
 
@@ -1063,4 +1063,91 @@
     <string name="color_family_netral">Netral</string>
     <string name="color_selected_label">Warna Terpilih: %1$s (%2$s)</string>
     <string name="color_available_title">Pilihan Warna</string>
+
+    <!-- Tahap 10: Verifikasi Email OTP & Lupa Kata Sandi -->
+    <string name="error_invalid_credentials">Email atau kata sandi salah.</string>
+    <string name="error_email_not_verified">Email belum terverifikasi. Silakan masukkan kode verifikasi.</string>
+    <string name="error_otp_invalid">Kode verifikasi salah. Silakan periksa kembali.</string>
+    <string name="error_otp_expired">Kode kedaluwarsa atau sudah tidak berlaku. Tekan Kirim Ulang untuk kode baru.</string>
+    <string name="error_otp_too_many_attempts">Terlalu banyak kode salah. Kode ini sudah dibatalkan. Tekan Kirim Ulang untuk mendapatkan kode baru.</string>
+    <string name="error_otp_resend_too_soon">Tunggu %1$d detik sebelum mengirim ulang kode.</string>
+    <string name="error_email_send_failed">Gagal mengirim email. Silakan coba lagi nanti.</string>
+    <string name="error_rate_limited">Terlalu banyak permintaan. Silakan tunggu sebentar dan coba lagi.</string>
+    <string name="error_weak_password">Kata sandi minimal 8 karakter dan harus mengandung huruf kecil, huruf besar, angka, dan simbol.</string>
+    <string name="field_otp_code">Kode verifikasi</string>
+
+    <string name="auth_error_email_empty">Email wajib diisi.</string>
+    <string name="auth_error_email_invalid">Format email tidak valid.</string>
+    <string name="auth_error_otp_empty">Kode OTP wajib diisi.</string>
+    <string name="auth_error_otp_digits">Kode OTP harus tepat 6 digit angka.</string>
+    <string name="auth_error_password_min">Kata sandi minimal 8 karakter.</string>
+    <string name="auth_error_password_alphanumeric">Kata sandi harus mengandung huruf dan angka.</string>
+    <string name="auth_error_password_confirm">Konfirmasi kata sandi tidak cocok.</string>
+
+    <string name="verify_email_topbar_title">Verifikasi Email</string>
+    <string name="verify_email_title">Masukkan Kode Verifikasi</string>
+    <string name="verify_email_subtitle">Kode verifikasi 6 digit telah dikirim ke %1$s</string>
+    <string name="verify_email_subtitle_generic">Masukkan kode verifikasi 6 digit yang dikirim ke email Anda.</string>
+    <string name="verify_email_info_hint">Kode berlaku 10 menit. Jika belum menerima email, tekan Kirim Ulang. Kode baru membatalkan kode sebelumnya, jadi gunakan kode dari email terbaru.</string>
+    <string name="verify_email_label_code">KODE VERIFIKASI (6 DIGIT)</string>
+    <string name="verify_email_placeholder_code">Contoh: 123456</string>
+    <string name="verify_email_btn_submit">Verifikasi</string>
+    <string name="verify_email_btn_resend">Kirim Ulang Kode</string>
+    <string name="verify_email_btn_resend_countdown">Kirim Ulang (%1$dd)</string>
+    <string name="verify_email_resend_success">Kode verifikasi baru telah dikirim.</string>
+    <string name="verify_email_success_msg">Email berhasil diverifikasi. Silakan masuk.</string>
+
+    <string name="forgot_password_topbar_title">Lupa Kata Sandi</string>
+    <string name="forgot_password_title">Atur Ulang Kata Sandi</string>
+    <string name="forgot_password_subtitle">Masukkan email akun Anda. Kami akan mengirimkan kode OTP 6 digit untuk mengatur ulang kata sandi.</string>
+    <string name="forgot_password_label_email">EMAIL</string>
+    <string name="forgot_password_placeholder_email">nama@email.com</string>
+    <string name="forgot_password_btn_submit">Kirim Kode OTP</string>
+    <string name="forgot_password_generic_sent">Jika email terdaftar, kode verifikasi telah dikirim ke email Anda.</string>
+
+    <string name="reset_password_topbar_title">Kata Sandi Baru</string>
+    <string name="reset_password_title">Buat Kata Sandi Baru</string>
+    <string name="reset_password_subtitle">Masukkan kode 6 digit yang dikirim ke email Anda beserta kata sandi baru.</string>
+    <string name="reset_password_label_code">KODE OTP (6 DIGIT)</string>
+    <string name="reset_password_label_password">KATA SANDI BARU</string>
+    <string name="reset_password_placeholder_password">Minimal 8 karakter</string>
+    <string name="reset_password_label_confirm">KONFIRMASI KATA SANDI</string>
+    <string name="reset_password_placeholder_confirm">Ulangi kata sandi baru</string>
+    <string name="reset_password_btn_submit">Simpan Kata Sandi</string>
+    <string name="reset_password_success_msg">Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru.</string>
+
+    <!-- Stabilisasi Pasca-Uji Tahap 10 -->
+    <string name="val_err_email_unique">Email ini sudah terdaftar. Gunakan email lain atau masuk.</string>
+    <string name="val_err_phone_unique">Nomor HP ini sudah terdaftar.</string>
+    <string name="val_err_phone_invalid">Format nomor HP tidak valid.</string>
+    <string name="val_err_email_invalid">Format email tidak valid.</string>
+    <string name="val_err_required">Kolom ini wajib diisi.</string>
+    <string name="val_err_current_password">Kata sandi saat ini tidak sesuai.</string>
+    <string name="val_err_password_same_as_old">Kata sandi baru tidak boleh sama dengan kata sandi lama.</string>
+    <string name="val_err_password_same_as_email">Kata sandi tidak boleh sama dengan email.</string>
+    <string name="val_err_password_confirm">Konfirmasi kata sandi tidak cocok.</string>
+    <string name="val_err_password_max_72">Kata sandi maksimal 72 karakter.</string>
+    <string name="val_err_password_lowercase">Kata sandi harus mengandung huruf kecil.</string>
+    <string name="val_err_password_uppercase">Kata sandi harus mengandung huruf besar.</string>
+    <string name="val_err_password_digit">Kata sandi harus mengandung angka.</string>
+    <string name="val_err_password_symbol">Kata sandi harus mengandung simbol.</string>
+    <string name="field_current_password">Kata sandi lama</string>
+    <string name="field_password_confirmation">Konfirmasi kata sandi</string>
+
+    <string name="error_rate_limited_retry">Terlalu banyak percobaan. Coba lagi dalam %1$d detik.</string>
+    <string name="verify_email_code_cancelled_hint">Kode sebelumnya sudah dibatalkan. Tekan Kirim Ulang untuk kode baru.</string>
+
+    <string name="password_criteria_title">Ketentuan kata sandi:</string>
+    <string name="password_criteria_length">8–72 karakter</string>
+    <string name="password_criteria_lowercase">Huruf kecil (a–z)</string>
+    <string name="password_criteria_uppercase">Huruf besar (A–Z)</string>
+    <string name="password_criteria_digit">Angka (0–9)</string>
+    <string name="password_criteria_symbol">Simbol (mis. !@#$%)</string>
+    <string name="password_criteria_not_email">Tidak sama dengan email</string>
+    <string name="password_criteria_not_old">Berbeda dari kata sandi lama</string>
+
+    <string name="profile_load_error_title">Gagal Memuat Profil</string>
+    <string name="profile_refresh_error">Gagal memperbarui profil. Data terakhir ditampilkan.</string>
+    <string name="change_password_other_devices_note">Sesi Anda di perangkat ini tetap aktif; perangkat lain akan keluar.</string>
+    <string name="phone_error_prefix_08">Nomor HP harus diawali 08, +62, atau 62.</string>
 </resources>

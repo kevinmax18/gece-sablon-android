@@ -55,8 +55,10 @@ import com.gecesablon.app.data.model.OrderStatus
 import com.gecesablon.app.data.model.StockItem
 import com.gecesablon.app.ui.components.AdminTopBar
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.OrderCard
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.StatusChip
 import com.gecesablon.app.ui.theme.GeceColors
 import java.text.NumberFormat
@@ -88,26 +90,39 @@ fun AdminDashboardScreen(
         },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingView(modifier = Modifier.fillMaxSize().padding(innerPadding))
-            }
-            uiState.errorMessage != null && uiState.recentOrders.isEmpty() -> {
-                ErrorView(
-                    message = uiState.errorMessage ?: stringResource(R.string.state_error_title),
-                    onRetry = viewModel::loadDashboardData,
-                    modifier = Modifier.fillMaxSize().padding(innerPadding)
-                )
-            }
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadDashboardData(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.recentOrders.isEmpty() -> {
+                    LoadingView(modifier = Modifier.fillMaxSize())
+                }
+                uiState.errorMessage != null && uiState.recentOrders.isEmpty() -> {
+                    ErrorView(
+                        message = uiState.errorMessage ?: stringResource(R.string.state_error_title),
+                        onRetry = { viewModel.loadDashboardData(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            RefreshErrorBanner(
+                                message = uiState.errorMessage.orEmpty(),
+                                isRetrying = uiState.isRefreshing,
+                                onRetry = { viewModel.loadDashboardData(isRefresh = true) }
+                            )
+                        }
                     // 1. Ringkasan Status Pesanan Hari Ini (Kartu Hitungan)
                     Text(
                         text = stringResource(R.string.admin_dashboard_summary_title),
@@ -354,6 +369,7 @@ fun AdminDashboardScreen(
                     }
                 }
             }
+        }
         }
     }
 }

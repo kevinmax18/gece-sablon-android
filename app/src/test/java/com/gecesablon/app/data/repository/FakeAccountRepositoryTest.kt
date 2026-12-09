@@ -83,14 +83,14 @@ class FakeAccountRepositoryTest {
 
         // Login menggunakan akun baru di auth repository (bisa via nomor HP ternormalisasi atau +62)
         val loginResult = authRepository.login("stafbaru@gece.test", "Password123")
-        assertTrue(loginResult is Resource.Success)
-        val session = (loginResult as Resource.Success).data
+        assertTrue(loginResult is LoginResult.Success)
+        val session = (loginResult as LoginResult.Success).session
         assertEquals(Role.ADMIN, session.role)
         assertEquals("Staf Baru", session.name)
 
         // Login dengan no HP
         val loginPhoneResult = authRepository.login("081299998888", "Password123")
-        assertTrue(loginPhoneResult is Resource.Success)
+        assertTrue(loginPhoneResult is LoginResult.Success)
     }
 
     @Test
@@ -173,15 +173,15 @@ class FakeAccountRepositoryTest {
 
         // Login ditolak dengan pesan spesifikasi tepat
         val loginResult = authRepository.login("admin@gece.test", "Admin1234")
-        assertTrue(loginResult is Resource.Error)
-        assertEquals("Akun dinonaktifkan. Hubungi Owner.", (loginResult as Resource.Error).message)
+        assertTrue(loginResult is LoginResult.Error)
+        assertEquals("Akun dinonaktifkan. Hubungi Owner.", (loginResult as LoginResult.Error).message)
 
         // Aktifkan kembali
         val reactResult = accountRepository.setAktif(ownerSession, "user-admin-001", true)
         assertTrue(reactResult is Resource.Success)
 
         val loginSuccess = authRepository.login("admin@gece.test", "Admin1234")
-        assertTrue(loginSuccess is Resource.Success)
+        assertTrue(loginSuccess is LoginResult.Success)
     }
 
     @Test
@@ -205,11 +205,11 @@ class FakeAccountRepositoryTest {
 
         // Password lama gagal
         val oldLogin = authRepository.login("admin@gece.test", "Admin1234")
-        assertTrue(oldLogin is Resource.Error)
+        assertTrue(oldLogin is LoginResult.Error)
 
         // Password baru berhasil
         val newLogin = authRepository.login("admin@gece.test", "PasswordBaru99")
-        assertTrue(newLogin is Resource.Success)
+        assertTrue(newLogin is LoginResult.Success)
     }
 
     @Test

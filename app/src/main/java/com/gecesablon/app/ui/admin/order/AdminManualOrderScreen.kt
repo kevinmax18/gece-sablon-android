@@ -172,7 +172,7 @@ fun AdminManualOrderScreen(
 
                     OutlinedTextField(
                         value = uiState.noHpPelanggan,
-                        onValueChange = viewModel::onHpChanged,
+                        onValueChange = { viewModel.onHpChanged(com.gecesablon.app.ui.components.PhoneInputFilter.filter(it)) },
                         label = { Text(stringResource(R.string.admin_manual_order_phone_label)) },
                         placeholder = { Text(stringResource(R.string.admin_manual_order_phone_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),

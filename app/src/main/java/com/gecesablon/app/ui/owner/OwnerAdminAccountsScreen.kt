@@ -47,7 +47,9 @@ import com.gecesablon.app.R
 import com.gecesablon.app.data.model.AdminAccount
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.owner.admin.OwnerAdminAccountsViewModel
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -91,38 +93,53 @@ fun OwnerAdminAccountsScreen(
         },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingState(modifier = Modifier.padding(innerPadding))
-            }
-            uiState.errorMessage != null && uiState.admins.isEmpty() -> {
-                ErrorState(
-                    title = "Terjadi Kesalahan",
-                    description = uiState.errorMessage ?: "Gagal memuat akun admin.",
-                    onRetry = viewModel::loadAdmins,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            uiState.admins.isEmpty() -> {
-                EmptyState(
-                    title = stringResource(R.string.owner_admin_accounts_empty_title),
-                    description = stringResource(R.string.owner_admin_accounts_empty_desc),
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(uiState.admins, key = { it.id }) { admin ->
-                        AdminAccountItem(
-                            admin = admin,
-                            onClick = { onNavigateToDetail(admin.id) }
-                        )
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadAdmins(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.admins.isEmpty() -> {
+                    LoadingState(modifier = Modifier.fillMaxSize())
+                }
+                uiState.errorMessage != null && uiState.admins.isEmpty() -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadAdmins(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                uiState.admins.isEmpty() -> {
+                    EmptyState(
+                        title = stringResource(R.string.owner_admin_accounts_empty_title),
+                        description = stringResource(R.string.owner_admin_accounts_empty_desc),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadAdmins(isRefresh = true) }
+                                )
+                            }
+                        }
+                        items(uiState.admins, key = { it.id }) { admin ->
+                            AdminAccountItem(
+                                admin = admin,
+                                onClick = { onNavigateToDetail(admin.id) }
+                            )
+                        }
                     }
                 }
             }

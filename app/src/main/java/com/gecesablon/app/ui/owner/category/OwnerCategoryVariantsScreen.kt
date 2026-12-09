@@ -68,7 +68,9 @@ import com.gecesablon.app.data.model.CategoryColor
 import com.gecesablon.app.data.model.CategorySize
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.OwnerHeader
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeCard
@@ -203,34 +205,52 @@ fun OwnerCategoryVariantsScreen(
                 )
             }
 
-            when {
-                uiState.isLoading -> LoadingState(modifier = Modifier.fillMaxSize())
-                uiState.errorMessage != null && uiState.category == null -> {
-                    ErrorState(
-                        modifier = Modifier.fillMaxSize(),
-                        title = stringResource(R.string.state_error_title),
-                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                        onRetry = viewModel::loadCategory
-                    )
-                }
-                else -> {
-                    val category = uiState.category
-                    if (uiState.selectedTab == 0) {
-                        ColorsTabContent(
-                            colors = category?.colors.orEmpty(),
-                            onAddClick = viewModel::openAddColorDialog,
-                            onEditClick = viewModel::openEditColorDialog,
-                            onDeleteClick = viewModel::openDeleteColorDialog
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.loadCategory(isRefresh = true) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading && uiState.category == null -> LoadingState(modifier = Modifier.fillMaxSize())
+                    uiState.errorMessage != null && uiState.category == null -> {
+                        ErrorState(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.state_error_title),
+                            description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                            onRetry = { viewModel.loadCategory(isRefresh = false) }
                         )
-                    } else {
-                        val canAddMoreSizes = viewModel.availableLabelsForAdd().isNotEmpty()
-                        SizesTabContent(
-                            sizes = category?.sizes.orEmpty(),
-                            canAddMore = canAddMoreSizes,
-                            onAddClick = viewModel::openAddSizeDialog,
-                            onEditClick = viewModel::openEditSizeDialog,
-                            onDeleteClick = viewModel::openDeleteSizeDialog
-                        )
+                    }
+                    else -> {
+                        val category = uiState.category
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (uiState.errorMessage != null) {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadCategory(isRefresh = true) },
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
+                            }
+                            if (uiState.selectedTab == 0) {
+                                ColorsTabContent(
+                                    colors = category?.colors.orEmpty(),
+                                    onAddClick = viewModel::openAddColorDialog,
+                                    onEditClick = viewModel::openEditColorDialog,
+                                    onDeleteClick = viewModel::openDeleteColorDialog
+                                )
+                            } else {
+                                val canAddMoreSizes = viewModel.availableLabelsForAdd().isNotEmpty()
+                                SizesTabContent(
+                                    sizes = category?.sizes.orEmpty(),
+                                    canAddMore = canAddMoreSizes,
+                                    onAddClick = viewModel::openAddSizeDialog,
+                                    onEditClick = viewModel::openEditSizeDialog,
+                                    onDeleteClick = viewModel::openDeleteSizeDialog
+                                )
+                            }
+                        }
                     }
                 }
             }

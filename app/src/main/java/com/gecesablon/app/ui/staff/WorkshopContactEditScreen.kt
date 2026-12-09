@@ -109,7 +109,7 @@ fun WorkshopContactEditScreen(
 
                     OutlinedTextField(
                         value = uiState.noWhatsapp,
-                        onValueChange = viewModel::onWhatsappChanged,
+                        onValueChange = { viewModel.onWhatsappChanged(com.gecesablon.app.ui.components.PhoneInputFilter.filter(it)) },
                         label = { Text(stringResource(R.string.workshop_contact_whatsapp_label)) },
                         isError = uiState.whatsappError != null,
                         supportingText = uiState.whatsappError?.let { { Text(it) } },

@@ -246,7 +246,19 @@ class AdminManualOrderViewModel(
                     _uiState.update { it.copy(isLoading = false, createdOrder = result.data) }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    val fName = result.fieldErrors["customer_name"]
+                    val fPhone = result.fieldErrors["customer_phone"] ?: result.fieldErrors["phone"]
+                    val fQty = result.fieldErrors["quantity"]
+                    val hasFieldErr = listOf(fName, fPhone, fQty).any { it != null }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            namaError = fName,
+                            hpError = fPhone,
+                            quantityError = fQty,
+                            errorMessage = if (hasFieldErr) null else result.message
+                        )
+                    }
                 }
             }
         }

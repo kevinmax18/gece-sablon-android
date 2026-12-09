@@ -5,6 +5,8 @@ import android.net.Uri
 import com.gecesablon.app.core.network.fetchAllPages
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderStatus
@@ -34,7 +36,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class RemoteOrderRepository(
     private val api: GeceRemoteApi,
     private val context: Context,
-    private val productRepository: ProductRepository
+    private val productRepository: ProductRepository,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : OrderRepository {
 
     override fun getOrdersByUserId(userId: String): Flow<Resource<List<Order>>> = flow {
@@ -44,7 +47,7 @@ class RemoteOrderRepository(
         }
         when (result) {
             is Resource.Success -> emit(Resource.Success(result.data.map { it.toDomain() }))
-            is Resource.Error -> emit(Resource.Error(result.message))
+            is Resource.Error -> emit(Resource.Error(result.message, result.fieldErrors))
             is Resource.Loading -> emit(Resource.Loading)
         }
     }
@@ -53,7 +56,7 @@ class RemoteOrderRepository(
         val result = safeApiCall { api.getOrderById(orderId) }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -85,7 +88,11 @@ class RemoteOrderRepository(
     }
 
     override suspend fun cancelOrder(orderId: String, userId: String): Resource<Unit> {
-        return safeApiCallUnit { api.cancelOrder(orderId) }
+        val result = safeApiCallUnit { api.cancelOrder(orderId) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.ORDERS)
+        }
+        return result
     }
 
     override fun getAllOrders(actor: Session): Flow<Resource<List<Order>>> = flow {
@@ -99,7 +106,7 @@ class RemoteOrderRepository(
         }
         when (result) {
             is Resource.Success -> emit(Resource.Success(result.data.map { it.toDomain() }))
-            is Resource.Error -> emit(Resource.Error(result.message))
+            is Resource.Error -> emit(Resource.Error(result.message, result.fieldErrors))
             is Resource.Loading -> emit(Resource.Loading)
         }
     }
@@ -118,8 +125,11 @@ class RemoteOrderRepository(
         val req = UpdateOrderStatusRequestDto(status = "SEDANG_DIPROSES")
         val result = safeApiCall { api.updateOrderStatus(orderId, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.ORDERS)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -149,8 +159,11 @@ class RemoteOrderRepository(
 
         val result = safeApiCall { api.updateOrderProduction(orderId, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.ORDERS)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -162,8 +175,11 @@ class RemoteOrderRepository(
         val req = UpdateOrderStatusRequestDto(status = "SELESAI")
         val result = safeApiCall { api.updateOrderStatus(orderId, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.ORDERS, DataSourceKey.FINANCE)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -292,8 +308,11 @@ class RemoteOrderRepository(
         }
 
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.ORDERS)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }

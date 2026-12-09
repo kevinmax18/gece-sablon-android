@@ -55,7 +55,9 @@ import com.gecesablon.app.data.repository.RemoteWorkshopContactRepository
 import com.gecesablon.app.data.repository.WorkshopContactRepository
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
@@ -77,16 +79,27 @@ fun ContactScreen(
             ?: kotlinx.coroutines.flow.flowOf(Resource.Loading)
     }
     val contactResource by contactFlow.collectAsState(initial = Resource.Loading)
+    var isRefreshing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(contactResource) {
+        if (contactResource !is Resource.Loading) {
+            isRefreshing = false
+        }
+    }
     var lastLoadedContact by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf<com.gecesablon.app.data.model.WorkshopContact?>(null)
     }
     if (contactResource is Resource.Success) {
         lastLoadedContact = (contactResource as Resource.Success).data
     }
-    val effectiveResource = if (contactResource is Resource.Loading && lastLoadedContact != null) {
+    val effectiveResource = if (lastLoadedContact != null && contactResource !is Resource.Success) {
         Resource.Success(lastLoadedContact!!)
     } else {
         contactResource
+    }
+    val refreshError = if (lastLoadedContact != null && contactResource is Resource.Error) {
+        (contactResource as Resource.Error).message
+    } else {
+        null
     }
     val contact = (effectiveResource as? Resource.Success)?.data
     val whatsappNumber = contact?.let { PhoneRules.toInternationalFormat(it.noWhatsapp) } ?: ""
@@ -99,36 +112,51 @@ fun ContactScreen(
             AppTopBar(title = stringResource(R.string.title_contact))
         }
     ) { innerPadding ->
-        when (val res = effectiveResource) {
-            is Resource.Loading -> {
-                LoadingState(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    message = stringResource(R.string.state_loading)
-                )
-            }
-            is Resource.Error -> {
-                ErrorState(
-                    title = stringResource(R.string.state_error_title),
-                    description = res.message,
-                    onRetry = { (workshopContactRepository as? RemoteWorkshopContactRepository)?.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            }
-            is Resource.Success -> {
-                val loadedContact = res.data
-                val waInternational = PhoneRules.toInternationalFormat(loadedContact.noWhatsapp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
+        GecePullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                (workshopContactRepository as? RemoteWorkshopContactRepository)?.refresh()
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (val res = effectiveResource) {
+                is Resource.Loading -> {
+                    LoadingState(
+                        modifier = Modifier.fillMaxSize(),
+                        message = stringResource(R.string.state_loading)
+                    )
+                }
+                is Resource.Error -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = res.message,
+                        onRetry = { (workshopContactRepository as? RemoteWorkshopContactRepository)?.refresh() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                is Resource.Success -> {
+                    val loadedContact = res.data
+                    val waInternational = PhoneRules.toInternationalFormat(loadedContact.noWhatsapp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        if (refreshError != null) {
+                            RefreshErrorBanner(
+                                message = refreshError,
+                                isRetrying = isRefreshing,
+                                onRetry = {
+                                    isRefreshing = true
+                                    (workshopContactRepository as? RemoteWorkshopContactRepository)?.refresh()
+                                }
+                            )
+                        }
                     // Kartu Profil Workshop
                     Card(
                         shape = ShapeCard,
@@ -271,6 +299,7 @@ fun ContactScreen(
                 }
             }
         }
+    }
     }
 }
 

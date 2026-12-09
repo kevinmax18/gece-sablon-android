@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,20 +81,40 @@ fun LoginScreen(
     viewModel: LoginViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToRegister: (redirect: String?, productId: String?) -> Unit,
+    onNavigateToForgotPassword: () -> Unit,
+    onNavigateToVerifyEmail: () -> Unit,
     onExploreAsGuest: () -> Unit,
     onLoginSuccess: (session: Session, redirect: String?, productId: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val successResId by viewModel.authSuccessMessageResId.collectAsState()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val msgForgotPassword = stringResource(R.string.login_forgot_password_soon)
+    val emptyEmailError = stringResource(R.string.auth_error_email_empty)
+    val invalidEmailError = stringResource(R.string.auth_error_email_invalid)
+
+    // Tampilkan pesan sukses setelah verifikasi email atau reset kata sandi
+    LaunchedEffect(successResId) {
+        val resId = successResId ?: return@LaunchedEffect
+        viewModel.clearSuccessMessage()
+        snackbarHostState.showSnackbar(context.getString(resId))
+    }
 
     // Navigasi setelah login berhasil
     LaunchedEffect(uiState.loginSuccess) {
         val session = uiState.loginSuccess ?: return@LaunchedEffect
         viewModel.onNavigated()
         onLoginSuccess(session, uiState.redirect, uiState.productId)
+    }
+
+    // Navigasi ke Verifikasi Email bila 403 EMAIL_NOT_VERIFIED
+    LaunchedEffect(uiState.needsVerification) {
+        if (uiState.needsVerification) {
+            viewModel.onNavigated()
+            onNavigateToVerifyEmail()
+        }
     }
 
     Scaffold(
@@ -228,6 +249,8 @@ fun LoginScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     },
+                    isError = uiState.emailError != null,
+                    errorMessage = uiState.emailError,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
                         imeAction = ImeAction.Next
@@ -255,14 +278,16 @@ fun LoginScreen(
                         text = stringResource(R.string.login_forgot_password),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = GeceColors.OnAccent,
-                        modifier = Modifier.clickable {
-                            // TODO: Hapus di Tahap 8 — ganti dengan layar lupa password nyata
-                        }.then(
-                            Modifier.background(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(
                                 color = GeceColors.Accent,
                                 shape = RoundedCornerShape(4.dp)
-                            ).padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                            )
+                            .clickable(enabled = !uiState.isLoading) {
+                                onNavigateToForgotPassword()
+                            }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -286,7 +311,7 @@ fun LoginScreen(
                     keyboardActions = KeyboardActions(
                         onDone = {
                             focusManager.clearFocus()
-                            viewModel.login()
+                            viewModel.login(emptyEmailError, invalidEmailError)
                         }
                     ),
                     enabled = !uiState.isLoading
@@ -310,7 +335,7 @@ fun LoginScreen(
                 // Tombol Masuk
                 AppButton(
                     text = stringResource(R.string.login_btn_submit),
-                    onClick = { viewModel.login() },
+                    onClick = { viewModel.login(emptyEmailError, invalidEmailError) },
                     variant = AppButtonVariant.Primary,
                     enabled = !uiState.isLoading,
                     trailingIcon = if (uiState.isLoading) {

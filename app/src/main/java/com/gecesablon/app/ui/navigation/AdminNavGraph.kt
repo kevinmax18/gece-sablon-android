@@ -8,7 +8,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.gecesablon.app.core.di.AppContainer
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.admin.AdminAccountScreen
 import com.gecesablon.app.ui.admin.AdminDashboardScreen
 import com.gecesablon.app.ui.admin.AdminDashboardViewModel
@@ -45,6 +47,12 @@ fun NavGraphBuilder.adminNavGraph(
                     sessionStore = appContainer.sessionStore
                 )
             )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                DataSourceKey.STOCK,
+                onRefresh = { dashboardViewModel.loadDashboardData(isRefresh = true) }
+            )
             AdminDashboardScreen(
                 viewModel = dashboardViewModel,
                 onNavigateToCreateManualOrder = {
@@ -72,6 +80,11 @@ fun NavGraphBuilder.adminNavGraph(
                     sessionStore = appContainer.sessionStore
                 )
             )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { ordersViewModel.loadOrders(isRefresh = true) }
+            )
             StaffOrdersScreen(
                 viewModel = ordersViewModel,
                 onNavigateToDetail = { orderId ->
@@ -88,6 +101,11 @@ fun NavGraphBuilder.adminNavGraph(
                     orderRepository = appContainer.orderRepository,
                     sessionStore = appContainer.sessionStore
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { processViewModel.loadProcessOrders(isRefresh = true) }
             )
             StaffProcessScreen(
                 viewModel = processViewModel,
@@ -124,6 +142,11 @@ fun NavGraphBuilder.adminNavGraph(
                     stockRepository = appContainer.stockRepository,
                     sessionStore = appContainer.sessionStore
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.STOCK,
+                onRefresh = { stockViewModel.loadStock(isRefresh = true) }
             )
             AdminStockScreen(
                 viewModel = stockViewModel,

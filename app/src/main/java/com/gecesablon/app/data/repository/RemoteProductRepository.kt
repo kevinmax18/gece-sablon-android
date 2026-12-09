@@ -6,6 +6,8 @@ import com.gecesablon.app.core.network.MappedApiError
 import com.gecesablon.app.core.network.MultipartImageHelper
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.ImageUrlHelper
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Product
@@ -25,15 +27,23 @@ import kotlinx.coroutines.flow.flow
  */
 class RemoteProductRepository(
     private val api: GeceRemoteApi,
-    private val context: Context
+    private val context: Context,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : ProductRepository {
 
     private val refreshTrigger = MutableStateFlow(0)
 
     override fun getActiveProductsStream(): Flow<Resource<List<Product>>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            emit(getProducts())
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            val res = getProducts()
+            if (res is Resource.Success) {
+                hasData = true
+            }
+            emit(res)
         }
     }
 
@@ -41,7 +51,7 @@ class RemoteProductRepository(
         val result = safeApiCall { api.getProducts() }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -74,9 +84,16 @@ class RemoteProductRepository(
     }
 
     override fun semuaProdukFlow(actor: Session): Flow<Resource<List<Product>>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            emit(semuaProduk(actor))
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            val res = semuaProduk(actor)
+            if (res is Resource.Success) {
+                hasData = true
+            }
+            emit(res)
         }
     }
 
@@ -87,7 +104,7 @@ class RemoteProductRepository(
         val result = safeApiCall { api.getOwnerProducts() }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -115,9 +132,10 @@ class RemoteProductRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.PRODUCTS, DataSourceKey.CATEGORIES)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -133,9 +151,10 @@ class RemoteProductRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.PRODUCTS, DataSourceKey.CATEGORIES)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -158,6 +177,7 @@ class RemoteProductRepository(
         val result = safeApiCallUnit { api.deleteProduct(productId) }
         if (result is Resource.Success) {
             refreshTrigger.value++
+            dataRefreshManager.markStale(DataSourceKey.PRODUCTS, DataSourceKey.CATEGORIES)
         }
         return result
     }
@@ -183,6 +203,7 @@ class RemoteProductRepository(
         return when (uploadResult) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.PRODUCTS, DataSourceKey.CATEGORIES)
                 val refreshed = getProductByIdForOwner(productId, actor)
                 if (refreshed is Resource.Success) {
                     refreshed
@@ -213,6 +234,7 @@ class RemoteProductRepository(
         return when (deleteResult) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.PRODUCTS, DataSourceKey.CATEGORIES)
                 val refreshed = getProductByIdForOwner(productId, actor)
                 if (refreshed is Resource.Success) {
                     refreshed

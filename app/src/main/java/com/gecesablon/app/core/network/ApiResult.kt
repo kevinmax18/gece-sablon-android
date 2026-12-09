@@ -13,50 +13,74 @@ import java.net.SocketTimeoutException
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
+ * Hasil pemanggilan API terstruktur beserta objek [MappedApiError] agar pemanggil
+ * (mis. RemoteAuthRepository) dapat menangani error bisnis spesifik seperti EMAIL_NOT_VERIFIED.
+ */
+sealed class ApiCallOutcome<out T> {
+    data class Success<T>(val data: T) : ApiCallOutcome<T>()
+    data class Error(
+        val mapped: MappedApiError,
+        val message: String,
+        val fieldErrors: Map<String, String> = emptyMap()
+    ) : ApiCallOutcome<Nothing>()
+}
+
+/**
  * Helper pembungkus pemanggilan Retrofit API yang mengembalikan payload data di dalam ApiEnvelope.
  * Tidak pernah melempar exception ke luar repository.
- * Seluruh error dipetakan ke pesan berbahasa Indonesia ramah pengguna.
+ * Seluruh error dipetakan ke pesan terlokalisasi ramah pengguna.
  */
 suspend fun <T> safeApiCall(
     apiCall: suspend () -> ApiEnvelope<T>
-): Resource<T> {
+): Resource<T> = when (val outcome = safeApiCallDetailed(apiCall = apiCall)) {
+    is ApiCallOutcome.Success -> Resource.Success(outcome.data)
+    is ApiCallOutcome.Error -> Resource.Error(outcome.message, outcome.fieldErrors)
+}
+
+suspend fun <T> safeApiCallDetailed(
+    isPublicAuthEndpoint: Boolean = false,
+    apiCall: suspend () -> ApiEnvelope<T>
+): ApiCallOutcome<T> {
     return try {
         val response = apiCall()
         if (response.success) {
             val data = response.data
             if (data != null) {
-                Resource.Success(data)
+                ApiCallOutcome.Success(data)
             } else {
-                Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.NotFound))
+                val mapped = MappedApiError.NotFound
+                ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
             }
         } else {
-            Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
+            val mapped = MappedApiError.Unknown()
+            ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             val path = e.response()?.raw()?.request?.url?.encodedPath ?: "unknown"
             Log.w("ApiResult", "HTTP ${e.code()} on $path")
         }
-        handleHttpException(e)
+        handleHttpExceptionDetailed(e, isPublicAuthEndpoint)
     } catch (e: SerializationException) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             Log.w("ApiResult", "Parse failure: ${e::class.java.simpleName}")
         }
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: SocketTimeoutException) {
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: IOException) {
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: Exception) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             Log.w("ApiResult", "Unexpected failure: ${e::class.java.simpleName}")
         }
-        Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
+        val mapped = MappedApiError.Unknown()
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     }
 }
 
@@ -66,49 +90,66 @@ suspend fun <T> safeApiCall(
  */
 suspend fun <T> safeApiCallUnit(
     apiCall: suspend () -> ApiEnvelope<T>
-): Resource<Unit> {
+): Resource<Unit> = when (val outcome = safeApiCallUnitDetailed(apiCall = apiCall)) {
+    is ApiCallOutcome.Success -> Resource.Success(Unit)
+    is ApiCallOutcome.Error -> Resource.Error(outcome.message, outcome.fieldErrors)
+}
+
+suspend fun <T> safeApiCallUnitDetailed(
+    isPublicAuthEndpoint: Boolean = false,
+    apiCall: suspend () -> ApiEnvelope<T>
+): ApiCallOutcome<Unit> {
     return try {
         val response = apiCall()
         if (response.success) {
-            Resource.Success(Unit)
+            ApiCallOutcome.Success(Unit)
         } else {
-            Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
+            val mapped = MappedApiError.Unknown()
+            ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpException) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             val path = e.response()?.raw()?.request?.url?.encodedPath ?: "unknown"
             Log.w("ApiResult", "HTTP ${e.code()} on $path")
         }
-        handleHttpException(e)
+        handleHttpExceptionDetailed(e, isPublicAuthEndpoint)
     } catch (e: SerializationException) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             Log.w("ApiResult", "Parse failure: ${e::class.java.simpleName}")
         }
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: SocketTimeoutException) {
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: IOException) {
-        Resource.Error(ApiErrorStringResolver.resolve(ApiErrorMapper.mapThrowable(e)))
+        val mapped = ApiErrorMapper.mapThrowable(e)
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     } catch (e: Exception) {
         if (BuildConfig.DEBUG) {
-            // TODO: hapus setelah penyebab ditemukan
             Log.w("ApiResult", "Unexpected failure: ${e::class.java.simpleName}")
         }
-        Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Unknown()))
+        val mapped = MappedApiError.Unknown()
+        ApiCallOutcome.Error(mapped, ApiErrorStringResolver.resolve(mapped))
     }
 }
 
 /**
  * Pemetaan status kode HTTP dan parsing body error dari Laravel.
  */
-private fun handleHttpException(e: HttpException): Resource.Error {
+private fun handleHttpExceptionDetailed(
+    e: HttpException,
+    isPublicAuthEndpoint: Boolean
+): ApiCallOutcome.Error {
     val parsedError = parseErrorBody(e)
-    val mapped = ApiErrorMapper.mapHttpError(e.code(), parsedError)
-    return Resource.Error(ApiErrorStringResolver.resolve(mapped))
+    val mapped = ApiErrorMapper.mapHttpError(e.code(), parsedError, isPublicAuthEndpoint)
+    return ApiCallOutcome.Error(
+        mapped = mapped,
+        message = ApiErrorStringResolver.resolve(mapped),
+        fieldErrors = ApiErrorStringResolver.resolveFieldErrors(mapped)
+    )
 }
 
 /**
@@ -148,7 +189,7 @@ suspend fun <T> fetchAllPages(
                 // Abaikan intermediate loading
             }
             is Resource.Error -> {
-                return Resource.Error(result.message)
+                return Resource.Error(result.message, result.fieldErrors)
             }
             is Resource.Success -> {
                 val pagination = result.data

@@ -63,13 +63,20 @@ class AccountRulesTest {
     }
 
     @Test
-    fun `password awal dan atur ulang harus minimal 8 karakter dengan huruf dan angka`() {
+    fun `password awal dan atur ulang mematuhi aturan kata sandi baru`() {
         assertEquals("Kata sandi wajib diisi.", AccountRules.validasiPassword(""))
-        assertEquals("Kata sandi minimal 8 karakter.", AccountRules.validasiPassword("Abc1"))
-        assertEquals("Kata sandi harus mengandung huruf.", AccountRules.validasiPassword("12345678"))
-        assertEquals("Kata sandi harus mengandung angka.", AccountRules.validasiPassword("abcdefgh"))
-        assertNull(AccountRules.validasiPassword("Admin123"))
-        assertNull(AccountRules.validasiPassword("RahasiaWorkshop99"))
+        assertEquals("Kata sandi minimal 8 karakter.", AccountRules.validasiPassword("Abc1!"))
+        assertEquals("Kata sandi maksimal 72 karakter.", AccountRules.validasiPassword("Ab1!" + "x".repeat(69)))
+        assertEquals("Kata sandi harus mengandung huruf kecil.", AccountRules.validasiPassword("ADMIN123!"))
+        assertEquals("Kata sandi harus mengandung huruf besar.", AccountRules.validasiPassword("admin123!"))
+        assertEquals("Kata sandi harus mengandung angka.", AccountRules.validasiPassword("AdminAbc!"))
+        assertEquals("Kata sandi harus mengandung simbol.", AccountRules.validasiPassword("Admin123"))
+        assertEquals(
+            "Kata sandi tidak boleh sama dengan email.",
+            AccountRules.validasiPassword("Admin1!@gece.test", email = "admin1!@gece.test")
+        )
+        assertNull(AccountRules.validasiPassword("Admin123!", email = "admin@gece.test"))
+        assertNull(AccountRules.validasiPassword("RahasiaWorkshop99#", email = "owner@gece.test"))
     }
 
     @Test
@@ -82,7 +89,8 @@ class AccountRulesTest {
     @Test
     fun `validasi nomor HP mematuhi aturan PhoneRules`() {
         assertEquals("Nomor HP wajib diisi.", AccountRules.validasiPhone(""))
-        assertEquals("Nomor HP harus diawali dengan angka 0.", AccountRules.validasiPhone("18123456789"))
+        assertEquals("Nomor HP harus diawali 08, +62, atau 62.", AccountRules.validasiPhone("18123456789"))
+        assertEquals("Nomor HP harus diawali 08, +62, atau 62.", AccountRules.validasiPhone("02112345678"))
         assertEquals("Nomor HP terlalu pendek (minimal 10 digit).", AccountRules.validasiPhone("081234567"))
         assertEquals("Nomor HP terlalu panjang (maksimal 14 digit).", AccountRules.validasiPhone("081234567890123"))
         assertNull(AccountRules.validasiPhone("081200000001"))

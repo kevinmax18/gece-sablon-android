@@ -48,6 +48,8 @@ import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.data.model.TransactionSource
 import com.gecesablon.app.data.model.TransactionType
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.data.model.displayName
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.ErrorState
@@ -96,28 +98,41 @@ fun OwnerTransactionDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> LoadingState(modifier = Modifier.padding(innerPadding))
-            uiState.errorMessage != null && uiState.transaction == null -> ErrorState(
-                description = uiState.errorMessage ?: "",
-                onRetry = { viewModel.loadTransaction() },
-                modifier = Modifier.padding(innerPadding)
-            )
-            uiState.transaction != null -> {
-                val tx = uiState.transaction!!
-                val isIncome = tx.tipe == TransactionType.PEMASUKAN
-                val nominalColor = if (isIncome) GeceColors.StatusSuccessText else GeceColors.StatusCancelledText
-                val nominalBg = if (isIncome) GeceColors.StatusSuccessBg else GeceColors.StatusCancelledBg
-                val nominalPrefix = if (isIncome) "+" else "-"
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadTransaction(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.transaction == null -> LoadingState(modifier = Modifier.fillMaxSize())
+                uiState.errorMessage != null && uiState.transaction == null -> ErrorState(
+                    description = uiState.errorMessage ?: "",
+                    onRetry = { viewModel.loadTransaction(isRefresh = false) },
+                    modifier = Modifier.fillMaxSize()
+                )
+                uiState.transaction != null -> {
+                    val tx = uiState.transaction!!
+                    val isIncome = tx.tipe == TransactionType.PEMASUKAN
+                    val nominalColor = if (isIncome) GeceColors.StatusSuccessText else GeceColors.StatusCancelledText
+                    val nominalBg = if (isIncome) GeceColors.StatusSuccessBg else GeceColors.StatusCancelledBg
+                    val nominalPrefix = if (isIncome) "+" else "-"
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            RefreshErrorBanner(
+                                message = uiState.errorMessage.orEmpty(),
+                                isRetrying = uiState.isRefreshing,
+                                onRetry = { viewModel.loadTransaction(isRefresh = true) }
+                            )
+                        }
                     // Kartu nominal utama
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -296,6 +311,7 @@ fun OwnerTransactionDetailScreen(
                     )
                 }
             }
+        }
         }
     }
 }

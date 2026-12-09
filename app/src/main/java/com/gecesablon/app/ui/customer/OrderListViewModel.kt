@@ -22,6 +22,7 @@ enum class OrderFilterTab {
 
 data class OrderListUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val allOrders: List<Order> = emptyList(),
     val filteredOrders: List<Order> = emptyList(),
     val activeFilter: OrderFilterTab = OrderFilterTab.SEMUA,
@@ -37,12 +38,19 @@ class OrderListViewModel(
     val uiState: StateFlow<OrderListUiState> = _uiState.asStateFlow()
 
     init {
-        observeOrders()
+        loadOrders(isRefresh = false)
     }
 
-    private fun observeOrders() {
+    fun loadOrders(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.allOrders.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             orderRepository.getOrdersByUserId(userId).collectLatest { res ->
                 when (res) {
                     is Resource.Success -> {
@@ -50,6 +58,8 @@ class OrderListViewModel(
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = null,
                                 allOrders = orders,
                                 filteredOrders = applyFilter(orders, current.activeFilter)
                             )
@@ -57,7 +67,11 @@ class OrderListViewModel(
                     }
                     is Resource.Error -> {
                         _uiState.update {
-                            it.copy(isLoading = false, errorMessage = res.message)
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                errorMessage = res.message
+                            )
                         }
                     }
                     is Resource.Loading -> Unit

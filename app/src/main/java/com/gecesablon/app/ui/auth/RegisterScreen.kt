@@ -60,11 +60,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.R
-import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.ui.components.AppButton
 import com.gecesablon.app.ui.components.AppButtonVariant
 import com.gecesablon.app.ui.components.AppTextField
 import com.gecesablon.app.ui.components.AppTopBar
+import com.gecesablon.app.ui.components.PasswordRequirementsChecklist
 import com.gecesablon.app.ui.theme.GeceColors
 import androidx.compose.ui.text.withStyle
 
@@ -82,18 +82,19 @@ fun RegisterScreen(
     viewModel: RegisterViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToLogin: (redirect: String?, productId: String?) -> Unit,
-    onRegisterSuccess: (session: Session, redirect: String?, productId: String?) -> Unit,
+    onNavigateToVerifyEmail: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     var showTermsDialog by remember { mutableStateOf(false) }
 
-    // Navigasi setelah register berhasil
-    LaunchedEffect(uiState.registerSuccess) {
-        val session = uiState.registerSuccess ?: return@LaunchedEffect
-        viewModel.onNavigated()
-        onRegisterSuccess(session, uiState.redirect, uiState.productId)
+    // Navigasi ke Verifikasi Email setelah register berhasil
+    LaunchedEffect(uiState.needsVerification) {
+        if (uiState.needsVerification) {
+            viewModel.onNavigated()
+            onNavigateToVerifyEmail()
+        }
     }
 
     // Dialog Syarat & Ketentuan / Kebijakan Privasi (sementara)
@@ -189,7 +190,7 @@ fun RegisterScreen(
             FormLabel(stringResource(R.string.register_label_phone))
             AppTextField(
                 value = uiState.phone,
-                onValueChange = viewModel::onPhoneChange,
+                onValueChange = { viewModel.onPhoneChange(com.gecesablon.app.ui.components.PhoneInputFilter.filter(it)) },
                 placeholder = stringResource(R.string.register_placeholder_phone),
                 leadingIcon = {
                     Icon(Icons.Default.Phone, null,
@@ -242,6 +243,13 @@ fun RegisterScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
                 enabled = !uiState.isLoading
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            PasswordRequirementsChecklist(
+                criteria = uiState.passwordCriteria,
+                showNotSameAsEmail = true,
+                showNotSameAsOld = false
             )
 
             Spacer(modifier = Modifier.height(16.dp))

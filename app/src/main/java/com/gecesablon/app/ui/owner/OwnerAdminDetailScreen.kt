@@ -41,6 +41,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.gecesablon.app.ui.components.PasswordRequirementsChecklist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,7 +60,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.R
 import com.gecesablon.app.ui.components.EmptyState
+import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.owner.admin.OwnerAdminDetailViewModel
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -176,26 +180,48 @@ fun OwnerAdminDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingState(modifier = Modifier.padding(innerPadding))
-            }
-            uiState.admin == null -> {
-                EmptyState(
-                    title = "Akun Tidak Ditemukan",
-                    description = uiState.errorMessage ?: "Data staf admin tidak tersedia.",
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            else -> {
-                val admin = uiState.admin!!
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(scrollState)
-                        .padding(16.dp)
-                ) {
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadDetail(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.admin == null -> {
+                    LoadingState(modifier = Modifier.fillMaxSize())
+                }
+                uiState.errorMessage != null && uiState.admin == null -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadDetail(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                uiState.admin == null -> {
+                    EmptyState(
+                        title = "Akun Tidak Ditemukan",
+                        description = "Data staf admin tidak tersedia.",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    val admin = uiState.admin!!
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .padding(16.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            RefreshErrorBanner(
+                                message = uiState.errorMessage.orEmpty(),
+                                isRetrying = uiState.isRefreshing,
+                                onRetry = { viewModel.loadDetail(isRefresh = true) },
+                                modifier = Modifier.padding(bottom = 12.dp)
+                            )
+                        }
                     // Header Profil Ringkas
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -439,7 +465,7 @@ fun OwnerAdminDetailScreen(
                             OutlinedTextField(
                                 value = uiState.newPasswordInput,
                                 onValueChange = viewModel::onNewPasswordChange,
-                                placeholder = { Text("Kata sandi baru (min. 8 karakter)") },
+                                placeholder = { Text(stringResource(R.string.reset_password_placeholder_password)) },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = ShapeControl,
                                 singleLine = true,
@@ -461,6 +487,13 @@ fun OwnerAdminDetailScreen(
                                     focusedContainerColor = MaterialTheme.colorScheme.surface,
                                     unfocusedContainerColor = MaterialTheme.colorScheme.surface
                                 )
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+                            PasswordRequirementsChecklist(
+                                criteria = uiState.passwordCriteria,
+                                showNotSameAsEmail = !admin.email.isBlank(),
+                                showNotSameAsOld = false
                             )
 
                             Spacer(modifier = Modifier.height(10.dp))
@@ -536,6 +569,7 @@ fun OwnerAdminDetailScreen(
                     }
                 }
             }
+        }
         }
     }
 }

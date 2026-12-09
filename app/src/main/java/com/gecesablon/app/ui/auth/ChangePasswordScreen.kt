@@ -37,6 +37,7 @@ import com.gecesablon.app.ui.components.AppButton
 import com.gecesablon.app.ui.components.AppButtonVariant
 import com.gecesablon.app.ui.components.AppTextField
 import com.gecesablon.app.ui.components.AppTopBar
+import com.gecesablon.app.ui.components.PasswordRequirementsChecklist
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeCard
 import kotlinx.coroutines.flow.collectLatest
@@ -169,19 +170,19 @@ fun ChangePasswordScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Kotak bantuan aturan kata sandi
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(GeceColors.Surface, shape = ShapeCard)
-                    .padding(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.change_password_hint_rules),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = GeceColors.TextMuted
-                )
-            }
+            PasswordRequirementsChecklist(
+                criteria = uiState.criteria,
+                showNotSameAsEmail = !uiState.email.isNullOrBlank(),
+                showNotSameAsOld = true
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(R.string.change_password_other_devices_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = GeceColors.TextMuted
+            )
 
             if (uiState.generalError != null) {
                 Spacer(modifier = Modifier.height(12.dp))

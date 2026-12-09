@@ -1,14 +1,16 @@
 package com.gecesablon.app.core.network
 
+import android.util.Log
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.data.remote.GeceRemoteApi
 import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,30 +28,45 @@ object ApiClient {
     private val contentType = "application/json".toMediaType()
 
     /**
-     * Membangun OkHttpClient dengan timeout 30 detik, header Accept: application/json,
-     * bearer token auth interceptor, serta logging level BASIC untuk mode debug.
+     * Membangun OkHttpClient dengan timeout eksplisit (connect 15 detik, read/write 30 detik),
+     * tanpa retry otomatis, bearer token auth interceptor, serta logging aman untuk debug.
      */
     fun createOkHttpClient(
         sessionStore: SessionStore,
         onSessionExpired: () -> Unit = {}
     ): OkHttpClient {
-        val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BASIC
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
-            redactHeader("Authorization")
-        }
-
-        return OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
             .addInterceptor(AcceptInterceptor())
             .addInterceptor(AuthInterceptor(sessionStore, onSessionExpired))
-            .addInterceptor(loggingInterceptor)
-            .build()
+
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(DebugNetworkLogInterceptor())
+        }
+
+        return builder.build()
+    }
+
+    /**
+     * Mencatat hanya path endpoint dan kelas exception pada build debug
+     * tanpa query parameter, body, token, atau data pengguna.
+     */
+    private class DebugNetworkLogInterceptor : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+            val request = chain.request()
+            val path = request.url.encodedPath
+            return try {
+                val response = chain.proceed(request)
+                Log.d("ApiClient", "${request.method} $path -> ${response.code}")
+                response
+            } catch (e: IOException) {
+                Log.w("ApiClient", "${e::class.java.simpleName} on $path")
+                throw e
+            }
+        }
     }
 
     /**

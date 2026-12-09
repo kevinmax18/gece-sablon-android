@@ -56,7 +56,9 @@ import com.gecesablon.app.data.model.StockCategory
 import com.gecesablon.app.data.model.StockItem
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.theme.GeceColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -214,36 +216,53 @@ fun AdminStockScreen(
             }
 
             // Konten Daftar Stok
-            when {
-                uiState.isLoading -> {
-                    LoadingView(modifier = Modifier.fillMaxSize())
-                }
-                uiState.errorMessage != null && uiState.items.isEmpty() -> {
-                    ErrorView(
-                        message = uiState.errorMessage ?: "Terjadi kesalahan.",
-                        onRetry = viewModel::loadStock,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                uiState.filteredItems.isEmpty() -> {
-                    EmptyState(
-                        title = stringResource(R.string.admin_stock_empty_title),
-                        description = stringResource(R.string.admin_stock_empty_desc),
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(uiState.filteredItems, key = { it.id }) { item ->
-                            StockCard(
-                                item = item,
-                                onEditClick = { onNavigateToEdit(item.id) },
-                                onDeleteClick = { viewModel.onOpenDeleteDialog(item) }
-                            )
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.loadStock(isRefresh = true) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading && uiState.items.isEmpty() -> {
+                        LoadingView(modifier = Modifier.fillMaxSize())
+                    }
+                    uiState.errorMessage != null && uiState.items.isEmpty() -> {
+                        ErrorView(
+                            message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                            onRetry = { viewModel.loadStock(isRefresh = false) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    uiState.filteredItems.isEmpty() -> {
+                        EmptyState(
+                            title = stringResource(R.string.admin_stock_empty_title),
+                            description = stringResource(R.string.admin_stock_empty_desc),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (uiState.errorMessage != null) {
+                                item {
+                                    RefreshErrorBanner(
+                                        message = uiState.errorMessage.orEmpty(),
+                                        isRetrying = uiState.isRefreshing,
+                                        onRetry = { viewModel.loadStock(isRefresh = true) }
+                                    )
+                                }
+                            }
+                            items(uiState.filteredItems, key = { it.id }) { item ->
+                                StockCard(
+                                    item = item,
+                                    onEditClick = { onNavigateToEdit(item.id) },
+                                    onDeleteClick = { viewModel.onOpenDeleteDialog(item) }
+                                )
+                            }
                         }
                     }
                 }

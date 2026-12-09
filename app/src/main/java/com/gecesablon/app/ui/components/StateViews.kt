@@ -145,6 +145,7 @@ fun ErrorState(
     title: String = stringResource(R.string.state_error_title),
     description: String = stringResource(R.string.state_error_desc),
     retryText: String = stringResource(R.string.btn_retry),
+    isRetrying: Boolean = false,
     onRetry: (() -> Unit)? = null
 ) {
     Box(
@@ -193,17 +194,20 @@ fun ErrorState(
 
             if (onRetry != null) {
                 Spacer(modifier = Modifier.height(20.dp))
-                AppButton(
+                GeceButton(
                     text = retryText,
                     onClick = onRetry,
                     variant = AppButtonVariant.Secondary,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
+                    loading = isRetrying,
+                    leadingIcon = if (!isRetrying) {
+                        {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
                     fullWidth = false,
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )

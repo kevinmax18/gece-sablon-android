@@ -25,7 +25,7 @@ Akun admin dibuat oleh Owner lewat menu Kelola Akun Admin. Akun owner dibuat lan
 ## Fitur Pelanggan
 - Mode tamu: boleh melihat Beranda, Katalog, dan Detail Produk. Saat menekan Pesan atau Kirim,
   tamu diarahkan ke Login/Register, lalu kembali ke layar sebelumnya.
-- Register (nama, no HP/WhatsApp, email, password) dan Login.
+- Register (nama, no HP/WhatsApp, email, password) dan Login (hanya menggunakan email). No HP tetap wajib dan unik saat register, tetapi tidak dipakai untuk login dan tidak diverifikasi.
 - Pembuatan pesanan: Pilih Produk -> Pilih Bahan -> Pilih Warna -> Pilih Ukuran -> Atur Jumlah (harga otomatis)
 - Status & Detail Pesanan, Riwayat Pesanan.
 - Hubungi workshop lewat WhatsApp.
@@ -214,9 +214,10 @@ No HP:
 
 ## Ubah kata sandi (semua peran yang login)
 - Wajib: kata sandi lama (harus benar), kata sandi baru, konfirmasi (harus sama).
-- Kata sandi baru minimal 8 karakter, mengandung huruf dan angka, tidak boleh sama dengan yang lama.
+- Kata sandi baru minimal 8 dan maksimal 72 karakter, wajib mengandung huruf kecil, huruf besar, angka, dan simbol, serta tidak boleh sama dengan email akun maupun kata sandi lama.
+- Saat berhasil diubah, token sesi saat ini tetap berlaku sedangkan sesi/perangkat lain di server dikeluarkan.
 - Kata sandi tidak pernah ditampilkan ulang, dicatat di log, atau disimpan di sesi.
-- Email dan no HP tidak disimpan di sesi; tampil di profil dari endpoint profil.
+- Email dan no HP tidak disimpan di sesi; tampil di profil dari endpoint profil (`GET /api/me`).
 
 ## Aturan Tahap 7A: pembersihan
 - Teks rusak (contoh "&#8226;") adalah bug encoding. Perbaiki di sumbernya (file UTF-8 tanpa BOM; periksa string dari
@@ -314,15 +315,20 @@ Edit profil (semua peran yang login):
 ## Aturan Tahap 10: email asli, verifikasi OTP, dan lupa kata sandi
 1. Akun baru (register) dan akun admin buatan Owner berstatus BELUM TERVERIFIKASI. Akun belum terverifikasi tidak
    mendapat token sesi; login ditolak dengan kode `EMAIL_NOT_VERIFIED`. Akun lama dianggap sudah terverifikasi
-   (melalui migrasi backend).
+   (melalui migrasi backend). Admin buatan Owner baru menerima kode OTP saat mencoba login pertama kali.
+2. Login hanya menggunakan email (tidak lagi memakai nomor HP). Nomor HP tetap wajib dan unik saat register,
+   tetapi tidak dipakai untuk login dan tidak diverifikasi.
+   - Aturan format nomor HP: setelah normalisasi (membuang spasi, tanda hubung, tanda kurung; mengganti `+62` atau `62` di awal menjadi `0`), nomor hanya boleh berisi angka, wajib diawali `08`, dan panjang 10–14 digit (nomor berawalan `0` lain seperti `021` ditolak).
+   - Catatan keterbatasan: nomor HP tidak diverifikasi melalui OTP/SMS, sehingga format yang valid belum menjamin nomor tersebut aktif atau nyata.
 2. Kode OTP: 6 digit angka (`0-9`), berlaku 10 menit, sekali pakai, maksimal 5 kali salah percobaan, dan kirim ulang
-   minimal 60 detik sekali. Tujuan kode: verifikasi email dan reset kata sandi.
+   minimal 60 detik sekali. Tujuan kode: verifikasi email dan reset kata sandi. Nilai `resend_after` dari server
+   berupa detik tersisa (bilangan bulat, bisa `0`).
 3. Setelah verifikasi email atau reset kata sandi sukses, pengguna kembali ke layar Login dengan pesan sukses
    (tidak ada login otomatis; kata sandi tidak disimpan untuk keperluan tersebut).
 4. Email hanya berada di memori selama alur verifikasi atau reset kata sandi (holder di ViewModel atau nav graph auth).
    DILARANG disimpan di DataStore, sesi, saved state, atau dicatat di log. Kode OTP dan kata sandi juga tidak boleh
    dicatat di log.
 5. Lupa kata sandi selalu menampilkan pesan sukses generik yang sama, baik email terdaftar maupun tidak terdaftar.
-6. Reset kata sandi memakai aturan kata sandi yang sudah ada (minimal 8 karakter, mengandung huruf dan angka) dan
+6. Reset kata sandi memakai aturan kata sandi yang sama (minimal 8 dan maksimal 72 karakter, wajib huruf kecil, huruf besar, angka, dan simbol, serta tidak boleh sama dengan email akun) dan
    menutup semua sesi/perangkat lain di server.
 7. Tanpa penambahan library baru.

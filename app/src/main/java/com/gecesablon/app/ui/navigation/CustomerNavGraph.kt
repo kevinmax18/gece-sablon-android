@@ -9,7 +9,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.gecesablon.app.core.di.AppContainer
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.customer.CatalogScreen
 import com.gecesablon.app.ui.customer.CatalogViewModel
 import com.gecesablon.app.ui.customer.ContactScreen
@@ -55,6 +57,12 @@ fun NavGraphBuilder.customerNavGraph(
                     categoryRepository = appContainer.categoryRepository
                 )
             )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.PRODUCTS,
+                DataSourceKey.CATEGORIES,
+                onRefresh = { homeViewModel.refresh(isPullRefresh = true) }
+            )
             CustomerHomeScreen(
                 viewModel = homeViewModel,
                 onProfileClick = {
@@ -79,6 +87,12 @@ fun NavGraphBuilder.customerNavGraph(
                     productRepository = appContainer.productRepository,
                     categoryRepository = appContainer.categoryRepository
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.PRODUCTS,
+                DataSourceKey.CATEGORIES,
+                onRefresh = { catalogViewModel.refresh() }
             )
             CatalogScreen(
                 viewModel = catalogViewModel,
@@ -108,6 +122,13 @@ fun NavGraphBuilder.customerNavGraph(
                     productRepository = appContainer.productRepository,
                     categoryRepository = appContainer.categoryRepository
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.PRODUCTS,
+                DataSourceKey.CATEGORIES,
+                DataSourceKey.WORKSHOP_CONTACT,
+                onRefresh = { productDetailViewModel.loadProductDetail(isRefresh = true) }
             )
             val currentProdId = backStackEntry.arguments?.getString("productId") ?: ""
             ProductDetailScreen(
@@ -139,6 +160,11 @@ fun NavGraphBuilder.customerNavGraph(
                     userId = currentUserId,
                     orderRepository = appContainer.orderRepository
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { orderListViewModel.loadOrders(isRefresh = true) }
             )
             OrderScreen(
                 viewModel = orderListViewModel,
@@ -289,6 +315,11 @@ fun NavGraphBuilder.customerNavGraph(
                     orderId = orderId,
                     orderRepository = appContainer.orderRepository
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { detailViewModel.loadDetail(isRefresh = true) }
             )
             OrderDetailScreen(
                 viewModel = detailViewModel,

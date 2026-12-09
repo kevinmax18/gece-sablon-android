@@ -38,12 +38,76 @@ data class UserDto(
 )
 
 /**
- * DTO muatan data respons login dan register (token + user).
+ * DTO muatan data respons login (token + user).
  */
 @Serializable
 data class AuthResponseDataDto(
     @SerialName("token") val token: String,
     @SerialName("user") val user: UserDto
+)
+
+/**
+ * DTO tantangan verifikasi OTP (dikembalikan oleh register 201, login 403 EMAIL_NOT_VERIFIED,
+ * dan resend 200).
+ */
+@Serializable
+data class OtpChallengeDataDto(
+    @SerialName("email_masked") val emailMasked: String = "",
+    @SerialName("resend_after") val resendAfter: Int = 0
+)
+
+/**
+ * Request DTO untuk verifikasi email dengan kode OTP 6 digit.
+ */
+@Serializable
+data class VerifyEmailRequestDto(
+    @SerialName("email") val email: String,
+    @SerialName("code") val code: String
+)
+
+/**
+ * Request DTO untuk kirim ulang kode OTP verifikasi email.
+ */
+@Serializable
+data class ResendOtpRequestDto(
+    @SerialName("email") val email: String
+)
+
+/**
+ * Request DTO untuk permintaan lupa kata sandi.
+ */
+@Serializable
+data class ForgotPasswordRequestDto(
+    @SerialName("email") val email: String
+)
+
+/**
+ * Respons data opsional untuk lupa kata sandi (resend_after dalam detik).
+ */
+@Serializable
+data class ForgotPasswordResponseDataDto(
+    @SerialName("resend_after") val resendAfter: Int = 60
+)
+
+/**
+ * Request DTO untuk atur ulang kata sandi dengan kode OTP.
+ */
+@Serializable
+data class ResetPasswordRequestDto(
+    @SerialName("email") val email: String,
+    @SerialName("code") val code: String,
+    @SerialName("password") val password: String,
+    @SerialName("password_confirmation") val passwordConfirmation: String
+)
+
+/**
+ * Request ubah kata sandi pengguna yang sedang login.
+ */
+@Serializable
+data class ChangePasswordRequestDto(
+    @SerialName("current_password") val currentPassword: String,
+    @SerialName("password") val password: String,
+    @SerialName("password_confirmation") val passwordConfirmation: String
 )
 
 /**

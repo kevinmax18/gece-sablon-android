@@ -3,6 +3,7 @@ package com.gecesablon.app.core.di
 import android.content.Context
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.network.ApiClient
+import com.gecesablon.app.core.util.DataRefreshManager
 import com.gecesablon.app.data.local.AccountStore
 import com.gecesablon.app.data.remote.GeceRemoteApi
 import com.gecesablon.app.data.repository.AccountRepository
@@ -58,6 +59,10 @@ class AppContainer(private val context: Context) {
     private val _sessionExpiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val sessionExpiredEvents: SharedFlow<Unit> = _sessionExpiredEvents.asSharedFlow()
 
+    val dataRefreshManager: DataRefreshManager by lazy {
+        DataRefreshManager()
+    }
+
     val sessionStore: SessionStore by lazy {
         SessionStore(context.applicationContext)
     }
@@ -101,7 +106,8 @@ class AppContainer(private val context: Context) {
         } else {
             RemoteProductRepository(
                 api = remoteApi,
-                context = context.applicationContext
+                context = context.applicationContext,
+                dataRefreshManager = dataRefreshManager
             )
         }
     }
@@ -113,7 +119,10 @@ class AppContainer(private val context: Context) {
         if (useFakeData || !remoteProducts) {
             FakeCategoryRepository(productRepository = productRepository)
         } else {
-            RemoteCategoryRepository(api = remoteApi)
+            RemoteCategoryRepository(
+                api = remoteApi,
+                dataRefreshManager = dataRefreshManager
+            )
         }
     }
 
@@ -127,7 +136,8 @@ class AppContainer(private val context: Context) {
             RemoteOrderRepository(
                 api = remoteApi,
                 context = context.applicationContext,
-                productRepository = productRepository
+                productRepository = productRepository,
+                dataRefreshManager = dataRefreshManager
             )
         }
     }
@@ -139,7 +149,10 @@ class AppContainer(private val context: Context) {
         if (useFakeData || !remoteStock) {
             FakeStockRepository()
         } else {
-            RemoteStockRepository(api = remoteApi)
+            RemoteStockRepository(
+                api = remoteApi,
+                dataRefreshManager = dataRefreshManager
+            )
         }
     }
 
@@ -152,7 +165,8 @@ class AppContainer(private val context: Context) {
         } else {
             RemoteFinanceRepository(
                 api = remoteApi,
-                orderRepository = orderRepository
+                orderRepository = orderRepository,
+                dataRefreshManager = dataRefreshManager
             )
         }
     }
@@ -164,7 +178,10 @@ class AppContainer(private val context: Context) {
         if (useFakeData || !remoteAccounts) {
             FakeAccountRepository(accountStore = accountStore)
         } else {
-            RemoteAccountRepository(api = remoteApi)
+            RemoteAccountRepository(
+                api = remoteApi,
+                dataRefreshManager = dataRefreshManager
+            )
         }
     }
 
@@ -172,7 +189,10 @@ class AppContainer(private val context: Context) {
      * Repository info kontak workshop.
      */
     val workshopContactRepository: WorkshopContactRepository by lazy {
-        RemoteWorkshopContactRepository(api = remoteApi)
+        RemoteWorkshopContactRepository(
+            api = remoteApi,
+            dataRefreshManager = dataRefreshManager
+        )
     }
 
     /**
@@ -181,7 +201,8 @@ class AppContainer(private val context: Context) {
     val welcomeSlideRepository: WelcomeSlideRepository by lazy {
         RemoteWelcomeSlideRepository(
             api = remoteApi,
-            context = context.applicationContext
+            context = context.applicationContext,
+            dataRefreshManager = dataRefreshManager
         )
     }
 }

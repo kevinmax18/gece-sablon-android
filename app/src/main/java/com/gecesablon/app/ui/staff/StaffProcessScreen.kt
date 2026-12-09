@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gecesablon.app.GeceApp
 import com.gecesablon.app.R
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.core.util.ProductionRules
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.ProductionStage
@@ -122,21 +124,23 @@ fun StaffProcessScreen(
             )
 
             // Konten Antrean Proses
-            Box(
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.loadProcessOrders(isRefresh = true) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
             ) {
                 when {
-                    uiState.isLoading -> {
+                    uiState.isLoading && uiState.activeOrders.isEmpty() -> {
                         LoadingView(
                             modifier = Modifier.fillMaxSize()
                         )
                     }
-                    uiState.errorMessage != null -> {
+                    uiState.errorMessage != null && uiState.activeOrders.isEmpty() -> {
                         ErrorView(
                             message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                            onRetry = viewModel::loadProcessOrders,
+                            onRetry = { viewModel.loadProcessOrders(isRefresh = false) },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -153,6 +157,15 @@ fun StaffProcessScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            if (uiState.errorMessage != null) {
+                                item {
+                                    RefreshErrorBanner(
+                                        message = uiState.errorMessage.orEmpty(),
+                                        isRetrying = uiState.isRefreshing,
+                                        onRetry = { viewModel.loadProcessOrders(isRefresh = true) }
+                                    )
+                                }
+                            }
                             items(
                                 items = uiState.filteredOrders,
                                 key = { it.id }

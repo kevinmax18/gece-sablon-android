@@ -58,8 +58,10 @@ import com.gecesablon.app.data.model.FinancePeriod
 import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.owner.components.ExpenseBreakdownCard
 import com.gecesablon.app.ui.owner.components.FinanceHeroCard
 import com.gecesablon.app.ui.owner.components.FinanceSummaryCards
@@ -113,369 +115,429 @@ fun OwnerFinanceScreen(
         },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        LazyColumn(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadFinance(isRefresh = true) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(innerPadding)
         ) {
-            // 2. Judul "Detail Keuangan" dengan badge "RAHASIA" dan subjudul
-            item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.owner_finance_title_detail),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            ),
-                            color = GeceColors.TextMain
-                        )
-
-                        // Badge "RAHASIA"
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    color = GeceColors.StatusCancelledBg,
-                                    shape = ShapeBadge
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.owner_finance_badge_rahasia),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
-                                ),
-                                color = GeceColors.StatusCancelledText
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = stringResource(R.string.owner_finance_desc_detail),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = GeceColors.TextMuted
-                    )
+            when {
+                uiState.isLoading && !uiState.hasLoadedData -> {
+                    LoadingState(modifier = Modifier.fillMaxSize())
                 }
-            }
 
-            // 3. Chip periode (Bulan Ini, Bulan Lalu, 7 Hari, 30 Hari, Pilih Tanggal), aktif hitam
-            item {
-                val periods = listOf(
-                    FinancePeriod.BULAN_INI to stringResource(R.string.owner_finance_period_this_month),
-                    FinancePeriod.BULAN_LALU to stringResource(R.string.owner_finance_period_last_month),
-                    FinancePeriod.HARI_7 to stringResource(R.string.owner_finance_period_7days),
-                    FinancePeriod.HARI_30 to stringResource(R.string.owner_finance_period_30days),
-                    FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(periods) { (period, label) ->
-                        FilterChip(
-                            selected = uiState.selectedPeriod == period,
-                            onClick = {
-                                if (period == FinancePeriod.CUSTOM) {
-                                    showDateRangePicker = true
-                                } else {
-                                    viewModel.onPeriodChange(period)
-                                }
-                            },
-                            label = { Text(label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = GeceColors.Accent,
-                                selectedLabelColor = GeceColors.OnAccent,
-                                containerColor = GeceColors.Surface,
-                                labelColor = GeceColors.TextMain
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Loading / Error
-            if (uiState.isLoading) {
-                item { LoadingState() }
-            } else if (uiState.errorMessage != null && uiState.allTransactions.isEmpty()) {
-                item {
+                uiState.errorMessage != null && !uiState.hasLoadedData -> {
                     ErrorState(
-                        description = uiState.errorMessage ?: "",
-                        onRetry = { viewModel.loadFinance() }
-                    )
-                }
-            } else {
-                // 4. FinanceHeroCard lalu FinanceSummaryCards
-                item {
-                    FinanceHeroCard(
-                        totalPemasukan = uiState.totalPemasukan,
-                        totalPengeluaran = uiState.totalPengeluaran,
-                        labaRugi = uiState.labaRugi,
-                        marginPercentage = uiState.marginPercentage,
-                        diffProfitVsPrev = uiState.diffProfitVsPrev
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.errorMessage
+                            ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadFinance(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
-                item {
-                    FinanceSummaryCards(
-                        totalPemasukan = uiState.totalPemasukan,
-                        totalPengeluaran = uiState.totalPengeluaran,
-                        completedOrdersCount = uiState.completedOrdersCount,
-                        biggestExpenseCategory = uiState.biggestExpenseCategory,
-                        incomeGrowthPercentage = uiState.incomeGrowthPercentage,
-                        expenseRatioToIncome = uiState.expenseRatioToIncome
-                    )
-                }
-
-                // 5. Kartu Tren 6 Bulan Terakhir
-                item {
-                    uiState.sixMonthTrend?.let { trend ->
-                        MonthlyTrendChart(trend = trend)
-                    }
-                }
-
-                // 6. ExpenseBreakdownCard("Struktur Beban") lalu IncomeSourceCard
-                item {
-                    ExpenseBreakdownCard(
-                        title = stringResource(R.string.owner_finance_structure_title),
-                        breakdown = uiState.expenseBreakdown,
-                        totalExpense = uiState.totalPengeluaran
-                    )
-                }
-
-                item {
-                    IncomeSourceCard(sources = uiState.incomeSources)
-                }
-
-                // 7. Bagian "Transaksi Keuangan"
-                item {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f, fill = false)) {
-                                Text(
-                                    text = stringResource(R.string.owner_finance_tx_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(R.string.owner_finance_tx_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Tombol Catat Pemasukan dan Catat Pengeluaran
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = onNavigateToRecordIncome,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                shape = ShapeControl,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = GeceColors.StatusSuccessBg,
-                                    contentColor = GeceColors.StatusSuccessText
-                                )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.owner_finance_btn_income),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 12.sp
-                                        ),
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-
-                            Button(
-                                onClick = onNavigateToRecordExpense,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 44.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                shape = ShapeControl,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = GeceColors.StatusCancelledBg,
-                                    contentColor = GeceColors.StatusCancelledText
-                                )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.owner_finance_btn_expense),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 12.sp
-                                        ),
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Kolom Cari Keterangan Transaksi
-                        OutlinedTextField(
-                            value = uiState.searchQuery,
-                            onValueChange = { viewModel.onSearchQueryChange(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(
-                                    text = stringResource(R.string.owner_finance_search_placeholder),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            singleLine = true,
-                            shape = ShapeControl,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                focusedContainerColor = GeceColors.Background,
-                                unfocusedContainerColor = GeceColors.Background
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Filter Chip: Semua / Pemasukan / Pengeluaran
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            item {
-                                FilterChip(
-                                    selected = uiState.filterType == null,
-                                    onClick = { viewModel.onFilterTypeChange(null) },
-                                    label = { Text(stringResource(R.string.owner_finance_detail_filter_all)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = GeceColors.Accent,
-                                        selectedLabelColor = GeceColors.OnAccent,
-                                        containerColor = GeceColors.Surface,
-                                        labelColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.filterType == TransactionType.PEMASUKAN,
-                                    onClick = { viewModel.onFilterTypeChange(TransactionType.PEMASUKAN) },
-                                    label = { Text(stringResource(R.string.owner_finance_detail_filter_income)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = GeceColors.StatusSuccessBg,
-                                        selectedLabelColor = GeceColors.StatusSuccessText,
-                                        containerColor = GeceColors.Surface,
-                                        labelColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
-                            }
-                            item {
-                                FilterChip(
-                                    selected = uiState.filterType == TransactionType.PENGELUARAN,
-                                    onClick = { viewModel.onFilterTypeChange(TransactionType.PENGELUARAN) },
-                                    label = { Text(stringResource(R.string.owner_finance_detail_filter_expense)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = GeceColors.StatusCancelledBg,
-                                        selectedLabelColor = GeceColors.StatusCancelledText,
-                                        containerColor = GeceColors.Surface,
-                                        labelColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Daftar Transaksi (5 item, tombol muat lebih banyak)
-                if (uiState.filteredTransactions.isEmpty()) {
-                    item {
-                        EmptyState(
-                            title = stringResource(R.string.owner_finance_detail_empty),
-                            description = stringResource(R.string.owner_finance_no_transactions)
-                        )
-                    }
-                } else {
-                    val displayedList = uiState.filteredTransactions.take(uiState.displayedTransactionsLimit)
-                    items(displayedList, key = { it.id }) { tx ->
-                        TransactionListItem(
-                            transaction = tx,
-                            onClick = { onNavigateToTransactionDetail(tx.id) }
-                        )
-                    }
-
-                    if (uiState.filteredTransactions.size > uiState.displayedTransactionsLimit) {
-                        item {
-                            OutlinedButton(
-                                onClick = { viewModel.onLoadMoreTransactions() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp),
-                                shape = ShapeControl
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.owner_finance_btn_load_more),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 8. Tombol "Lihat Laporan Keuangan"
-                item {
-                    Button(
-                        onClick = onNavigateToReport,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = ShapeControl,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = GeceColors.HighlightContainer,
-                            contentColor = GeceColors.OnHighlight
-                        )
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.owner_finance_btn_view_report),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadFinance(isRefresh = true) }
+                                )
+                            }
+                        }
+                        // 2. Judul "Detail Keuangan" dengan badge "RAHASIA" dan subjudul
+                        item {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.owner_finance_title_detail),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp
+                                        ),
+                                        color = GeceColors.TextMain
+                                    )
+
+                                    // Badge "RAHASIA"
+                                    Box(
+                                        modifier = Modifier
+                                            .background(
+                                                color = GeceColors.StatusCancelledBg,
+                                                shape = ShapeBadge
+                                            )
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.owner_finance_badge_rahasia),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = GeceColors.StatusCancelledText
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Text(
+                                    text = stringResource(R.string.owner_finance_desc_detail),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = GeceColors.TextMuted
+                                )
+                            }
+                        }
+
+                        // 3. Chip periode (Bulan Ini, Bulan Lalu, 7 Hari, 30 Hari, Pilih Tanggal), aktif hitam
+                        item {
+                            val periods = listOf(
+                                FinancePeriod.BULAN_INI to stringResource(R.string.owner_finance_period_this_month),
+                                FinancePeriod.BULAN_LALU to stringResource(R.string.owner_finance_period_last_month),
+                                FinancePeriod.HARI_7 to stringResource(R.string.owner_finance_period_7days),
+                                FinancePeriod.HARI_30 to stringResource(R.string.owner_finance_period_30days),
+                                FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(periods) { (period, label) ->
+                                    FilterChip(
+                                        selected = uiState.selectedPeriod == period,
+                                        onClick = {
+                                            if (period == FinancePeriod.CUSTOM) {
+                                                showDateRangePicker = true
+                                            } else {
+                                                viewModel.onPeriodChange(period)
+                                            }
+                                        },
+                                        label = { Text(label) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = GeceColors.Accent,
+                                            selectedLabelColor = GeceColors.OnAccent,
+                                            containerColor = GeceColors.Surface,
+                                            labelColor = GeceColors.TextMain
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        // Loading / Error
+                        if (uiState.isLoading) {
+                            item { LoadingState() }
+                        } else if (uiState.errorMessage != null && uiState.allTransactions.isEmpty()) {
+                            item {
+                                ErrorState(
+                                    description = uiState.errorMessage ?: "",
+                                    onRetry = { viewModel.loadFinance() }
+                                )
+                            }
+                        } else {
+                            // 4. FinanceHeroCard lalu FinanceSummaryCards
+                            item {
+                                FinanceHeroCard(
+                                    totalPemasukan = uiState.totalPemasukan,
+                                    totalPengeluaran = uiState.totalPengeluaran,
+                                    labaRugi = uiState.labaRugi,
+                                    marginPercentage = uiState.marginPercentage,
+                                    diffProfitVsPrev = uiState.diffProfitVsPrev
+                                )
+                            }
+
+                            item {
+                                FinanceSummaryCards(
+                                    totalPemasukan = uiState.totalPemasukan,
+                                    totalPengeluaran = uiState.totalPengeluaran,
+                                    completedOrdersCount = uiState.completedOrdersCount,
+                                    biggestExpenseCategory = uiState.biggestExpenseCategory,
+                                    incomeGrowthPercentage = uiState.incomeGrowthPercentage,
+                                    expenseRatioToIncome = uiState.expenseRatioToIncome
+                                )
+                            }
+
+                            // 5. Kartu Tren 6 Bulan Terakhir
+                            item {
+                                uiState.sixMonthTrend?.let { trend ->
+                                    MonthlyTrendChart(trend = trend)
+                                }
+                            }
+
+                            // 6. ExpenseBreakdownCard("Struktur Beban") lalu IncomeSourceCard
+                            item {
+                                ExpenseBreakdownCard(
+                                    title = stringResource(R.string.owner_finance_structure_title),
+                                    breakdown = uiState.expenseBreakdown,
+                                    totalExpense = uiState.totalPengeluaran
+                                )
+                            }
+
+                            item {
+                                IncomeSourceCard(sources = uiState.incomeSources)
+                            }
+
+                            // 7. Bagian "Transaksi Keuangan"
+                            item {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                                            Text(
+                                                text = stringResource(R.string.owner_finance_tx_title),
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.owner_finance_tx_subtitle),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    // Tombol Catat Pemasukan dan Catat Pengeluaran
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Button(
+                                            onClick = onNavigateToRecordIncome,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp),
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 8.dp
+                                            ),
+                                            shape = ShapeControl,
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = GeceColors.StatusSuccessBg,
+                                                contentColor = GeceColors.StatusSuccessText
+                                            )
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Add,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = stringResource(R.string.owner_finance_btn_income),
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 12.sp
+                                                    ),
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
+
+                                        Button(
+                                            onClick = onNavigateToRecordExpense,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp),
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 8.dp
+                                            ),
+                                            shape = ShapeControl,
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = GeceColors.StatusCancelledBg,
+                                                contentColor = GeceColors.StatusCancelledText
+                                            )
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Add,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = stringResource(R.string.owner_finance_btn_expense),
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 12.sp
+                                                    ),
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    // Kolom Cari Keterangan Transaksi
+                                    OutlinedTextField(
+                                        value = uiState.searchQuery,
+                                        onValueChange = { viewModel.onSearchQueryChange(it) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        placeholder = {
+                                            Text(
+                                                text = stringResource(R.string.owner_finance_search_placeholder),
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Search,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        },
+                                        singleLine = true,
+                                        shape = ShapeControl,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                            focusedContainerColor = GeceColors.Background,
+                                            unfocusedContainerColor = GeceColors.Background
+                                        )
+                                    )
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    // Filter Chip: Semua / Pemasukan / Pengeluaran
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.filterType == null,
+                                                onClick = { viewModel.onFilterTypeChange(null) },
+                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_all)) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = GeceColors.Accent,
+                                                    selectedLabelColor = GeceColors.OnAccent,
+                                                    containerColor = GeceColors.Surface,
+                                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            )
+                                        }
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.filterType == TransactionType.PEMASUKAN,
+                                                onClick = {
+                                                    viewModel.onFilterTypeChange(
+                                                        TransactionType.PEMASUKAN
+                                                    )
+                                                },
+                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_income)) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = GeceColors.StatusSuccessBg,
+                                                    selectedLabelColor = GeceColors.StatusSuccessText,
+                                                    containerColor = GeceColors.Surface,
+                                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            )
+                                        }
+                                        item {
+                                            FilterChip(
+                                                selected = uiState.filterType == TransactionType.PENGELUARAN,
+                                                onClick = {
+                                                    viewModel.onFilterTypeChange(
+                                                        TransactionType.PENGELUARAN
+                                                    )
+                                                },
+                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_expense)) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = GeceColors.StatusCancelledBg,
+                                                    selectedLabelColor = GeceColors.StatusCancelledText,
+                                                    containerColor = GeceColors.Surface,
+                                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Daftar Transaksi (5 item, tombol muat lebih banyak)
+                            if (uiState.filteredTransactions.isEmpty()) {
+                                item {
+                                    EmptyState(
+                                        title = stringResource(R.string.owner_finance_detail_empty),
+                                        description = stringResource(R.string.owner_finance_no_transactions)
+                                    )
+                                }
+                            } else {
+                                val displayedList =
+                                    uiState.filteredTransactions.take(uiState.displayedTransactionsLimit)
+                                items(displayedList, key = { it.id }) { tx ->
+                                    TransactionListItem(
+                                        transaction = tx,
+                                        onClick = { onNavigateToTransactionDetail(tx.id) }
+                                    )
+                                }
+
+                                if (uiState.filteredTransactions.size > uiState.displayedTransactionsLimit) {
+                                    item {
+                                        OutlinedButton(
+                                            onClick = { viewModel.onLoadMoreTransactions() },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(44.dp),
+                                            shape = ShapeControl
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.owner_finance_btn_load_more),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 8. Tombol "Lihat Laporan Keuangan"
+                            item {
+                                Button(
+                                    onClick = onNavigateToReport,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
+                                    shape = ShapeControl,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = GeceColors.HighlightContainer,
+                                        contentColor = GeceColors.OnHighlight
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.owner_finance_btn_view_report),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                            }
+                        }
+
+                        item { Spacer(modifier = Modifier.height(16.dp)) }
                     }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 

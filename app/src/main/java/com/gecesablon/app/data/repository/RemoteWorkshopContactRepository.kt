@@ -3,6 +3,8 @@ package com.gecesablon.app.data.repository
 import com.gecesablon.app.core.network.ApiErrorStringResolver
 import com.gecesablon.app.core.network.MappedApiError
 import com.gecesablon.app.core.network.safeApiCall
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
@@ -18,15 +20,23 @@ import kotlinx.coroutines.flow.flow
  * Implementasi WorkshopContactRepository yang terhubung ke REST API Laravel GeCe Sablon.
  */
 class RemoteWorkshopContactRepository(
-    private val api: GeceRemoteApi
+    private val api: GeceRemoteApi,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : WorkshopContactRepository {
 
     private val refreshTrigger = MutableStateFlow(0)
 
     override fun getContactFlow(): Flow<Resource<WorkshopContact>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            emit(getContact())
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            val res = getContact()
+            if (res is Resource.Success) {
+                hasData = true
+            }
+            emit(res)
         }
     }
 
@@ -34,7 +44,7 @@ class RemoteWorkshopContactRepository(
         val result = safeApiCall { api.getWorkshopContact() }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -50,9 +60,10 @@ class RemoteWorkshopContactRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.WORKSHOP_CONTACT)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }

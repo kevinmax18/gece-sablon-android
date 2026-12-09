@@ -26,6 +26,7 @@ data class AdminStockFormUiState(
     val jumlahText: String = "",
     val batasMinText: String = "",
     val namaError: String? = null,
+    val satuanError: String? = null,
     val jumlahError: String? = null,
     val batasMinError: String? = null,
     val isLoading: Boolean = false,
@@ -158,7 +159,21 @@ class AdminStockFormViewModel(
                     _uiState.update { it.copy(isLoading = false, isSuccess = true) }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    val fNama = result.fieldErrors["name"] ?: result.fieldErrors["nama"]
+                    val fSatuan = result.fieldErrors["unit"] ?: result.fieldErrors["satuan"]
+                    val fQty = result.fieldErrors["quantity"] ?: result.fieldErrors["jumlah"]
+                    val fMin = result.fieldErrors["min_quantity"] ?: result.fieldErrors["batas_minimum"]
+                    val hasFieldErr = listOf(fNama, fSatuan, fQty, fMin).any { it != null }
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            namaError = fNama,
+                            satuanError = fSatuan,
+                            jumlahError = fQty,
+                            batasMinError = fMin,
+                            errorMessage = if (hasFieldErr) null else result.message
+                        )
+                    }
                 }
             }
         }

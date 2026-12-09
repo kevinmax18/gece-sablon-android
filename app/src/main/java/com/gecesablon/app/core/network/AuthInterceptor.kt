@@ -17,11 +17,17 @@ class AuthInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
-        val token = runBlocking {
-            try {
-                sessionStore.session.firstOrNull()?.token
-            } catch (e: Exception) {
-                null
+        val isPublicAuth = original.url.encodedPath in PUBLIC_AUTH_PATHS
+
+        val token = if (isPublicAuth) {
+            null
+        } else {
+            runBlocking {
+                try {
+                    sessionStore.session.firstOrNull()?.token
+                } catch (e: Exception) {
+                    null
+                }
             }
         }
 
@@ -34,7 +40,7 @@ class AuthInterceptor(
         }
 
         val response = chain.proceed(request)
-        if (!token.isNullOrBlank() && response.code == 401) {
+        if (!isPublicAuth && !token.isNullOrBlank() && response.code == 401) {
             runBlocking {
                 try {
                     sessionStore.clearSession()
@@ -44,6 +50,17 @@ class AuthInterceptor(
             onSessionExpired()
         }
         return response
+    }
+
+    companion object {
+        private val PUBLIC_AUTH_PATHS = setOf(
+            "/api/login",
+            "/api/register",
+            "/api/email/verify",
+            "/api/email/resend",
+            "/api/password/forgot",
+            "/api/password/reset"
+        )
     }
 }
 

@@ -38,6 +38,8 @@ import java.nio.charset.StandardCharsets
 
 data class OwnerReportUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val hasLoadedData: Boolean = false,
     val selectedPeriod: FinancePeriod = FinancePeriod.BULAN_INI,
     val customStartDate: Long? = null,
     val customEndDate: Long? = null,
@@ -109,19 +111,20 @@ class OwnerReportViewModel(
         loadReport()
     }
 
-    fun loadReport() {
+    fun loadReport(isRefresh: Boolean = false) {
+        val state = _uiState.value
+        val hasData = state.hasLoadedData
         viewModelScope.launch {
             val session = currentSession ?: sessionStore.session.firstOrNull()
             currentSession = session
 
             if (session == null || session.role != Role.OWNER) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
+                    it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
                 }
                 return@launch
             }
 
-            val state = _uiState.value
             val currentRange: DateRange = try {
                 PeriodRules.getPeriodRange(
                     period = state.selectedPeriod,
@@ -129,7 +132,7 @@ class OwnerReportViewModel(
                     customEnd = state.customEndDate
                 )
             } catch (e: IllegalArgumentException) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = e.message) }
                 return@launch
             }
 
@@ -145,7 +148,8 @@ class OwnerReportViewModel(
 
             _uiState.update {
                 it.copy(
-                    isLoading = true,
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
                     errorMessage = null,
                     currentRange = currentRange,
                     comparisonRange = compRange
@@ -158,8 +162,25 @@ class OwnerReportViewModel(
                 financeRepository.getSixMonthTrend(session),
                 orderRepository.getAllOrders(session)
             ) { currentTxRes, compTxRes, trendRes, ordersRes ->
-                val orders = (ordersRes as? Resource.Success<List<Order>>)?.data ?: emptyList()
-                val currentTxs = (currentTxRes as? Resource.Success<List<Transaction>>)?.data ?: emptyList()
+                val firstError = listOf(currentTxRes, ordersRes, trendRes, compTxRes)
+                    .filterIsInstance<Resource.Error>()
+                    .firstOrNull()
+                if (firstError != null) {
+                    _uiState.update { st ->
+                        st.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            errorMessage = firstError.message
+                        )
+                    }
+                    return@combine
+                }
+                if (currentTxRes !is Resource.Success || ordersRes !is Resource.Success) {
+                    return@combine
+                }
+
+                val orders = ordersRes.data
+                val currentTxs = currentTxRes.data
                 val compTxs = (compTxRes as? Resource.Success<List<Transaction>>)?.data ?: emptyList()
                 val trend = (trendRes as? Resource.Success<SixMonthTrend>)?.data
 
@@ -205,6 +226,8 @@ class OwnerReportViewModel(
                 _uiState.update { st ->
                     st.copy(
                         isLoading = false,
+                        isRefreshing = false,
+                        hasLoadedData = true,
                         totalPemasukan = totalIncome,
                         totalPengeluaran = totalExpense,
                         labaRugi = netProfit,
@@ -260,6 +283,10 @@ class OwnerReportViewModel(
         }
 
         val state = _uiState.value
+        if (!state.hasLoadedData || state.errorMessage != null) {
+            _uiState.update { it.copy(isExportingPdf = false, exportErrorMessage = state.errorMessage ?: "Data laporan belum berhasil dimuat.") }
+            return
+        }
         val range = state.currentRange
         if (range == null) {
             _uiState.update { it.copy(isExportingPdf = false, exportErrorMessage = "Periode belum dimuat.") }
@@ -322,6 +349,10 @@ class OwnerReportViewModel(
         }
 
         val state = _uiState.value
+        if (!state.hasLoadedData || state.errorMessage != null) {
+            _uiState.update { it.copy(isExportingCsv = false, exportErrorMessage = state.errorMessage ?: "Data laporan belum berhasil dimuat.") }
+            return
+        }
         val range = state.currentRange
         if (range == null) {
             _uiState.update { it.copy(isExportingCsv = false, exportErrorMessage = "Periode belum dimuat.") }

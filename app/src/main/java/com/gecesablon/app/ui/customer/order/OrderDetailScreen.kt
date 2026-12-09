@@ -71,7 +71,9 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.data.model.OrderStatus
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.StatusChip
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -164,7 +166,10 @@ fun OrderDetailScreen(
                                 WhatsAppIntent.openChat(
                                     context = context,
                                     phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
-                                    message = context.getString(R.string.whatsapp_msg_order_status, order.kode)
+                                    message = context.getString(
+                                        R.string.whatsapp_msg_order_status,
+                                        order.kode
+                                    )
                                 )
                             },
                             shape = ShapeControl,
@@ -219,334 +224,389 @@ fun OrderDetailScreen(
             }
         }
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingView(modifier = Modifier.fillMaxSize().padding(innerPadding))
-            }
-            uiState.errorMessage != null && uiState.order == null -> {
-                ErrorView(
-                    message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                    onRetry = { viewModel.loadDetail() },
-                    modifier = Modifier.fillMaxSize().padding(innerPadding)
-                )
-            }
-            uiState.order != null -> {
-                val order = uiState.order!!
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadDetail(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.order == null -> {
+                    LoadingView(modifier = Modifier.fillMaxSize())
+                }
 
-                if (showCancelDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showCancelDialog = false },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.order_detail_cancel_dialog_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.order_detail_cancel_dialog_desc, order.kode),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    showCancelDialog = false
-                                    viewModel.cancelOrder(userId)
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                )
-                            ) {
-                                Text(stringResource(R.string.order_detail_cancel_dialog_confirm))
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showCancelDialog = false }) {
-                                Text(stringResource(R.string.order_detail_cancel_dialog_dismiss))
-                            }
-                        }
+                uiState.errorMessage != null && uiState.order == null -> {
+                    ErrorView(
+                        message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadDetail(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // 1. Nomor Pesanan & Chip Status
-                    item {
-                        Card(
-                            shape = ShapeCard,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.order_detail_code_label),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                uiState.order != null -> {
+                    val order = uiState.order!!
+
+                    if (showCancelDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showCancelDialog = false },
+                            title = {
+                                Text(
+                                    text = stringResource(R.string.order_detail_cancel_dialog_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = stringResource(
+                                        R.string.order_detail_cancel_dialog_desc,
+                                        order.kode
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        showCancelDialog = false
+                                        viewModel.cancelOrder(userId)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError
                                     )
-                                    StatusChip(status = order.status)
-                                }
-
-                                Text(
-                                    text = order.kode,
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-
-                                Text(
-                                    text = Formatter.formatDateIndo(order.dibuatPada),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    // 2. Linimasa Progres Pesanan
-                    item {
-                        Card(
-                            shape = ShapeCard,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.order_detail_timeline_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                OrderTimelineView(currentStatus = order.status)
-                            }
-                        }
-                    }
-
-                    // 3. Rincian Item Produk
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(R.string.order_detail_product_section),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-
-                            order.items.forEach { item ->
-                                Card(
-                                    shape = ShapeCard,
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = item.namaProduk,
-                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(ShapePill)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${item.jumlah} pcs",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-                                        }
-
-                                        val detailBahan = if (item.bahanNama.isNotBlank()) "Bahan: ${item.bahanNama} \u2022 " else ""
-                                        Text(
-                                            text = "${detailBahan}Warna: ${item.warnaNama} \u2022 Ukuran: ${item.ukuranLabel}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "Harga Satuan: ${Formatter.formatRupiah(item.hargaSatuan)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = Formatter.formatRupiah(item.hargaSatuan * item.jumlah),
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                        }
-                                    }
+                                    Text(stringResource(R.string.order_detail_cancel_dialog_confirm))
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showCancelDialog = false }) {
+                                    Text(stringResource(R.string.order_detail_cancel_dialog_dismiss))
                                 }
                             }
-                        }
+                        )
                     }
 
-                    // 4. Pratinjau Desain
-                    if (!order.uriDesain.isNullOrBlank()) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = stringResource(R.string.order_confirm_design_section),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadDetail(isRefresh = true) }
                                 )
-
-                                Card(
-                                    shape = ShapeControl,
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.fillMaxWidth()
+                            }
+                        }
+                        // 1. Nomor Pesanan & Chip Status
+                        item {
+                            Card(
+                                shape = ShapeCard,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(14.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(60.dp)
-                                                .clip(ShapeControl)
-                                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            AsyncImage(
-                                                model = ImageRequest.Builder(context)
-                                                    .data(order.uriDesain)
-                                                    .crossfade(true)
-                                                    .error(android.R.drawable.ic_menu_report_image)
-                                                    .placeholder(android.R.drawable.ic_menu_gallery)
-                                                    .build(),
-                                                contentDescription = "Desain Sablon",
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        }
-
-                                        Spacer(modifier = Modifier.width(12.dp))
-
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Berkas Artwork Desain",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                            Text(
-                                                text = "Format cetak DTF terunggah",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = GeceColors.StatusSuccessText
-                                            )
-                                        }
+                                        Text(
+                                            text = stringResource(R.string.order_detail_code_label),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        StatusChip(status = order.status)
                                     }
-                                }
-                            }
-                        }
-                    }
 
-                    // 5. Catatan Pemesan
-                    if (order.catatan.isNotBlank()) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = stringResource(R.string.order_confirm_notes_section),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-
-                                Card(
-                                    shape = ShapeControl,
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
                                     Text(
-                                        text = "\u201C${order.catatan}\u201D",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        modifier = Modifier.padding(14.dp)
+                                        text = order.kode,
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            fontWeight = FontWeight.ExtraBold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+
+                                    Text(
+                                        text = Formatter.formatDateIndo(order.dibuatPada),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                         }
-                    }
 
-                    // 6. Rincian Estimasi Biaya
-                    item {
-                        Card(
-                            shape = ShapeControl,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                        // 2. Linimasa Progres Pesanan
+                        item {
+                            Card(
+                                shape = ShapeCard,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = stringResource(R.string.order_detail_cost_section),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp)
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.order_form_cost_total_label),
+                                        text = stringResource(R.string.order_detail_timeline_title),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
+
+                                    Spacer(modifier = Modifier.height(14.dp))
+
+                                    OrderTimelineView(currentStatus = order.status)
+                                }
+                            }
+                        }
+
+                        // 3. Rincian Item Produk
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = stringResource(R.string.order_detail_product_section),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+
+                                order.items.forEach { item ->
+                                    Card(
+                                        shape = ShapeCard,
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = item.namaProduk,
+                                                    style = MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(ShapePill)
+                                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "${item.jumlah} pcs",
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = FontWeight.Bold
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+
+                                            val detailBahan =
+                                                if (item.bahanNama.isNotBlank()) "Bahan: ${item.bahanNama} \u2022 " else ""
+                                            Text(
+                                                text = "${detailBahan}Warna: ${item.warnaNama} \u2022 Ukuran: ${item.ukuranLabel}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Harga Satuan: ${
+                                                        Formatter.formatRupiah(
+                                                            item.hargaSatuan
+                                                        )
+                                                    }",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = Formatter.formatRupiah(item.hargaSatuan * item.jumlah),
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 4. Pratinjau Desain
+                        if (!order.uriDesain.isNullOrBlank()) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(
-                                        text = Formatter.formatRupiah(order.total),
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        text = stringResource(R.string.order_confirm_design_section),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onBackground
                                     )
+
+                                    Card(
+                                        shape = ShapeControl,
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(14.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(60.dp)
+                                                    .clip(ShapeControl)
+                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                AsyncImage(
+                                                    model = ImageRequest.Builder(context)
+                                                        .data(order.uriDesain)
+                                                        .crossfade(true)
+                                                        .error(android.R.drawable.ic_menu_report_image)
+                                                        .placeholder(android.R.drawable.ic_menu_gallery)
+                                                        .build(),
+                                                    contentDescription = "Desain Sablon",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
+
+                                            Spacer(modifier = Modifier.width(12.dp))
+
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "Berkas Artwork Desain",
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onBackground
+                                                )
+                                                Text(
+                                                    text = "Format cetak DTF terunggah",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = GeceColors.StatusSuccessText
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 5. Catatan Pemesan
+                        if (order.catatan.isNotBlank()) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.order_confirm_notes_section),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+
+                                    Card(
+                                        shape = ShapeControl,
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "\u201C${order.catatan}\u201D",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            modifier = Modifier.padding(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // 6. Rincian Estimasi Biaya
+                        item {
+                            Card(
+                                shape = ShapeControl,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.order_detail_cost_section),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outline,
+                                        thickness = 1.dp
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.order_form_cost_total_label),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Text(
+                                            text = Formatter.formatRupiah(order.total),
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight = FontWeight.ExtraBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
                                 }
                             }
                         }

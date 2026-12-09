@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 
 data class OrderDetailUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val order: Order? = null,
     val isCancelling: Boolean = false,
     val cancelSuccessMessage: String? = null,
@@ -29,21 +30,28 @@ class OrderDetailViewModel(
     val uiState: StateFlow<OrderDetailUiState> = _uiState.asStateFlow()
 
     init {
-        loadDetail()
+        loadDetail(isRefresh = false)
     }
 
-    fun loadDetail() {
+    fun loadDetail(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.order != null
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             when (val res = orderRepository.getOrderById(orderId)) {
                 is Resource.Success -> {
                     _uiState.update {
-                        it.copy(isLoading = false, order = res.data)
+                        it.copy(isLoading = false, isRefreshing = false, order = res.data, errorMessage = null)
                     }
                 }
                 is Resource.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, errorMessage = res.message)
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = res.message)
                     }
                 }
                 is Resource.Loading -> Unit

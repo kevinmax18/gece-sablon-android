@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Email
@@ -43,8 +45,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gecesablon.app.R
+import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.ui.account.AccountViewModel
 import com.gecesablon.app.ui.components.AppTopBar
+import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.theme.GeceColors
 
 /**
@@ -69,6 +76,10 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadProfile(isRefresh = false)
+    }
 
     LaunchedEffect(uiState.logoutDone) {
         if (uiState.logoutDone) {
@@ -110,113 +121,149 @@ fun ProfileScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isProfileRefreshing,
+            onRefresh = { viewModel.loadProfile(isRefresh = true) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            // Avatar + Nama
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
+            when {
+                uiState.isProfileLoading && !uiState.hasLoadedProfile -> {
+                    LoadingState()
+                }
+                uiState.profileError != null && !uiState.hasLoadedProfile -> {
+                    ErrorState(
+                        title = stringResource(R.string.profile_load_error_title),
+                        description = uiState.profileError.orEmpty(),
+                        onRetry = { viewModel.loadProfile(isRefresh = false) }
+                    )
+                }
+                else -> {
+                    Column(
                         modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(GeceColors.Accent),
-                        contentAlignment = Alignment.Center
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = GeceColors.OnAccent,
-                            modifier = Modifier.size(32.dp)
-                        )
+                        if (uiState.profileError != null) {
+                            RefreshErrorBanner(
+                                message = uiState.profileError.orEmpty(),
+                                isRetrying = uiState.isProfileRefreshing,
+                                onRetry = { viewModel.loadProfile(isRefresh = true) },
+                                modifier = Modifier.padding(bottom = 12.dp)
+                            )
+                        }
+
+                        // Avatar + Nama + Peran
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(GeceColors.Accent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = GeceColors.OnAccent,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = uiState.name.ifBlank { stringResource(R.string.profile_name_placeholder) },
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    val roleLabel = when (uiState.role) {
+                                        Role.OWNER -> stringResource(R.string.account_badge_owner)
+                                        Role.ADMIN -> stringResource(R.string.owner_admin_role_badge)
+                                        Role.CUSTOMER, null -> stringResource(R.string.profile_role_customer)
+                                    }
+                                    Text(
+                                        text = roleLabel,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Info kontak dari GET /api/me ("—" hanya bila benar-benar null)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                ProfileInfoRow(
+                                    icon = { Icon(Icons.Default.Phone, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.profile_label_phone),
+                                    value = uiState.phone ?: stringResource(R.string.profile_placeholder_contact)
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                ProfileInfoRow(
+                                    icon = { Icon(Icons.Default.Email, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.profile_label_email),
+                                    value = uiState.email ?: stringResource(R.string.profile_placeholder_contact)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Menu
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                // Ubah Kata Sandi
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.LockReset, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.account_menu_change_password),
+                                    onClick = onNavigateToChangePassword
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                // Pengaturan (Bahasa & Tema)
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.Settings, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.menu_settings),
+                                    onClick = onNavigateToSettings
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                // Tentang Aplikasi
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.menu_about_app),
+                                    onClick = onNavigateToAbout
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                // Keluar
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.Logout, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.menu_logout),
+                                    labelColor = MaterialTheme.colorScheme.error,
+                                    onClick = viewModel::showLogoutDialog
+                                )
+                            }
+                        }
                     }
-                    Column {
-                        Text(
-                            text = uiState.name.ifBlank { stringResource(R.string.profile_name_placeholder) },
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = stringResource(R.string.profile_role_customer),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Info kontak (placeholder hingga Tahap 8)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    ProfileInfoRow(
-                        icon = { Icon(Icons.Default.Phone, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.profile_label_phone),
-                        value = stringResource(R.string.profile_placeholder_contact)
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    ProfileInfoRow(
-                        icon = { Icon(Icons.Default.Email, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.profile_label_email),
-                        value = stringResource(R.string.profile_placeholder_contact)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Menu
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    // Ubah Kata Sandi
-                    ProfileMenuRow(
-                        icon = { Icon(Icons.Default.LockReset, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.account_menu_change_password),
-                        onClick = onNavigateToChangePassword
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    // Pengaturan (Bahasa & Tema)
-                    ProfileMenuRow(
-                        icon = { Icon(Icons.Default.Settings, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.menu_settings),
-                        onClick = onNavigateToSettings
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    // Tentang Aplikasi
-                    ProfileMenuRow(
-                        icon = { Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.menu_about_app),
-                        onClick = onNavigateToAbout
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    // Keluar
-                    ProfileMenuRow(
-                        icon = { Icon(Icons.Default.Logout, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
-                        label = stringResource(R.string.menu_logout),
-                        labelColor = MaterialTheme.colorScheme.error,
-                        onClick = viewModel::showLogoutDialog
-                    )
                 }
             }
         }

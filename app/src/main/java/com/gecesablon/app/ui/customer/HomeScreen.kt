@@ -55,8 +55,10 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.ProductCard
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.TopBarStandardActions
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -148,338 +150,364 @@ fun CustomerHomeScreen(
             }
         }
     ) { innerPadding ->
-        LazyColumn(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.refresh(isPullRefresh = true) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(innerPadding)
         ) {
-            // 1. Tag & Headline Sambutan
-            item {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 12.dp,
+                    end = 16.dp,
+                    bottom = 16.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // 1. Tag & Headline Sambutan
+                item {
+                    Column {
+                        Row(
                             modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(GeceColors.Accent)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(GeceColors.Accent)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.home_badge_specialist),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
                         Text(
-                            text = stringResource(R.string.home_badge_specialist),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
-                            ),
+                            text = stringResource(R.string.home_welcome_title),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = stringResource(R.string.home_welcome_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = stringResource(R.string.home_welcome_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = stringResource(R.string.home_welcome_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
-            }
 
-            // 2. Banner Utama Sablon DTF Kaos & Polo (Hitam)
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShapeCard)
-                        .background(GeceColors.HighlightContainer)
-                        .padding(16.dp)
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.home_banner_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                                fontSize = 10.sp
-                            ),
-                            color = GeceColors.HighlightAccent
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = stringResource(R.string.home_banner_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = GeceColors.OnHighlight
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = stringResource(R.string.home_banner_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = GeceColors.OnHighlightMuted
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = { onNavigateToCatalog(null) },
-                                shape = ShapeControl,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = GeceColors.Accent,
-                                    contentColor = GeceColors.OnAccent
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_banner_btn),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .clip(ShapeBadge)
-                                    .background(GeceColors.Accent)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_banner_tag),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = GeceColors.OnAccent
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. Kategori Produk
-            item {
-                Column {
-                    Text(
-                        text = stringResource(R.string.home_category_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = stringResource(R.string.home_category_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // 2. Banner Utama Sablon DTF Kaos & Polo (Hitam)
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShapeCard)
+                            .background(GeceColors.HighlightContainer)
+                            .padding(16.dp)
                     ) {
-                        uiState.categories.forEach { cat ->
-                            CategoryCard(
-                                title = cat.nama,
-                                subtitle = stringResource(R.string.home_category_title),
-                                modifier = Modifier.weight(1f),
-                                onClick = { onNavigateToCatalog(cat.id) }
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.home_banner_badge),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                    fontSize = 10.sp
+                                ),
+                                color = GeceColors.HighlightAccent
                             )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = stringResource(R.string.home_banner_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = GeceColors.OnHighlight
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Text(
+                                text = stringResource(R.string.home_banner_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = GeceColors.OnHighlightMuted
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Button(
+                                    onClick = { onNavigateToCatalog(null) },
+                                    shape = ShapeControl,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = GeceColors.Accent,
+                                        contentColor = GeceColors.OnAccent
+                                    ),
+                                    contentPadding = PaddingValues(
+                                        horizontal = 14.dp,
+                                        vertical = 8.dp
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.home_banner_btn),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .clip(ShapeBadge)
+                                        .background(GeceColors.Accent)
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.home_banner_tag),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = GeceColors.OnAccent
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            }
 
-            // 4. Portofolio Kami / Produk Unggulan
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                // 3. Kategori Produk
+                item {
+                    Column {
                         Text(
-                            text = stringResource(R.string.home_portfolio_title),
+                            text = stringResource(R.string.home_category_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = stringResource(R.string.home_portfolio_subtitle),
+                            text = stringResource(R.string.home_category_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { onNavigateToCatalog(null) }
-                            .padding(4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_see_all),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-            }
-
-            // Grid Produk Unggulan (Pasangan 2-Kolom)
-            when {
-                uiState.isLoading -> {
-                    item {
-                        LoadingView(modifier = Modifier.fillMaxWidth().height(160.dp))
-                    }
-                }
-                uiState.errorMessage != null -> {
-                    item {
-                        ErrorView(
-                            message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                            onRetry = { viewModel.loadFeaturedProducts() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                else -> {
-                    val chunked = uiState.featuredProducts.chunked(2)
-                    items(chunked) { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            ProductCard(
-                                title = pair[0].nama,
-                                materialSubtitle = pair[0].bahan,
-                                priceFormatted = Formatter.formatRupiah(pair[0].hargaDasar),
-                                imageUrl = pair[0].gambarUrl,
-                                onClick = { onProductClick(pair[0].id) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (pair.size > 1) {
-                                ProductCard(
-                                    title = pair[1].nama,
-                                    materialSubtitle = pair[1].bahan,
-                                    priceFormatted = Formatter.formatRupiah(pair[1].hargaDasar),
-                                    imageUrl = pair[1].gambarUrl,
-                                    onClick = { onProductClick(pair[1].id) },
-                                    modifier = Modifier.weight(1f)
+                            uiState.categories.forEach { cat ->
+                                CategoryCard(
+                                    title = cat.nama,
+                                    subtitle = stringResource(R.string.home_category_title),
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigateToCatalog(cat.id) }
                                 )
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
                 }
-            }
 
-            // 5. Konsultasi Gratis WhatsApp
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(ShapeCard)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, MaterialTheme.colorScheme.outline, ShapeCard)
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                // 4. Portofolio Kami / Produk Unggulan
+                item {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(ShapeControl)
-                                .background(GeceColors.Accent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChatBubbleOutline,
-                                contentDescription = null,
-                                tint = GeceColors.OnAccent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.home_consultation_title),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                text = stringResource(R.string.home_portfolio_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = stringResource(R.string.home_consultation_subtitle),
+                                text = stringResource(R.string.home_portfolio_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable { onNavigateToCatalog(null) }
+                                .padding(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_see_all),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+                }
+
+                // Grid Produk Unggulan (Pasangan 2-Kolom)
+                when {
+                    uiState.isLoading && uiState.featuredProducts.isEmpty() -> {
+                        item {
+                            LoadingView(modifier = Modifier.fillMaxWidth().height(160.dp))
+                        }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Button(
-                        onClick = {
-                            WhatsAppIntent.openChat(
-                                context = context,
-                                phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
-                                message = context.getString(R.string.whatsapp_msg_consultation)
+                    uiState.errorMessage != null && uiState.featuredProducts.isEmpty() -> {
+                        item {
+                            ErrorView(
+                                message = uiState.errorMessage
+                                    ?: stringResource(R.string.state_error_desc),
+                                onRetry = { viewModel.loadFeaturedProducts(isRefresh = false) },
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        },
-                        shape = ShapeControl,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = GeceColors.PrimaryInk,
-                            contentColor = GeceColors.Background
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        }
+                    }
+
+                    else -> {
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.refresh(isPullRefresh = true) }
+                                )
+                            }
+                        }
+                        val chunked = uiState.featuredProducts.chunked(2)
+                        items(chunked) { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ProductCard(
+                                    title = pair[0].nama,
+                                    materialSubtitle = pair[0].bahan,
+                                    priceFormatted = Formatter.formatRupiah(pair[0].hargaDasar),
+                                    imageUrl = pair[0].gambarUrl,
+                                    onClick = { onProductClick(pair[0].id) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (pair.size > 1) {
+                                    ProductCard(
+                                        title = pair[1].nama,
+                                        materialSubtitle = pair[1].bahan,
+                                        priceFormatted = Formatter.formatRupiah(pair[1].hargaDasar),
+                                        imageUrl = pair[1].gambarUrl,
+                                        onClick = { onProductClick(pair[1].id) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. Konsultasi Gratis WhatsApp
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShapeCard)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeCard)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = stringResource(R.string.home_consultation_btn),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Default.Chat,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(ShapeControl)
+                                    .background(GeceColors.Accent),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ChatBubbleOutline,
+                                    contentDescription = null,
+                                    tint = GeceColors.OnAccent,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.home_consultation_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_consultation_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button(
+                            onClick = {
+                                WhatsAppIntent.openChat(
+                                    context = context,
+                                    phoneNumber = BuildConfig.NOMOR_WA_WORKSHOP,
+                                    message = context.getString(R.string.whatsapp_msg_consultation)
+                                )
+                            },
+                            shape = ShapeControl,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GeceColors.PrimaryInk,
+                                contentColor = GeceColors.Background
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_consultation_btn),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Default.Chat,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }

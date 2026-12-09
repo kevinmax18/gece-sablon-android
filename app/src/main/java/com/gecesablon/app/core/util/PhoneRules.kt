@@ -10,7 +10,7 @@ package com.gecesablon.app.core.util
  * 2. Validasi:
  *    - Wajib diisi (tidak boleh kosong/blank).
  *    - Hanya angka (setelah normalisasi karakter non-digit buangan).
- *    - Diawali angka '0'.
+ *    - Wajib diawali "08" setelah normalisasi (menolak awalan 0 lain seperti 021).
  *    - Panjang tepat 10-14 digit.
  *
  * 3. Pesan error per kasus yang jelas.
@@ -69,8 +69,8 @@ object PhoneRules {
             return "Nomor HP hanya boleh berisi angka."
         }
 
-        if (!normalized.startsWith("0")) {
-            return "Nomor HP harus diawali dengan angka 0."
+        if (!normalized.startsWith("08")) {
+            return "Nomor HP harus diawali 08, +62, atau 62."
         }
 
         if (normalized.length < 10) {

@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 data class OwnerTransactionDetailUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val transaction: Transaction? = null,
     val showDeleteDialog: Boolean = false,
     val isDeleted: Boolean = false,
@@ -42,26 +43,37 @@ class OwnerTransactionDetailViewModel(
         }
     }
 
-    fun loadTransaction() {
+    fun loadTransaction(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.transaction != null
         viewModelScope.launch {
             val session = currentSession ?: sessionStore.session.firstOrNull()
             currentSession = session
 
             if (session == null || session.role != Role.OWNER) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
+                    it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
                 }
                 return@launch
             }
 
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val result = financeRepository.getTransactionById(transactionId, session)
             when (result) {
                 is Resource.Success -> {
-                    _uiState.update { it.copy(isLoading = false, transaction = result.data) }
+                    _uiState.update {
+                        it.copy(isLoading = false, isRefreshing = false, transaction = result.data, errorMessage = null)
+                    }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    _uiState.update {
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = result.message)
+                    }
                 }
                 else -> {}
             }

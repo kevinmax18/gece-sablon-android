@@ -6,6 +6,8 @@ import com.gecesablon.app.core.network.MappedApiError
 import com.gecesablon.app.core.network.MultipartImageHelper
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
@@ -25,18 +27,24 @@ import okhttp3.RequestBody.Companion.toRequestBody
  */
 class RemoteWelcomeSlideRepository(
     private val api: GeceRemoteApi,
-    private val context: Context
+    private val context: Context,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : WelcomeSlideRepository {
 
     private val refreshTrigger = MutableStateFlow(0)
 
     override fun getActiveSlidesFlow(): Flow<Resource<List<WelcomeSlide>>> = flow {
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            val result = safeApiCall { api.getActiveWelcomeSlides() }
-            when (result) {
-                is Resource.Success -> emit(Resource.Success(result.data.map { it.toDomain() }))
-                is Resource.Error -> emit(Resource.Error(result.message))
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            when (val result = safeApiCall { api.getActiveWelcomeSlides() }) {
+                is Resource.Success -> {
+                    hasData = true
+                    emit(Resource.Success(result.data.map { it.toDomain() }))
+                }
+                is Resource.Error -> emit(Resource.Error(result.message, result.fieldErrors))
                 is Resource.Loading -> Unit
             }
         }
@@ -47,12 +55,17 @@ class RemoteWelcomeSlideRepository(
             emit(Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden)))
             return@flow
         }
+        var hasData = false
         refreshTrigger.collect {
-            emit(Resource.Loading)
-            val result = safeApiCall { api.getStaffWelcomeSlides() }
-            when (result) {
-                is Resource.Success -> emit(Resource.Success(result.data.map { it.toDomain() }))
-                is Resource.Error -> emit(Resource.Error(result.message))
+            if (!hasData) {
+                emit(Resource.Loading)
+            }
+            when (val result = safeApiCall { api.getStaffWelcomeSlides() }) {
+                is Resource.Success -> {
+                    hasData = true
+                    emit(Resource.Success(result.data.map { it.toDomain() }))
+                }
+                is Resource.Error -> emit(Resource.Error(result.message, result.fieldErrors))
                 is Resource.Loading -> Unit
             }
         }
@@ -90,9 +103,10 @@ class RemoteWelcomeSlideRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.WELCOME_SLIDES)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -114,9 +128,10 @@ class RemoteWelcomeSlideRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.WELCOME_SLIDES)
                 Resource.Success(result.data.toDomain())
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -134,9 +149,10 @@ class RemoteWelcomeSlideRepository(
         return when (result) {
             is Resource.Success -> {
                 refreshTrigger.value++
+                dataRefreshManager.markStale(DataSourceKey.WELCOME_SLIDES)
                 Resource.Success(result.data.map { it.toDomain() })
             }
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -148,6 +164,7 @@ class RemoteWelcomeSlideRepository(
         val result = safeApiCallUnit { api.deleteWelcomeSlide(id) }
         if (result is Resource.Success) {
             refreshTrigger.value++
+            dataRefreshManager.markStale(DataSourceKey.WELCOME_SLIDES)
         }
         return result
     }

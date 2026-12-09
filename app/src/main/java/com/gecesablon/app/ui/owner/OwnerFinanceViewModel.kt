@@ -30,6 +30,8 @@ import kotlinx.coroutines.launch
 
 data class OwnerFinanceUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val hasLoadedData: Boolean = false,
     val selectedPeriod: FinancePeriod = FinancePeriod.BULAN_INI,
     val customStartDate: Long? = null,
     val customEndDate: Long? = null,
@@ -120,19 +122,20 @@ class OwnerFinanceViewModel(
         }
     }
 
-    fun loadFinance() {
+    fun loadFinance(isRefresh: Boolean = false) {
+        val state = _uiState.value
+        val hasData = state.hasLoadedData
         viewModelScope.launch {
             val session = currentSession ?: sessionStore.session.firstOrNull()
             currentSession = session
 
             if (session == null || session.role != Role.OWNER) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
+                    it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi tidak valid atau bukan Owner.")
                 }
                 return@launch
             }
 
-            val state = _uiState.value
             val currentRange: DateRange = try {
                 PeriodRules.getPeriodRange(
                     period = state.selectedPeriod,
@@ -140,7 +143,7 @@ class OwnerFinanceViewModel(
                     customEnd = state.customEndDate
                 )
             } catch (e: IllegalArgumentException) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message) }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = e.message) }
                 return@launch
             }
 
@@ -156,7 +159,8 @@ class OwnerFinanceViewModel(
 
             _uiState.update {
                 it.copy(
-                    isLoading = true,
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
                     errorMessage = null,
                     currentRange = currentRange,
                     comparisonRange = compRange
@@ -170,8 +174,25 @@ class OwnerFinanceViewModel(
                 financeRepository.getSixMonthTrend(session),
                 orderRepository.getAllOrders(session)
             ) { currentTxRes, compTxRes, trendRes, ordersRes ->
-                val orders = (ordersRes as? Resource.Success<List<Order>>)?.data ?: emptyList()
-                val currentTxs = (currentTxRes as? Resource.Success<List<Transaction>>)?.data ?: emptyList()
+                val firstError = listOf(currentTxRes, ordersRes, trendRes, compTxRes)
+                    .filterIsInstance<Resource.Error>()
+                    .firstOrNull()
+                if (firstError != null) {
+                    _uiState.update { st ->
+                        st.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            errorMessage = firstError.message
+                        )
+                    }
+                    return@combine
+                }
+                if (currentTxRes !is Resource.Success || ordersRes !is Resource.Success) {
+                    return@combine
+                }
+
+                val orders = ordersRes.data
+                val currentTxs = currentTxRes.data
                 val compTxs = (compTxRes as? Resource.Success<List<Transaction>>)?.data ?: emptyList()
                 val trend = (trendRes as? Resource.Success<SixMonthTrend>)?.data
 
@@ -218,6 +239,8 @@ class OwnerFinanceViewModel(
                 _uiState.update { st ->
                     st.copy(
                         isLoading = false,
+                        isRefreshing = false,
+                        hasLoadedData = true,
                         totalPemasukan = totalIncome,
                         totalPengeluaran = totalExpense,
                         labaRugi = netProfit,

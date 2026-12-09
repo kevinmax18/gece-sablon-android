@@ -9,10 +9,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
 import com.gecesablon.app.core.di.AppContainer
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.owner.OwnerAccountScreen
 import com.gecesablon.app.ui.owner.OwnerAdminAccountsScreen
 import com.gecesablon.app.ui.owner.OwnerAdminDetailScreen
@@ -39,7 +41,9 @@ import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductsViewModel
 import com.gecesablon.app.ui.staff.StaffOrdersScreen
+import com.gecesablon.app.ui.staff.StaffOrdersViewModel
 import com.gecesablon.app.ui.staff.StaffProcessScreen
+import com.gecesablon.app.ui.staff.StaffProcessViewModel
 
 /**
  * NavGraph untuk alur peran Owner / Pemilik Workshop.
@@ -66,6 +70,13 @@ fun NavGraphBuilder.ownerNavGraph(
                     stockRepository = appContainer.stockRepository,
                     sessionStore = appContainer.sessionStore
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                DataSourceKey.FINANCE,
+                DataSourceKey.STOCK,
+                onRefresh = { dashboardViewModel.loadDashboard(isRefresh = true) }
             )
             OwnerDashboardScreen(
                 viewModel = dashboardViewModel,
@@ -118,7 +129,19 @@ fun NavGraphBuilder.ownerNavGraph(
 
         // Tab Pesanan (pakai StaffOrdersScreen yang sudah ada dengan header Owner)
         composable(Routes.OWNER_ORDERS) {
+            val ordersViewModel: StaffOrdersViewModel = viewModel(
+                factory = StaffOrdersViewModel.factory(
+                    orderRepository = appContainer.orderRepository,
+                    sessionStore = appContainer.sessionStore
+                )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { ordersViewModel.loadOrders(isRefresh = true) }
+            )
             StaffOrdersScreen(
+                viewModel = ordersViewModel,
                 isOwner = true,
                 onNavigateToDetail = { orderId ->
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
@@ -137,7 +160,19 @@ fun NavGraphBuilder.ownerNavGraph(
 
         // Tab Proses (pakai StaffProcessScreen yang sudah ada dengan header Owner)
         composable(Routes.OWNER_PROCESS) {
+            val processViewModel: StaffProcessViewModel = viewModel(
+                factory = StaffProcessViewModel.factory(
+                    orderRepository = appContainer.orderRepository,
+                    sessionStore = appContainer.sessionStore
+                )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.ORDERS,
+                onRefresh = { processViewModel.loadProcessOrders(isRefresh = true) }
+            )
             StaffProcessScreen(
+                viewModel = processViewModel,
                 isOwner = true,
                 onNavigateToDetail = { orderId ->
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
@@ -162,6 +197,12 @@ fun NavGraphBuilder.ownerNavGraph(
                     orderRepository = appContainer.orderRepository,
                     sessionStore = appContainer.sessionStore
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.FINANCE,
+                DataSourceKey.ORDERS,
+                onRefresh = { financeViewModel.loadFinance(isRefresh = true) }
             )
             OwnerFinanceScreen(
                 viewModel = financeViewModel,
@@ -277,6 +318,11 @@ fun NavGraphBuilder.ownerNavGraph(
                     transactionId = txId
                 )
             )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.FINANCE,
+                onRefresh = { txDetailViewModel.loadTransaction(isRefresh = true) }
+            )
             OwnerTransactionDetailScreen(
                 viewModel = txDetailViewModel,
                 onNavigateBack = { navController.popBackStack() },
@@ -297,6 +343,12 @@ fun NavGraphBuilder.ownerNavGraph(
                     orderRepository = appContainer.orderRepository,
                     sessionStore = appContainer.sessionStore
                 )
+            )
+            RefreshOnResumeEffect(
+                refreshManager = appContainer.dataRefreshManager,
+                DataSourceKey.FINANCE,
+                DataSourceKey.ORDERS,
+                onRefresh = { reportViewModel.loadReport(isRefresh = true) }
             )
             OwnerReportScreen(
                 viewModel = reportViewModel,
@@ -327,6 +379,12 @@ fun NavGraphBuilder.ownerNavGraph(
                         categoryRepository = appContainer.categoryRepository,
                         sessionStore = appContainer.sessionStore
                     )
+                )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.PRODUCTS,
+                    DataSourceKey.CATEGORIES,
+                    onRefresh = { productsViewModel.refresh() }
                 )
                 OwnerProductsScreen(
                     viewModel = productsViewModel,
@@ -372,6 +430,11 @@ fun NavGraphBuilder.ownerNavGraph(
                         productId = prodId
                     )
                 )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.CATEGORIES,
+                    onRefresh = { formViewModel.reloadCurrentCategoryVariants() }
+                )
                 OwnerProductFormScreen(
                     viewModel = formViewModel,
                     onNavigateBack = { navController.popBackStack() },
@@ -395,6 +458,11 @@ fun NavGraphBuilder.ownerNavGraph(
                         accountRepository = appContainer.accountRepository,
                         sessionStore = appContainer.sessionStore
                     )
+                )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.ADMINS,
+                    onRefresh = { adminAccountsViewModel.loadAdmins(isRefresh = true) }
                 )
                 OwnerAdminAccountsScreen(
                     viewModel = adminAccountsViewModel,
@@ -449,6 +517,11 @@ fun NavGraphBuilder.ownerNavGraph(
                         accountId = adminId
                     )
                 )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.ADMINS,
+                    onRefresh = { adminDetailViewModel.loadDetail(isRefresh = true) }
+                )
                 OwnerAdminDetailScreen(
                     viewModel = adminDetailViewModel,
                     onNavigateBack = { navController.popBackStack() }
@@ -469,6 +542,12 @@ fun NavGraphBuilder.ownerNavGraph(
                         categoryRepository = appContainer.categoryRepository,
                         sessionStore = appContainer.sessionStore
                     )
+                )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.CATEGORIES,
+                    DataSourceKey.PRODUCTS,
+                    onRefresh = { categoriesViewModel.refresh() }
                 )
                 OwnerCategoriesScreen(
                     viewModel = categoriesViewModel,
@@ -498,6 +577,11 @@ fun NavGraphBuilder.ownerNavGraph(
                         sessionStore = appContainer.sessionStore,
                         categoryId = categoryId
                     )
+                )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.CATEGORIES,
+                    onRefresh = { variantsViewModel.loadCategory(isRefresh = true) }
                 )
                 OwnerCategoryVariantsScreen(
                     viewModel = variantsViewModel,

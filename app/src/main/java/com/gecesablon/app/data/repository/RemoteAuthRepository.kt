@@ -1,41 +1,63 @@
 package com.gecesablon.app.data.repository
 
+import com.gecesablon.app.core.network.ApiCallOutcome
+import com.gecesablon.app.core.network.MappedApiError
 import com.gecesablon.app.core.network.safeApiCall
+import com.gecesablon.app.core.network.safeApiCallDetailed
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.network.safeApiCallUnitDetailed
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.remote.GeceRemoteApi
+import com.gecesablon.app.data.remote.dto.ChangePasswordRequestDto
+import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
+import com.gecesablon.app.data.remote.dto.ResendOtpRequestDto
+import com.gecesablon.app.data.remote.dto.ResetPasswordRequestDto
+import com.gecesablon.app.data.remote.dto.VerifyEmailRequestDto
 
 /**
  * Implementasi riil AuthRepository yang terhubung ke REST API Laravel via GeceRemoteApi.
  * Role akun ditentukan sepenuhnya oleh server.
- * Repository ini tidak menyimpan sesi secara mandiri karena penyimpanan sesi dilakukan oleh ViewModel pemanggil.
+ * Repository ini tidak menyimpan sesi, email, OTP, atau kata sandi secara mandiri.
  */
 class RemoteAuthRepository(
     private val api: GeceRemoteApi
 ) : AuthRepository {
 
-    override suspend fun login(identifier: String, password: String): Resource<Session> {
+    override suspend fun login(email: String, password: String): LoginResult {
         val request = LoginRequestDto(
-            login = identifier,
+            login = email,
             password = password
         )
 
-        return when (val result = safeApiCall { api.login(request) }) {
-            is Resource.Loading -> Resource.Loading
-            is Resource.Error -> Resource.Error(result.message)
-            is Resource.Success -> {
-                val data = result.data
+        return when (
+            val outcome = safeApiCallDetailed(isPublicAuthEndpoint = true) { api.login(request) }
+        ) {
+            is ApiCallOutcome.Error -> {
+                val mapped = outcome.mapped
+                if (mapped is MappedApiError.EmailNotVerified) {
+                    LoginResult.EmailNotVerified(
+                        OtpChallenge(
+                            emailMasked = mapped.emailMasked,
+                            resendAfterSeconds = mapped.resendAfterSeconds
+                        )
+                    )
+                } else {
+                    LoginResult.Error(outcome.message)
+                }
+            }
+            is ApiCallOutcome.Success -> {
+                val data = outcome.data
                 val role = try {
                     Role.valueOf(data.user.role.uppercase())
-                } catch (e: IllegalArgumentException) {
-                    return Resource.Error("Peran akun tidak dikenal.")
+                } catch (_: IllegalArgumentException) {
+                    return LoginResult.Error("Peran akun tidak dikenal.")
                 }
 
-                Resource.Success(
+                LoginResult.Success(
                     Session(
                         token = data.token,
                         role = role,
@@ -52,7 +74,7 @@ class RemoteAuthRepository(
         phone: String,
         email: String,
         password: String
-    ): Resource<Session> {
+    ): Resource<OtpChallenge> {
         val request = RegisterRequestDto(
             name = name,
             phone = phone,
@@ -60,27 +82,149 @@ class RemoteAuthRepository(
             password = password
         )
 
-        return when (val result = safeApiCall { api.register(request) }) {
-            is Resource.Loading -> Resource.Loading
-            is Resource.Error -> Resource.Error(result.message)
-            is Resource.Success -> {
-                val data = result.data
-                // Registrasi via API selalu menghasilkan akun pelanggan (CUSTOMER)
+        return when (
+            val outcome = safeApiCallDetailed(isPublicAuthEndpoint = true) { api.register(request) }
+        ) {
+            is ApiCallOutcome.Error -> Resource.Error(
+                message = outcome.message,
+                fieldErrors = outcome.fieldErrors,
+                isOtpInvalid = outcome.mapped is MappedApiError.OtpInvalid,
+                isOtpCancelled = outcome.mapped is MappedApiError.OtpTooManyAttempts
+            )
+            is ApiCallOutcome.Success -> {
                 Resource.Success(
-                    Session(
-                        token = data.token,
-                        role = Role.CUSTOMER,
-                        name = data.user.name,
-                        userId = data.user.id.toString()
+                    OtpChallenge(
+                        emailMasked = outcome.data.emailMasked,
+                        resendAfterSeconds = outcome.data.resendAfter.coerceAtLeast(0)
                     )
                 )
             }
         }
     }
 
+    override suspend fun getProfile(): Resource<UserProfile> {
+        return when (val result = safeApiCall { api.getMe() }) {
+            is Resource.Loading -> Resource.Loading
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
+            is Resource.Success -> {
+                val dto = result.data
+                val role = try {
+                    Role.valueOf(dto.role.trim().uppercase())
+                } catch (_: IllegalArgumentException) {
+                    return Resource.Error("Peran akun tidak dikenal.")
+                }
+                Resource.Success(
+                    UserProfile(
+                        id = dto.id.toString(),
+                        name = dto.name,
+                        email = dto.email,
+                        phone = dto.phone,
+                        role = role
+                    )
+                )
+            }
+        }
+    }
+
+    override suspend fun verifyEmail(email: String, code: String): VerifyOtpResult {
+        val request = VerifyEmailRequestDto(email = email, code = code)
+        return when (
+            val outcome = safeApiCallUnitDetailed(isPublicAuthEndpoint = true) { api.verifyEmail(request) }
+        ) {
+            is ApiCallOutcome.Success -> VerifyOtpResult.Success
+            is ApiCallOutcome.Error -> {
+                when (val mapped = outcome.mapped) {
+                    is MappedApiError.OtpTooManyAttempts -> VerifyOtpResult.CodeCancelled(outcome.message)
+                    is MappedApiError.RateLimited -> VerifyOtpResult.RateLimited(
+                        retryAfterSeconds = mapped.retryAfterSeconds,
+                        message = outcome.message
+                    )
+                    else -> VerifyOtpResult.Error(
+                        message = outcome.message,
+                        fieldErrors = outcome.fieldErrors,
+                        isOtpInvalid = mapped is MappedApiError.OtpInvalid
+                    )
+                }
+            }
+        }
+    }
+
+    override suspend fun resendEmailVerification(email: String): ResendOtpResult {
+        val request = ResendOtpRequestDto(email = email)
+        return when (
+            val outcome = safeApiCallDetailed(isPublicAuthEndpoint = true) {
+                api.resendEmailVerification(request)
+            }
+        ) {
+            is ApiCallOutcome.Success -> {
+                ResendOtpResult.Success(
+                    OtpChallenge(
+                        emailMasked = outcome.data.emailMasked,
+                        resendAfterSeconds = outcome.data.resendAfter.coerceAtLeast(0)
+                    )
+                )
+            }
+            is ApiCallOutcome.Error -> {
+                val mapped = outcome.mapped
+                if (mapped is MappedApiError.OtpResendTooSoon) {
+                    ResendOtpResult.TooSoon(
+                        retryAfterSeconds = mapped.retryAfterSeconds,
+                        message = outcome.message
+                    )
+                } else {
+                    ResendOtpResult.Error(outcome.message)
+                }
+            }
+        }
+    }
+
+    override suspend fun forgotPassword(email: String): Resource<Int> {
+        val request = ForgotPasswordRequestDto(email = email)
+        return when (
+            val outcome = safeApiCallDetailed(isPublicAuthEndpoint = true) {
+                api.forgotPassword(request)
+            }
+        ) {
+            is ApiCallOutcome.Success -> {
+                Resource.Success(outcome.data.resendAfter.coerceAtLeast(0))
+            }
+            is ApiCallOutcome.Error -> Resource.Error(
+                message = outcome.message,
+                fieldErrors = outcome.fieldErrors,
+                isOtpInvalid = outcome.mapped is MappedApiError.OtpInvalid,
+                isOtpCancelled = outcome.mapped is MappedApiError.OtpTooManyAttempts
+            )
+        }
+    }
+
+    override suspend fun resetPassword(
+        email: String,
+        code: String,
+        password: String,
+        passwordConfirmation: String
+    ): Resource<Unit> {
+        val request = ResetPasswordRequestDto(
+            email = email,
+            code = code,
+            password = password,
+            passwordConfirmation = passwordConfirmation
+        )
+        return when (
+            val outcome = safeApiCallUnitDetailed(isPublicAuthEndpoint = true) {
+                api.resetPassword(request)
+            }
+        ) {
+            is ApiCallOutcome.Success -> Resource.Success(Unit)
+            is ApiCallOutcome.Error -> Resource.Error(
+                message = outcome.message,
+                fieldErrors = outcome.fieldErrors,
+                isOtpInvalid = outcome.mapped is MappedApiError.OtpInvalid,
+                isOtpCancelled = outcome.mapped is MappedApiError.OtpTooManyAttempts
+            )
+        }
+    }
+
     override suspend fun logout() {
-        // Best-effort: kirim permohonan pembatalan token ke endpoint server,
-        // error apa pun diabaikan agar tidak pernah melempar exception keluar repository
         try {
             safeApiCallUnit { api.logout() }
         } catch (_: Exception) {
@@ -91,8 +235,16 @@ class RemoteAuthRepository(
     override suspend fun changePassword(
         actor: Session,
         oldPassword: String,
-        newPassword: String
+        newPassword: String,
+        confirmPassword: String
     ): Resource<Unit> {
-        return Resource.Error("Fitur ubah kata sandi belum tersedia di server.")
+        val request = ChangePasswordRequestDto(
+            currentPassword = oldPassword,
+            password = newPassword,
+            passwordConfirmation = confirmPassword
+        )
+        return safeApiCallUnit {
+            api.changePassword(request)
+        }
     }
 }

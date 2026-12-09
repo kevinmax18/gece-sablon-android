@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import com.gecesablon.app.R
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.OwnerHeader
 import androidx.compose.foundation.layout.aspectRatio
 import com.gecesablon.app.core.util.ImageRatioRules
@@ -219,42 +221,50 @@ fun WelcomeSlidesManageScreen(
             }
         }
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingState(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    message = stringResource(R.string.state_loading)
-                )
-            }
-            uiState.loadError != null -> {
-                ErrorState(
-                    title = stringResource(R.string.state_error_title),
-                    description = uiState.loadError ?: stringResource(R.string.state_error_desc),
-                    onRetry = { viewModel.observeSlides() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            }
-            uiState.slides.isEmpty() -> {
-                EmptyState(
-                    title = stringResource(R.string.welcome_slides_empty_title),
-                    description = stringResource(R.string.welcome_slides_empty_subtitle),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.observeSlides(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                uiState.isLoading && uiState.slides.isEmpty() -> {
+                    LoadingState(
+                        modifier = Modifier.fillMaxSize(),
+                        message = stringResource(R.string.state_loading)
+                    )
+                }
+                uiState.loadError != null && uiState.slides.isEmpty() -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.loadError ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.observeSlides(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                uiState.slides.isEmpty() -> {
+                    EmptyState(
+                        title = stringResource(R.string.welcome_slides_empty_title),
+                        description = stringResource(R.string.welcome_slides_empty_subtitle),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (uiState.loadError != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.loadError.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.observeSlides(isRefresh = true) }
+                                )
+                            }
+                        }
                     itemsIndexed(uiState.slides, key = { _, item -> item.id }) { index, slide ->
                         Card(
                             shape = ShapeCard,
@@ -327,6 +337,7 @@ fun WelcomeSlidesManageScreen(
                     }
                 }
             }
+        }
         }
     }
 }

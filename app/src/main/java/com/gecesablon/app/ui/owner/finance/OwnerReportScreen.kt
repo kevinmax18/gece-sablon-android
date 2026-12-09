@@ -67,8 +67,10 @@ import com.gecesablon.app.ui.components.AppButtonVariant
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
 import com.gecesablon.app.ui.components.GeceButton
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.owner.components.ExpenseBreakdownCard
 import com.gecesablon.app.ui.owner.components.FinanceHeroCard
 import com.gecesablon.app.ui.owner.components.FinanceSummaryCards
@@ -151,271 +153,313 @@ fun OwnerReportScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        LazyColumn(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadReport(isRefresh = true) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(innerPadding)
         ) {
-            // 2. Judul "Laporan Keuangan" & Subjudul
-            item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.owner_report_title),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.owner_report_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            when {
+                uiState.isLoading && !uiState.hasLoadedData -> {
+                    LoadingState(modifier = Modifier.fillMaxSize())
+                }
+
+                uiState.errorMessage != null && !uiState.hasLoadedData -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.errorMessage
+                            ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadReport(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
-            }
 
-            // 3. Kartu Info: Khusus Owner
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ShapeCard,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(GeceColors.OnAccent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = GeceColors.Accent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.owner_report_info_banner),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // 4. Chip periode dan bilah "Periode Laporan: <tanggal mulai> - <tanggal akhir>"
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    val periods = listOf(
-                        FinancePeriod.BULAN_INI to stringResource(R.string.owner_finance_period_this_month),
-                        FinancePeriod.BULAN_LALU to stringResource(R.string.owner_finance_period_last_month),
-                        FinancePeriod.HARI_7 to stringResource(R.string.owner_finance_period_7days),
-                        FinancePeriod.HARI_30 to stringResource(R.string.owner_finance_period_30days),
-                        FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
-                    )
-
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(periods) { (period, label) ->
-                            FilterChip(
-                                selected = uiState.selectedPeriod == period,
-                                onClick = {
-                                    if (period == FinancePeriod.CUSTOM) {
-                                        showDateRangePicker = true
-                                    } else {
-                                        viewModel.onPeriodChange(period)
-                                    }
-                                },
-                                label = { Text(label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = GeceColors.Accent,
-                                    selectedLabelColor = GeceColors.OnAccent,
-                                    containerColor = GeceColors.Surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
-                        }
-                    }
-
-                    // Bilah Periode Laporan
-                    if (uiState.currentRange != null) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = ShapeControl,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.owner_report_period_bar,
-                                        Formatter.formatDateIndo(uiState.currentRange!!.startMillis),
-                                        Formatter.formatDateIndo(uiState.currentRange!!.endMillis)
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
+                        if (uiState.errorMessage != null) {
+                            item {
+                                RefreshErrorBanner(
+                                    message = uiState.errorMessage.orEmpty(),
+                                    isRetrying = uiState.isRefreshing,
+                                    onRetry = { viewModel.loadReport(isRefresh = true) }
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            // Konten Laporan
-            if (uiState.isLoading) {
-                item { LoadingState() }
-            } else if (uiState.errorMessage != null) {
-                item {
-                    ErrorState(
-                        description = uiState.errorMessage ?: "",
-                        onRetry = { viewModel.loadReport() }
-                    )
-                }
-            } else {
-                // 5. FinanceHeroCard, FinanceSummaryCards, Kinerja Finansial, ExpenseBreakdownCard, IncomeSourceCard
-                item {
-                    FinanceHeroCard(
-                        totalPemasukan = uiState.totalPemasukan,
-                        totalPengeluaran = uiState.totalPengeluaran,
-                        labaRugi = uiState.labaRugi,
-                        marginPercentage = uiState.marginPercentage,
-                        diffProfitVsPrev = uiState.diffProfitVsPrev
-                    )
-                }
-
-                item {
-                    FinanceSummaryCards(
-                        totalPemasukan = uiState.totalPemasukan,
-                        totalPengeluaran = uiState.totalPengeluaran,
-                        completedOrdersCount = uiState.completedOrdersCount,
-                        biggestExpenseCategory = uiState.biggestExpenseCategory,
-                        incomeGrowthPercentage = uiState.incomeGrowthPercentage,
-                        expenseRatioToIncome = uiState.expenseRatioToIncome
-                    )
-                }
-
-                item {
-                    uiState.sixMonthTrend?.let { trend ->
-                        MonthlyTrendChart(
-                            trend = trend,
-                            title = stringResource(R.string.owner_report_financial_perf_title)
-                        )
-                    }
-                }
-
-                item {
-                    ExpenseBreakdownCard(
-                        title = stringResource(R.string.owner_report_expense_breakdown_title),
-                        breakdown = uiState.expenseBreakdown,
-                        totalExpense = uiState.totalPengeluaran
-                    )
-                }
-
-                item {
-                    IncomeSourceCard(sources = uiState.incomeSources)
-                }
-
-                // 6. Bagian Ekspor Laporan (Tahap 6C)
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.owner_report_export_section_title),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            val isAnyExporting = uiState.isExportingPdf || uiState.isExportingCsv
-
-                            // Tombol Unduh PDF
-                            GeceButton(
-                                text = stringResource(R.string.owner_report_btn_download_pdf),
-                                onClick = {
-                                    val suggestedName = viewModel.getSuggestedFileName("pdf")
-                                    pdfExportLauncher.launch(suggestedName)
-                                },
-                                modifier = Modifier.weight(1f),
-                                variant = AppButtonVariant.Primary,
-                                loading = uiState.isExportingPdf,
-                                enabled = !isAnyExporting,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                fullWidth = false
-                            )
-
-                            // Tombol Unduh Excel (CSV)
-                            GeceButton(
-                                text = stringResource(R.string.owner_report_btn_download_csv),
-                                onClick = {
-                                    val suggestedName = viewModel.getSuggestedFileName("csv")
-                                    csvExportLauncher.launch(suggestedName)
-                                },
-                                modifier = Modifier.weight(1f),
-                                variant = AppButtonVariant.Accent,
-                                loading = uiState.isExportingCsv,
-                                enabled = !isAnyExporting,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                fullWidth = false
-                            )
+                        // 2. Judul "Laporan Keuangan" & Subjudul
+                        item {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = stringResource(R.string.owner_report_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.owner_report_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
+
+                        // 3. Kartu Info: Khusus Owner
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = ShapeCard,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(GeceColors.OnAccent),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Lock,
+                                            contentDescription = null,
+                                            tint = GeceColors.Accent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.owner_report_info_banner),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        // 4. Chip periode dan bilah "Periode Laporan: <tanggal mulai> - <tanggal akhir>"
+                        item {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                val periods = listOf(
+                                    FinancePeriod.BULAN_INI to stringResource(R.string.owner_finance_period_this_month),
+                                    FinancePeriod.BULAN_LALU to stringResource(R.string.owner_finance_period_last_month),
+                                    FinancePeriod.HARI_7 to stringResource(R.string.owner_finance_period_7days),
+                                    FinancePeriod.HARI_30 to stringResource(R.string.owner_finance_period_30days),
+                                    FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
+                                )
+
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(periods) { (period, label) ->
+                                        FilterChip(
+                                            selected = uiState.selectedPeriod == period,
+                                            onClick = {
+                                                if (period == FinancePeriod.CUSTOM) {
+                                                    showDateRangePicker = true
+                                                } else {
+                                                    viewModel.onPeriodChange(period)
+                                                }
+                                            },
+                                            label = { Text(label) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = GeceColors.Accent,
+                                                selectedLabelColor = GeceColors.OnAccent,
+                                                containerColor = GeceColors.Surface,
+                                                labelColor = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        )
+                                    }
+                                }
+
+                                // Bilah Periode Laporan
+                                if (uiState.currentRange != null) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = ShapeControl,
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(
+                                            0.5.dp,
+                                            MaterialTheme.colorScheme.outline
+                                        )
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = 8.dp
+                                            ),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.CalendarToday,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.owner_report_period_bar,
+                                                    Formatter.formatDateIndo(uiState.currentRange!!.startMillis),
+                                                    Formatter.formatDateIndo(uiState.currentRange!!.endMillis)
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontSize = 11.sp
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Konten Laporan
+                        if (uiState.isLoading) {
+                            item { LoadingState() }
+                        } else if (uiState.errorMessage != null) {
+                            item {
+                                ErrorState(
+                                    description = uiState.errorMessage ?: "",
+                                    onRetry = { viewModel.loadReport() }
+                                )
+                            }
+                        } else {
+                            // 5. FinanceHeroCard, FinanceSummaryCards, Kinerja Finansial, ExpenseBreakdownCard, IncomeSourceCard
+                            item {
+                                FinanceHeroCard(
+                                    totalPemasukan = uiState.totalPemasukan,
+                                    totalPengeluaran = uiState.totalPengeluaran,
+                                    labaRugi = uiState.labaRugi,
+                                    marginPercentage = uiState.marginPercentage,
+                                    diffProfitVsPrev = uiState.diffProfitVsPrev
+                                )
+                            }
+
+                            item {
+                                FinanceSummaryCards(
+                                    totalPemasukan = uiState.totalPemasukan,
+                                    totalPengeluaran = uiState.totalPengeluaran,
+                                    completedOrdersCount = uiState.completedOrdersCount,
+                                    biggestExpenseCategory = uiState.biggestExpenseCategory,
+                                    incomeGrowthPercentage = uiState.incomeGrowthPercentage,
+                                    expenseRatioToIncome = uiState.expenseRatioToIncome
+                                )
+                            }
+
+                            item {
+                                uiState.sixMonthTrend?.let { trend ->
+                                    MonthlyTrendChart(
+                                        trend = trend,
+                                        title = stringResource(R.string.owner_report_financial_perf_title)
+                                    )
+                                }
+                            }
+
+                            item {
+                                ExpenseBreakdownCard(
+                                    title = stringResource(R.string.owner_report_expense_breakdown_title),
+                                    breakdown = uiState.expenseBreakdown,
+                                    totalExpense = uiState.totalPengeluaran
+                                )
+                            }
+
+                            item {
+                                IncomeSourceCard(sources = uiState.incomeSources)
+                            }
+
+                            // 6. Bagian Ekspor Laporan (Tahap 6C)
+                            item {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.owner_report_export_section_title),
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        val isAnyExporting =
+                                            uiState.isExportingPdf || uiState.isExportingCsv
+
+                                        // Tombol Unduh PDF
+                                        GeceButton(
+                                            text = stringResource(R.string.owner_report_btn_download_pdf),
+                                            onClick = {
+                                                val suggestedName =
+                                                    viewModel.getSuggestedFileName("pdf")
+                                                pdfExportLauncher.launch(suggestedName)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            variant = AppButtonVariant.Primary,
+                                            loading = uiState.isExportingPdf,
+                                            enabled = !isAnyExporting && uiState.hasLoadedData && uiState.errorMessage == null,
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            },
+                                            fullWidth = false
+                                        )
+
+                                        // Tombol Unduh Excel (CSV)
+                                        GeceButton(
+                                            text = stringResource(R.string.owner_report_btn_download_csv),
+                                            onClick = {
+                                                val suggestedName =
+                                                    viewModel.getSuggestedFileName("csv")
+                                                csvExportLauncher.launch(suggestedName)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            variant = AppButtonVariant.Accent,
+                                            loading = uiState.isExportingCsv,
+                                            enabled = !isAnyExporting && uiState.hasLoadedData && uiState.errorMessage == null,
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            },
+                                            fullWidth = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item { Spacer(modifier = Modifier.height(24.dp)) }
                     }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
 

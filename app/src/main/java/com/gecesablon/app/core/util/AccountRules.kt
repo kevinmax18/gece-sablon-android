@@ -91,19 +91,14 @@ object AccountRules {
 
     /**
      * Memvalidasi password awal atau password baru untuk atur ulang kata sandi oleh Owner.
-     * Aturan: minimal 8 karakter, mengandung huruf dan angka.
+     * Mendelegasikan aturan ke [PasswordRules.validasiPassword].
      *
      * @param password Password yang diinputkan
+     * @param email Email admin (opsional) untuk memastikan kata sandi tidak sama dengan email
      * @return Pesan error jika tidak memenuhi syarat, atau null jika valid
      */
-    fun validasiPassword(password: String): String? {
-        return when {
-            password.isBlank() -> "Kata sandi wajib diisi."
-            password.length < 8 -> "Kata sandi minimal 8 karakter."
-            !password.any { it.isLetter() } -> "Kata sandi harus mengandung huruf."
-            !password.any { it.isDigit() } -> "Kata sandi harus mengandung angka."
-            else -> null
-        }
+    fun validasiPassword(password: String, email: String? = null): String? {
+        return PasswordRules.validasiPassword(password = password, email = email)
     }
 
     /**

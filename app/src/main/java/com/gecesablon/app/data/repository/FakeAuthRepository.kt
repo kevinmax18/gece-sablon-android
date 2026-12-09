@@ -23,22 +23,22 @@ class FakeAuthRepository(
     private val accountStore: AccountStore = AccountStore()
 ) : AuthRepository {
 
-    override suspend fun login(identifier: String, password: String): Resource<Session> {
+    override suspend fun login(email: String, password: String): LoginResult {
         delay(800) // meniru latensi jaringan
 
-        val account = accountStore.findByIdentifier(identifier)
-            ?: return Resource.Error("Email atau nomor HP tidak ditemukan.")
+        val account = accountStore.findByIdentifier(email)
+            ?: return LoginResult.Error("Email atau kata sandi salah.")
 
         // Periksa status keaktifan akun
         if (!account.isActive) {
-            return Resource.Error("Akun dinonaktifkan. Hubungi Owner.")
+            return LoginResult.Error("Akun dinonaktifkan. Hubungi Owner.")
         }
 
         if (!accountStore.verifyPassword(account, password)) {
-            return Resource.Error("Kata sandi salah. Silakan coba lagi.")
+            return LoginResult.Error("Email atau kata sandi salah.")
         }
 
-        return Resource.Success(
+        return LoginResult.Success(
             Session(
                 token = UUID.randomUUID().toString(),
                 role = account.role,
@@ -53,7 +53,7 @@ class FakeAuthRepository(
         phone: String,
         email: String,
         password: String
-    ): Resource<Session> {
+    ): Resource<OtpChallenge> {
         delay(800) // meniru latensi jaringan
 
         val allEmails = accountStore.getAllAccounts().map { it.email }
@@ -74,7 +74,7 @@ class FakeAuthRepository(
 
         // Tambahkan akun baru — role SELALU CUSTOMER, tidak menerima role dari UI
         // TODO: server yang menyimpan hash password
-        val newAccount = accountStore.addCustomerAccount(
+        accountStore.addCustomerAccount(
             name = name,
             email = email,
             phone = phone,
@@ -82,13 +82,50 @@ class FakeAuthRepository(
         )
 
         return Resource.Success(
-            Session(
-                token = UUID.randomUUID().toString(),
-                role = Role.CUSTOMER,
-                name = newAccount.name,
-                userId = newAccount.id
+            OtpChallenge(
+                emailMasked = email,
+                resendAfterSeconds = 60
             )
         )
+    }
+
+    override suspend fun getProfile(): Resource<UserProfile> {
+        val first = accountStore.getAllAccounts().firstOrNull()
+            ?: return Resource.Error("Profil tidak ditemukan.")
+        return Resource.Success(
+            UserProfile(
+                id = first.id,
+                name = first.name,
+                email = first.email,
+                phone = first.phone,
+                role = first.role
+            )
+        )
+    }
+
+    override suspend fun verifyEmail(email: String, code: String): VerifyOtpResult {
+        delay(500)
+        return VerifyOtpResult.Success
+    }
+
+    override suspend fun resendEmailVerification(email: String): ResendOtpResult {
+        delay(500)
+        return ResendOtpResult.Success(OtpChallenge(emailMasked = email, resendAfterSeconds = 60))
+    }
+
+    override suspend fun forgotPassword(email: String): Resource<Int> {
+        delay(500)
+        return Resource.Success(60)
+    }
+
+    override suspend fun resetPassword(
+        email: String,
+        code: String,
+        password: String,
+        passwordConfirmation: String
+    ): Resource<Unit> {
+        delay(500)
+        return Resource.Success(Unit)
     }
 
     override suspend fun logout() {
@@ -99,7 +136,8 @@ class FakeAuthRepository(
     override suspend fun changePassword(
         actor: Session,
         oldPassword: String,
-        newPassword: String
+        newPassword: String,
+        confirmPassword: String
     ): Resource<Unit> {
         delay(600) // meniru latensi jaringan
 
@@ -115,7 +153,7 @@ class FakeAuthRepository(
             return Resource.Error("Kata sandi lama salah.")
         }
 
-        val validation = PasswordRules.validasiBaru(oldPassword, newPassword, newPassword)
+        val validation = PasswordRules.validasiBaru(oldPassword, newPassword, confirmPassword)
         if (!validation.isValid) {
             val errorMsg = validation.newPasswordError
                 ?: validation.oldPasswordError

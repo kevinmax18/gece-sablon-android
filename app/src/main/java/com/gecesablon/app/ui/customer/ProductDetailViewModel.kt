@@ -24,6 +24,7 @@ data class ProductDetailUiState(
     val product: Product? = null,
     val categoryName: String = "",
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -43,11 +44,18 @@ class ProductDetailViewModel(
     val uiState: StateFlow<ProductDetailUiState> = _uiState.asStateFlow()
 
     init {
-        loadProductDetail()
+        loadProductDetail(isRefresh = false)
     }
 
-    fun loadProductDetail() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    fun loadProductDetail(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.product != null
+        _uiState.update {
+            it.copy(
+                isLoading = !isRefresh || !hasData,
+                isRefreshing = isRefresh && hasData,
+                errorMessage = null
+            )
+        }
         viewModelScope.launch {
             when (val result = productRepository.getProductById(productId)) {
                 is Resource.Success -> {
@@ -59,6 +67,7 @@ class ProductDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             product = prod,
                             categoryName = catName,
                             errorMessage = null
@@ -69,6 +78,7 @@ class ProductDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             errorMessage = result.message
                         )
                     }

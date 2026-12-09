@@ -24,6 +24,7 @@ data class CatalogUiState(
     val categories: List<Category> = emptyList(),
     val products: List<Product> = emptyList(),
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -81,16 +82,24 @@ class CatalogViewModel(
         loadProducts()
     }
 
-    fun loadProducts() {
+    fun loadProducts(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.products.isNotEmpty()
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val state = _uiState.value
             when (val result = productRepository.searchProducts(state.searchQuery, state.selectedCategoryId)) {
                 is Resource.Success -> {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             products = result.data,
                             errorMessage = null
                         )
@@ -100,11 +109,37 @@ class CatalogViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             errorMessage = result.message
                         )
                     }
                 }
                 is Resource.Loading -> { /* no-op */ }
+            }
+        }
+    }
+
+    fun refresh() {
+        val hasData = _uiState.value.products.isNotEmpty() || _uiState.value.categories.isNotEmpty()
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = !hasData,
+                    isRefreshing = hasData,
+                    errorMessage = null
+                )
+            }
+            val catRes = categoryRepository.getCategoriesWithActiveProducts()
+            val state = _uiState.value
+            val prodRes = productRepository.searchProducts(state.searchQuery, state.selectedCategoryId)
+            _uiState.update { current ->
+                current.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    categories = (catRes as? Resource.Success)?.data ?: current.categories,
+                    products = (prodRes as? Resource.Success)?.data ?: current.products,
+                    errorMessage = (prodRes as? Resource.Error)?.message
+                )
             }
         }
     }

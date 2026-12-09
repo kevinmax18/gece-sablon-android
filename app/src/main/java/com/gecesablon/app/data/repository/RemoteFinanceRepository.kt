@@ -3,6 +3,8 @@ package com.gecesablon.app.data.repository
 import com.gecesablon.app.core.network.fetchAllPages
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.DateRange
 import com.gecesablon.app.core.util.FinanceCalculator
 import com.gecesablon.app.core.util.Resource
@@ -33,7 +35,8 @@ import kotlinx.coroutines.flow.flow
  */
 class RemoteFinanceRepository(
     private val api: GeceRemoteApi,
-    private val orderRepository: OrderRepository
+    private val orderRepository: OrderRepository,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : FinanceRepository {
 
     override fun getTransactions(
@@ -151,8 +154,11 @@ class RemoteFinanceRepository(
 
         val result = safeApiCall { api.createTransaction(req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.FINANCE)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -196,8 +202,11 @@ class RemoteFinanceRepository(
 
         val result = safeApiCall { api.updateTransaction(intId, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.FINANCE)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -212,7 +221,11 @@ class RemoteFinanceRepository(
         val intId = id.toIntOrNull()
             ?: return Resource.Error("ID transaksi tidak valid: $id")
 
-        return safeApiCallUnit { api.deleteTransaction(intId) }
+        val result = safeApiCallUnit { api.deleteTransaction(intId) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.FINANCE)
+        }
+        return result
     }
 
     override fun getFinanceSummary(

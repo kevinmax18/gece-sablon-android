@@ -23,6 +23,7 @@ import kotlinx.coroutines.Job
  */
 data class OwnerCategoriesUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val categories: List<Category> = emptyList(),
     val errorMessage: String? = null,
     val successMessage: String? = null,
@@ -62,16 +63,24 @@ class OwnerCategoriesViewModel(
         return if (session != null && session.role == Role.OWNER) session else null
     }
 
-    private fun observeCategories() {
+    fun observeCategories(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.categories.isNotEmpty()
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             categoryRepository.semuaKategoriFlow().collect { res ->
                 when (res) {
                     is Resource.Success -> {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 categories = res.data,
                                 errorMessage = null
                             )
@@ -81,12 +90,52 @@ class OwnerCategoriesViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = res.message
                             )
                         }
                     }
                     is Resource.Loading -> Unit
                 }
+            }
+        }
+    }
+
+    fun retryLoad() {
+        observeCategories(isRefresh = false)
+    }
+
+    fun refresh() {
+        val hasData = _uiState.value.categories.isNotEmpty()
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = !hasData,
+                    isRefreshing = hasData,
+                    errorMessage = null
+                )
+            }
+            when (val res = categoryRepository.getCategories()) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            categories = res.data,
+                            errorMessage = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            errorMessage = res.message
+                        )
+                    }
+                }
+                is Resource.Loading -> Unit
             }
         }
     }
@@ -104,9 +153,6 @@ class OwnerCategoriesViewModel(
         }
     }
 
-    fun retryLoad() {
-        observeCategories()
-    }
 
     fun openEditDialog(category: Category) {
         _uiState.update {

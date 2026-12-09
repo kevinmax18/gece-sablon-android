@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
  */
 data class HomeCustomerUiState(
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val categories: List<Category> = emptyList(),
     val featuredProducts: List<Product> = emptyList(),
     val errorMessage: String? = null
@@ -37,7 +38,7 @@ class HomeCustomerViewModel(
 
     init {
         observeCategories()
-        loadFeaturedProducts()
+        loadFeaturedProducts(isRefresh = false)
     }
 
     private fun observeCategories() {
@@ -50,8 +51,43 @@ class HomeCustomerViewModel(
         }
     }
 
-    fun loadFeaturedProducts() {
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+    fun refresh(isPullRefresh: Boolean = true) {
+        val hasData = _uiState.value.featuredProducts.isNotEmpty() || _uiState.value.categories.isNotEmpty()
+        _uiState.update {
+            it.copy(
+                isLoading = !hasData || !isPullRefresh,
+                isRefreshing = hasData && isPullRefresh,
+                errorMessage = null
+            )
+        }
+        viewModelScope.launch {
+            val catRes = categoryRepository.getCategoriesWithActiveProducts()
+            val prodRes = productRepository.getProducts()
+            _uiState.update { current ->
+                current.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    categories = (catRes as? Resource.Success)?.data ?: current.categories,
+                    featuredProducts = (prodRes as? Resource.Success)?.data ?: current.featuredProducts,
+                    errorMessage = (prodRes as? Resource.Error)?.message
+                )
+            }
+        }
+    }
+
+    fun loadFeaturedProducts(isRefresh: Boolean = false) {
+        if (isRefresh) {
+            refresh(isPullRefresh = true)
+            return
+        }
+        val hasData = _uiState.value.featuredProducts.isNotEmpty()
+        _uiState.update {
+            it.copy(
+                isLoading = !hasData,
+                isRefreshing = hasData,
+                errorMessage = null
+            )
+        }
         viewModelScope.launch {
             productRepository.getActiveProductsStream().collect { result ->
                 when (result) {
@@ -59,6 +95,7 @@ class HomeCustomerViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 featuredProducts = result.data,
                                 errorMessage = null
                             )
@@ -68,6 +105,7 @@ class HomeCustomerViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = result.message
                             )
                         }

@@ -9,16 +9,22 @@ import com.gecesablon.app.data.remote.dto.CategoryDto
 import com.gecesablon.app.data.remote.dto.CategoryRequestDto
 import com.gecesablon.app.data.remote.dto.CategorySizeDto
 import com.gecesablon.app.data.remote.dto.CategorySizeRequestDto
+import com.gecesablon.app.data.remote.dto.ChangePasswordRequestDto
 import com.gecesablon.app.data.remote.dto.CreateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
+import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
+import com.gecesablon.app.data.remote.dto.ForgotPasswordResponseDataDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
 import com.gecesablon.app.data.remote.dto.OrderDto
+import com.gecesablon.app.data.remote.dto.OtpChallengeDataDto
 import com.gecesablon.app.data.remote.dto.PaginatedResponse
 import com.gecesablon.app.data.remote.dto.ProductDto
 import com.gecesablon.app.data.remote.dto.ProductImageResponseDto
 import com.gecesablon.app.data.remote.dto.ProductRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
 import com.gecesablon.app.data.remote.dto.ReorderWelcomeSlidesRequestDto
+import com.gecesablon.app.data.remote.dto.ResendOtpRequestDto
+import com.gecesablon.app.data.remote.dto.ResetPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.StockDto
 import com.gecesablon.app.data.remote.dto.StockRequestDto
 import com.gecesablon.app.data.remote.dto.TransactionDto
@@ -27,6 +33,8 @@ import com.gecesablon.app.data.remote.dto.UpdateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateOrderStatusRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateProductionRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateWelcomeSlideRequestDto
+import com.gecesablon.app.data.remote.dto.UserDto
+import com.gecesablon.app.data.remote.dto.VerifyEmailRequestDto
 import com.gecesablon.app.data.remote.dto.WelcomeSlideDto
 import com.gecesablon.app.data.remote.dto.WorkshopContactDto
 import com.gecesablon.app.data.remote.dto.WorkshopContactRequestDto
@@ -61,12 +69,58 @@ interface GeceRemoteApi {
     ): ApiEnvelope<AuthResponseDataDto>
 
     /**
-     * Registrasi akun pelanggan baru.
+     * Registrasi akun pelanggan baru (menghasilkan tantangan verifikasi OTP tanpa token).
      */
     @POST("api/register")
     suspend fun register(
         @Body request: RegisterRequestDto
-    ): ApiEnvelope<AuthResponseDataDto>
+    ): ApiEnvelope<OtpChallengeDataDto>
+
+    /**
+     * Verifikasi alamat email dengan kode OTP 6 digit.
+     */
+    @POST("api/email/verify")
+    suspend fun verifyEmail(
+        @Body request: VerifyEmailRequestDto
+    ): ApiEnvelope<Unit>
+
+    /**
+     * Kirim ulang kode OTP verifikasi email.
+     */
+    @POST("api/email/resend")
+    suspend fun resendEmailVerification(
+        @Body request: ResendOtpRequestDto
+    ): ApiEnvelope<OtpChallengeDataDto>
+
+    /**
+     * Meminta kode OTP reset kata sandi untuk email terdaftar.
+     */
+    @POST("api/password/forgot")
+    suspend fun forgotPassword(
+        @Body request: ForgotPasswordRequestDto
+    ): ApiEnvelope<ForgotPasswordResponseDataDto>
+
+    /**
+     * Mengatur ulang kata sandi menggunakan kode OTP 6 digit.
+     */
+    @POST("api/password/reset")
+    suspend fun resetPassword(
+        @Body request: ResetPasswordRequestDto
+    ): ApiEnvelope<Unit>
+
+    /**
+     * Mengambil profil akun pengguna yang sedang login.
+     */
+    @GET("api/me")
+    suspend fun getMe(): ApiEnvelope<UserDto>
+
+    /**
+     * Mengubah kata sandi akun pengguna yang sedang login.
+     */
+    @POST("api/password/change")
+    suspend fun changePassword(
+        @Body request: ChangePasswordRequestDto
+    ): ApiEnvelope<Unit>
 
     /**
      * Logout untuk membatalkan token sesi saat ini di server.

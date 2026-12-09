@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 
 data class AdminDashboardUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val countBaru: Int = 0,
     val countDiproses: Int = 0,
     val countSiapDiambil: Int = 0,
@@ -41,19 +42,28 @@ class AdminDashboardViewModel(
     val uiState: StateFlow<AdminDashboardUiState> = _uiState.asStateFlow()
 
     init {
-        loadDashboardData()
+        loadDashboardData(isRefresh = false)
     }
 
     private suspend fun getSession(): Session? {
         return sessionStore.session.firstOrNull()
     }
 
-    fun loadDashboardData() {
+    fun loadDashboardData(isRefresh: Boolean = false) {
+        val state = _uiState.value
+        val hasData = state.recentOrders.isNotEmpty() || state.lowStockItems.isNotEmpty() ||
+            state.countBaru > 0 || state.countDiproses > 0 || state.countSiapDiambil > 0
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val session = getSession()
             if (session == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sesi telah berakhir.") }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi telah berakhir.") }
                 return@launch
             }
 
@@ -65,10 +75,10 @@ class AdminDashboardViewModel(
             }.collect { (ordersRes, stockRes) ->
                 when {
                     ordersRes is Resource.Error -> {
-                        _uiState.update { it.copy(isLoading = false, errorMessage = ordersRes.message) }
+                        _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = ordersRes.message) }
                     }
                     stockRes is Resource.Error -> {
-                        _uiState.update { it.copy(isLoading = false, errorMessage = stockRes.message) }
+                        _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = stockRes.message) }
                     }
                     ordersRes is Resource.Success && stockRes is Resource.Success -> {
                         val allOrders = ordersRes.data
@@ -97,6 +107,7 @@ class AdminDashboardViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 countBaru = countBaru,
                                 countDiproses = countDiproses,
                                 countSiapDiambil = countSiapDiambil,

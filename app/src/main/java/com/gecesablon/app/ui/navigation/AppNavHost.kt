@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -17,18 +18,27 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gecesablon.app.core.di.AppContainer
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.ui.about.AboutScreen
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.auth.AuthFlowHolder
 import com.gecesablon.app.ui.auth.ChangePasswordScreen
 import com.gecesablon.app.ui.auth.ChangePasswordViewModel
+import com.gecesablon.app.ui.auth.ForgotPasswordScreen
+import com.gecesablon.app.ui.auth.ForgotPasswordViewModel
 import com.gecesablon.app.ui.auth.LoginScreen
 import com.gecesablon.app.ui.auth.LoginViewModel
 import com.gecesablon.app.ui.auth.RegisterScreen
 import com.gecesablon.app.ui.auth.RegisterViewModel
+import com.gecesablon.app.ui.auth.ResetPasswordScreen
+import com.gecesablon.app.ui.auth.ResetPasswordViewModel
+import com.gecesablon.app.ui.auth.VerifyEmailScreen
+import com.gecesablon.app.ui.auth.VerifyEmailViewModel
 import com.gecesablon.app.ui.components.AppBottomBar
+import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.onboarding.OnboardingScreen
 import com.gecesablon.app.ui.settings.SettingsScreen
 import com.gecesablon.app.ui.settings.SettingsViewModel
@@ -57,6 +67,7 @@ fun AppNavHost(
     val currentSession by appContainer.sessionStore.session.collectAsState(initial = null)
     val isGuest = currentSession == null
     val coroutineScope = rememberCoroutineScope()
+    val authFlowHolder = remember { AuthFlowHolder() }
 
     LaunchedEffect(appContainer) {
         appContainer.sessionExpiredEvents.collect {
@@ -291,7 +302,8 @@ fun AppNavHost(
                 val loginViewModel: LoginViewModel = viewModel(
                     factory = LoginViewModel.factory(
                         authRepository = appContainer.authRepository,
-                        sessionStore = appContainer.sessionStore
+                        sessionStore = appContainer.sessionStore,
+                        authFlowHolder = authFlowHolder
                     )
                 )
                 LoginScreen(
@@ -303,6 +315,12 @@ fun AppNavHost(
                         navController.navigate(Routes.registerRoute(redirect, productId)) {
                             popUpTo(Routes.LOGIN_WITH_REDIRECT) { inclusive = true }
                         }
+                    },
+                    onNavigateToForgotPassword = {
+                        navController.navigate(Routes.FORGOT_PASSWORD)
+                    },
+                    onNavigateToVerifyEmail = {
+                        navController.navigate(Routes.VERIFY_EMAIL)
                     },
                     onExploreAsGuest = {
                         navController.navigate(Routes.CUSTOMER_ROOT) {
@@ -333,7 +351,7 @@ fun AppNavHost(
                 val registerViewModel: RegisterViewModel = viewModel(
                     factory = RegisterViewModel.factory(
                         authRepository = appContainer.authRepository,
-                        sessionStore = appContainer.sessionStore
+                        authFlowHolder = authFlowHolder
                     )
                 )
                 RegisterScreen(
@@ -346,8 +364,69 @@ fun AppNavHost(
                             popUpTo(Routes.REGISTER_WITH_REDIRECT) { inclusive = true }
                         }
                     },
-                    onRegisterSuccess = { session, redirect, productId ->
-                        handleAuthSuccess(session, redirect, productId)
+                    onNavigateToVerifyEmail = {
+                        navController.navigate(Routes.VERIFY_EMAIL)
+                    }
+                )
+            }
+
+            composable(Routes.VERIFY_EMAIL) {
+                val verifyViewModel: VerifyEmailViewModel = viewModel(
+                    factory = VerifyEmailViewModel.factory(
+                        authRepository = appContainer.authRepository,
+                        authFlowHolder = authFlowHolder
+                    )
+                )
+                VerifyEmailScreen(
+                    viewModel = verifyViewModel,
+                    onNavigateBack = {
+                        authFlowHolder.clearSensitiveData()
+                        navController.popBackStack()
+                    },
+                    onVerifiedSuccess = {
+                        navController.navigate(Routes.loginRoute()) {
+                            popUpTo(Routes.LOGIN_WITH_REDIRECT) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.FORGOT_PASSWORD) {
+                val forgotViewModel: ForgotPasswordViewModel = viewModel(
+                    factory = ForgotPasswordViewModel.factory(
+                        authRepository = appContainer.authRepository,
+                        authFlowHolder = authFlowHolder
+                    )
+                )
+                ForgotPasswordScreen(
+                    viewModel = forgotViewModel,
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToResetPassword = {
+                        navController.navigate(Routes.RESET_PASSWORD)
+                    }
+                )
+            }
+
+            composable(Routes.RESET_PASSWORD) {
+                val resetViewModel: ResetPasswordViewModel = viewModel(
+                    factory = ResetPasswordViewModel.factory(
+                        authRepository = appContainer.authRepository,
+                        authFlowHolder = authFlowHolder
+                    )
+                )
+                ResetPasswordScreen(
+                    viewModel = resetViewModel,
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onResetSuccess = {
+                        navController.navigate(Routes.loginRoute()) {
+                            popUpTo(Routes.LOGIN_WITH_REDIRECT) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -403,6 +482,11 @@ fun AppNavHost(
                             repository = appContainer.welcomeSlideRepository,
                             sessionStore = appContainer.sessionStore
                         )
+                    )
+                    RefreshOnResumeEffect(
+                        refreshManager = appContainer.dataRefreshManager,
+                        DataSourceKey.WELCOME_SLIDES,
+                        onRefresh = { vm.observeSlides(isRefresh = true) }
                     )
                     WelcomeSlidesManageScreen(
                         viewModel = vm,

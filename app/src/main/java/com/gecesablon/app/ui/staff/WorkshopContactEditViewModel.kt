@@ -32,7 +32,10 @@ data class WorkshopContactEditUiState(
     val namaError: String? = null,
     val whatsappError: String? = null,
     val alamatError: String? = null,
-    val jamError: String? = null
+    val jamError: String? = null,
+    val emailError: String? = null,
+    val tautanPetaError: String? = null,
+    val instagramError: String? = null
 )
 
 class WorkshopContactEditViewModel(
@@ -79,9 +82,9 @@ class WorkshopContactEditViewModel(
     fun onWhatsappChanged(v: String) = _uiState.update { it.copy(noWhatsapp = v, whatsappError = null) }
     fun onAlamatChanged(v: String) = _uiState.update { it.copy(alamat = v, alamatError = null) }
     fun onJamChanged(v: String) = _uiState.update { it.copy(jamOperasional = v, jamError = null) }
-    fun onEmailChanged(v: String) = _uiState.update { it.copy(email = v) }
-    fun onTautanPetaChanged(v: String) = _uiState.update { it.copy(tautanPeta = v) }
-    fun onInstagramChanged(v: String) = _uiState.update { it.copy(instagram = v) }
+    fun onEmailChanged(v: String) = _uiState.update { it.copy(email = v, emailError = null) }
+    fun onTautanPetaChanged(v: String) = _uiState.update { it.copy(tautanPeta = v, tautanPetaError = null) }
+    fun onInstagramChanged(v: String) = _uiState.update { it.copy(instagram = v, instagramError = null) }
     fun clearMessages() = _uiState.update { it.copy(errorMessage = null, isSuccess = false) }
 
     fun save(onSuccess: (() -> Unit)? = null) {
@@ -151,7 +154,27 @@ class WorkshopContactEditViewModel(
                     onSuccess?.invoke()
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                    val fNama = res.fieldErrors["nama_workshop"]
+                    val fWa = res.fieldErrors["no_whatsapp"]
+                    val fAlamat = res.fieldErrors["alamat"]
+                    val fJam = res.fieldErrors["jam_operasional"]
+                    val fEmail = res.fieldErrors["email"]
+                    val fMaps = res.fieldErrors["tautan_peta"]
+                    val fIg = res.fieldErrors["instagram"]
+                    val hasFieldErr = listOf(fNama, fWa, fAlamat, fJam, fEmail, fMaps, fIg).any { it != null }
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            namaError = fNama,
+                            whatsappError = fWa,
+                            alamatError = fAlamat,
+                            jamError = fJam,
+                            emailError = fEmail,
+                            tautanPetaError = fMaps,
+                            instagramError = fIg,
+                            errorMessage = if (hasFieldErr) null else res.message
+                        )
+                    }
                 }
                 is Resource.Loading -> Unit
             }

@@ -11,6 +11,11 @@ sealed class Resource<out T> {
     /** Proses selesai dengan data. */
     data class Success<T>(val data: T) : Resource<T>()
 
-    /** Proses gagal dengan pesan error berbahasa Indonesia. */
-    data class Error(val message: String) : Resource<Nothing>()
+    /** Proses gagal dengan pesan error terlokalisasi dan opsional pesan error per kolom. */
+    data class Error(
+        val message: String,
+        val fieldErrors: Map<String, String> = emptyMap(),
+        val isOtpInvalid: Boolean = false,
+        val isOtpCancelled: Boolean = false
+    ) : Resource<Nothing>()
 }

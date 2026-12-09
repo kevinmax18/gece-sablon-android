@@ -62,6 +62,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -320,13 +322,15 @@ fun StaffOrderDetailScreen(
             }
         }
     ) { innerPadding ->
-        Box(
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadOrderDetail(isRefresh = true) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             when {
-                uiState.isLoading -> {
+                uiState.isLoading && uiState.order == null -> {
                     LoadingView(
                         modifier = Modifier.fillMaxSize()
                     )
@@ -334,7 +338,7 @@ fun StaffOrderDetailScreen(
                 uiState.order == null -> {
                     ErrorView(
                         message = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                        onRetry = viewModel::loadOrderDetail,
+                        onRetry = { viewModel.loadOrderDetail(isRefresh = false) },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -347,6 +351,13 @@ fun StaffOrderDetailScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+                        if (uiState.errorMessage != null) {
+                            RefreshErrorBanner(
+                                message = uiState.errorMessage.orEmpty(),
+                                isRetrying = uiState.isRefreshing,
+                                onRetry = { viewModel.loadOrderDetail(isRefresh = true) }
+                            )
+                        }
                         // 1. Kartu Informasi Pelanggan
                         CustomerInfoSection(
                             order = order,

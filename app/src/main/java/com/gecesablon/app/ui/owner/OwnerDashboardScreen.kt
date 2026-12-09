@@ -72,7 +72,11 @@ import com.gecesablon.app.data.model.SixMonthTrend
 import com.gecesablon.app.data.model.StockItem
 import com.gecesablon.app.data.model.TransactionCategory
 import com.gecesablon.app.ui.components.EmptyState
+import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
+import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.owner.components.MonthlyTrendChart
 import com.gecesablon.app.ui.components.StatusChip
 import com.gecesablon.app.ui.theme.GeceColors
@@ -128,36 +132,42 @@ fun OwnerDashboardScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = GeceColors.Background
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        GecePullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadDashboard(isRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+        ) {
+            when {
+                uiState.isLoading && !uiState.hasLoadedData -> {
+                    LoadingState(modifier = Modifier.fillMaxSize())
                 }
-            }
 
-            uiState.errorMessage != null && uiState.recentOrders.isEmpty() -> {
-                EmptyState(
-                    title = "Terjadi Kesalahan",
-                    description = uiState.errorMessage ?: "Gagal memuat data dashboard.",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                )
-            }
+                uiState.errorMessage != null && !uiState.hasLoadedData -> {
+                    ErrorState(
+                        title = stringResource(R.string.state_error_title),
+                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                        onRetry = { viewModel.loadDashboard(isRefresh = false) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        if (uiState.errorMessage != null) {
+                            RefreshErrorBanner(
+                                message = uiState.errorMessage.orEmpty(),
+                                isRetrying = uiState.isRefreshing,
+                                onRetry = { viewModel.loadDashboard(isRefresh = true) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                        }
                     Spacer(modifier = Modifier.height(2.dp))
 
                     // =========================================================
@@ -240,6 +250,7 @@ fun OwnerDashboardScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+        }
         }
     }
 }

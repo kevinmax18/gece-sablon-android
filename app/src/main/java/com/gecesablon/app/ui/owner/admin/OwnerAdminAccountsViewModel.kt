@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 
 data class OwnerAdminAccountsUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val admins: List<AdminAccount> = emptyList(),
     val errorMessage: String? = null
 )
@@ -30,27 +31,39 @@ class OwnerAdminAccountsViewModel(
     val uiState: StateFlow<OwnerAdminAccountsUiState> = _uiState.asStateFlow()
 
     init {
-        loadAdmins()
+        loadAdmins(isRefresh = false)
     }
 
-    fun loadAdmins() {
+    fun loadAdmins(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.admins.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             val session = sessionStore.session.firstOrNull()
             if (session == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sesi Owner tidak ditemukan.") }
+                _uiState.update {
+                    it.copy(isLoading = false, isRefreshing = false, errorMessage = "Sesi Owner tidak ditemukan.")
+                }
                 return@launch
             }
 
             accountRepository.daftarAdmin(session).collect { resource ->
                 when (resource) {
                     is Resource.Loading -> {
-                        _uiState.update { it.copy(isLoading = true) }
+                        if (!_uiState.value.isRefreshing) {
+                            _uiState.update { it.copy(isLoading = true) }
+                        }
                     }
                     is Resource.Success -> {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 admins = resource.data,
                                 errorMessage = null
                             )
@@ -60,6 +73,7 @@ class OwnerAdminAccountsViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = resource.message
                             )
                         }

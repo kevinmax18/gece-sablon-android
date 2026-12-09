@@ -2,6 +2,8 @@ package com.gecesablon.app.data.repository
 
 import com.gecesablon.app.core.network.safeApiCall
 import com.gecesablon.app.core.network.safeApiCallUnit
+import com.gecesablon.app.core.util.DataRefreshManager
+import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
@@ -17,7 +19,8 @@ import kotlin.math.abs
  * Implementasi StockRepository yang terhubung ke REST API Laravel GeCe Sablon.
  */
 class RemoteStockRepository(
-    private val api: GeceRemoteApi
+    private val api: GeceRemoteApi,
+    private val dataRefreshManager: DataRefreshManager = DataRefreshManager()
 ) : StockRepository {
 
     override fun getAllStock(actor: Session): Flow<Resource<List<StockItem>>> = flow {
@@ -65,8 +68,11 @@ class RemoteStockRepository(
         )
         val result = safeApiCall { api.createStock(req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.STOCK)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -86,8 +92,11 @@ class RemoteStockRepository(
         )
         val result = safeApiCall { api.updateStock(intId, req) }
         return when (result) {
-            is Resource.Success -> Resource.Success(result.data.toDomain())
-            is Resource.Error -> Resource.Error(result.message)
+            is Resource.Success -> {
+                dataRefreshManager.markStale(DataSourceKey.STOCK)
+                Resource.Success(result.data.toDomain())
+            }
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Loading -> Resource.Loading
         }
     }
@@ -99,7 +108,11 @@ class RemoteStockRepository(
         val intId = id.toIntOrNull()
             ?: return Resource.Error("ID stok tidak valid: $id")
 
-        return safeApiCallUnit { api.deleteStock(intId) }
+        val result = safeApiCallUnit { api.deleteStock(intId) }
+        if (result is Resource.Success) {
+            dataRefreshManager.markStale(DataSourceKey.STOCK)
+        }
+        return result
     }
 
     override suspend fun updateQuantity(

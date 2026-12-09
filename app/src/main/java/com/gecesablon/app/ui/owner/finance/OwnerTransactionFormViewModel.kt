@@ -193,7 +193,17 @@ class OwnerTransactionFormViewModel(
                     _uiState.update { it.copy(isLoading = false, isSuccess = true) }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    val fNominal = result.fieldErrors["amount"] ?: result.fieldErrors["nominal"]
+                    val fDesc = result.fieldErrors["description"] ?: result.fieldErrors["keterangan"]
+                    val hasFieldErr = fNominal != null || fDesc != null
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorNominal = fNominal,
+                            errorKeterangan = fDesc,
+                            errorMessage = if (hasFieldErr) null else result.message
+                        )
+                    }
                 }
                 else -> {}
             }

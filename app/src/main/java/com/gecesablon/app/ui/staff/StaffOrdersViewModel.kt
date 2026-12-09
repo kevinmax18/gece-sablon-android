@@ -45,6 +45,7 @@ enum class StaffDateFilter(@StringRes val labelRes: Int) {
 
 data class StaffOrdersUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val orders: List<Order> = emptyList(),
     val filteredOrders: List<Order> = emptyList(),
     val searchQuery: String = "",
@@ -62,18 +63,26 @@ class StaffOrdersViewModel(
     val uiState: StateFlow<StaffOrdersUiState> = _uiState.asStateFlow()
 
     init {
-        loadOrders()
+        loadOrders(isRefresh = false)
     }
 
-    fun loadOrders() {
+    fun loadOrders(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.orders.isNotEmpty()
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
 
             val session = sessionStore.session.firstOrNull()
             if (session == null || (session.role != Role.ADMIN && session.role != Role.OWNER)) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         errorMessage = "Akses ditolak. Sesi staf tidak ditemukan."
                     )
                 }
@@ -87,6 +96,7 @@ class StaffOrdersViewModel(
                         _uiState.update { current ->
                             current.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 orders = allOrders,
                                 filteredOrders = applyFilterAndSearch(
                                     orders = allOrders,
@@ -102,12 +112,15 @@ class StaffOrdersViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 errorMessage = result.message
                             )
                         }
                     }
                     is Resource.Loading -> {
-                        _uiState.update { it.copy(isLoading = true) }
+                        if (!_uiState.value.isRefreshing) {
+                            _uiState.update { it.copy(isLoading = true) }
+                        }
                     }
                 }
             }

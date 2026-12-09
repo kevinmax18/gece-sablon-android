@@ -63,8 +63,10 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
+import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.geceFilterChipBorder
 import com.gecesablon.app.ui.components.geceFilterChipColors
 import com.gecesablon.app.ui.components.geceSwitchColors
@@ -276,54 +278,71 @@ fun OwnerProductsScreen(
             // =========================================================================
             // 3. Status Layar: Loading / Error / Empty / Daftar Produk
             // =========================================================================
-            when {
-                uiState.isLoading -> {
-                    LoadingState(
-                        modifier = Modifier.fillMaxSize(),
-                        message = stringResource(R.string.state_loading)
-                    )
-                }
+            GecePullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                when {
+                    uiState.isLoading && uiState.allProducts.isEmpty() -> {
+                        LoadingState(
+                            modifier = Modifier.fillMaxSize(),
+                            message = stringResource(R.string.state_loading)
+                        )
+                    }
 
-                uiState.errorMessage != null && uiState.allProducts.isEmpty() -> {
-                    ErrorState(
-                        modifier = Modifier.fillMaxSize(),
-                        title = stringResource(R.string.state_error_title),
-                        description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
-                        onRetry = viewModel::loadAndObserveProducts
-                    )
-                }
+                    uiState.errorMessage != null && uiState.allProducts.isEmpty() -> {
+                        ErrorState(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.state_error_title),
+                            description = uiState.errorMessage ?: stringResource(R.string.state_error_desc),
+                            onRetry = { viewModel.loadAndObserveProducts(isRefresh = false) }
+                        )
+                    }
 
-                uiState.filteredProducts.isEmpty() -> {
-                    EmptyState(
-                        modifier = Modifier.fillMaxSize(),
-                        title = stringResource(R.string.owner_products_empty_title),
-                        description = stringResource(R.string.owner_products_empty_desc),
-                        actionText = stringResource(R.string.owner_products_btn_add),
-                        onActionClick = onNavigateToAdd
-                    )
-                }
+                    uiState.filteredProducts.isEmpty() -> {
+                        EmptyState(
+                            modifier = Modifier.fillMaxSize(),
+                            title = stringResource(R.string.owner_products_empty_title),
+                            description = stringResource(R.string.owner_products_empty_desc),
+                            actionText = stringResource(R.string.owner_products_btn_add),
+                            onActionClick = onNavigateToAdd
+                        )
+                    }
 
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(
-                            items = uiState.filteredProducts,
-                            key = { it.id }
-                        ) { product ->
-                            val categoryName = uiState.categories.find { it.id == product.categoryId }?.nama
-                                ?: stringResource(R.string.owner_product_category_label)
-                            OwnerProductItemCard(
-                                product = product,
-                                categoryName = categoryName,
-                                onEditClick = { onNavigateToEdit(product.id) },
-                                onDeleteClick = { viewModel.requestDeleteProduct(product) },
-                                onToggleActive = { newActive ->
-                                    viewModel.toggleProductActive(product, newActive)
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (uiState.errorMessage != null) {
+                                item {
+                                    RefreshErrorBanner(
+                                        message = uiState.errorMessage.orEmpty(),
+                                        isRetrying = uiState.isRefreshing,
+                                        onRetry = { viewModel.refresh() }
+                                    )
                                 }
-                            )
+                            }
+                            items(
+                                items = uiState.filteredProducts,
+                                key = { it.id }
+                            ) { product ->
+                                val categoryName = uiState.categories.find { it.id == product.categoryId }?.nama
+                                    ?: stringResource(R.string.owner_product_category_label)
+                                OwnerProductItemCard(
+                                    product = product,
+                                    categoryName = categoryName,
+                                    onEditClick = { onNavigateToEdit(product.id) },
+                                    onDeleteClick = { viewModel.requestDeleteProduct(product) },
+                                    onToggleActive = { newActive ->
+                                        viewModel.toggleProductActive(product, newActive)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

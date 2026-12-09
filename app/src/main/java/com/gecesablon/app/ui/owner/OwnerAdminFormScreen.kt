@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.R
+import com.gecesablon.app.ui.components.PasswordRequirementsChecklist
 import com.gecesablon.app.ui.owner.admin.OwnerAdminFormViewModel
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -205,7 +206,7 @@ fun OwnerAdminFormScreen(
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
                 value = uiState.phone,
-                onValueChange = viewModel::onPhoneChange,
+                onValueChange = { viewModel.onPhoneChange(com.gecesablon.app.ui.components.PhoneInputFilter.filter(it)) },
                 placeholder = { Text(stringResource(R.string.owner_admin_form_phone_placeholder)) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = ShapeControl,
@@ -262,7 +263,14 @@ fun OwnerAdminFormScreen(
                 )
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            PasswordRequirementsChecklist(
+                criteria = uiState.passwordCriteria,
+                showNotSameAsEmail = true,
+                showNotSameAsOld = false
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = viewModel::submit,

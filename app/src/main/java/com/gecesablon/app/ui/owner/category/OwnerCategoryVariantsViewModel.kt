@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 data class OwnerCategoryVariantsUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val category: Category? = null,
     val selectedTab: Int = 0, // 0 = Warna, 1 = Ukuran
     val errorMessage: String? = null,
@@ -73,22 +74,32 @@ class OwnerCategoryVariantsViewModel(
         return if (session != null && session.role == Role.OWNER) session else null
     }
 
-    fun loadCategory() {
+    fun loadCategory(isRefresh: Boolean = false) {
+        val hasData = _uiState.value.category != null
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh || !hasData,
+                    isRefreshing = isRefresh && hasData,
+                    errorMessage = null
+                )
+            }
             when (val res = categoryRepository.getCategoryById(categoryId)) {
                 is Resource.Success -> {
                     val sortedSizes = res.data.sizes.sortedBy { SizeRules.sortOrder(it.label) }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             category = res.data.copy(sizes = sortedSizes),
                             errorMessage = null
                         )
                     }
                 }
                 is Resource.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                    _uiState.update {
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = res.message)
+                    }
                 }
                 is Resource.Loading -> Unit
             }

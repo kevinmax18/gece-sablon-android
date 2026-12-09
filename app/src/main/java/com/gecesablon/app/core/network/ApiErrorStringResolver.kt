@@ -19,6 +19,22 @@ object ApiErrorStringResolver {
     fun resolve(error: MappedApiError, context: Context = localizedContext()): String {
         return when (error) {
             is MappedApiError.SessionExpired -> context.getString(R.string.error_session_expired)
+            is MappedApiError.InvalidCredentials -> context.getString(R.string.error_invalid_credentials)
+            is MappedApiError.EmailNotVerified -> context.getString(R.string.error_email_not_verified)
+            is MappedApiError.OtpInvalid -> context.getString(R.string.error_otp_invalid)
+            is MappedApiError.OtpExpired -> context.getString(R.string.error_otp_expired)
+            is MappedApiError.OtpTooManyAttempts -> context.getString(R.string.error_otp_too_many_attempts)
+            is MappedApiError.OtpResendTooSoon -> context.getString(R.string.error_otp_resend_too_soon, error.retryAfterSeconds)
+            is MappedApiError.EmailSendFailed -> context.getString(R.string.error_email_send_failed)
+            is MappedApiError.RateLimited -> {
+                val seconds = error.retryAfterSeconds
+                if (seconds != null && seconds > 0) {
+                    context.getString(R.string.error_rate_limited_retry, seconds)
+                } else {
+                    context.getString(R.string.error_rate_limited)
+                }
+            }
+            is MappedApiError.WeakPassword -> context.getString(R.string.error_weak_password)
             is MappedApiError.Forbidden -> context.getString(R.string.error_forbidden)
             is MappedApiError.NotFound -> context.getString(R.string.error_not_found)
             is MappedApiError.CategoryInUse -> context.getString(R.string.error_category_in_use, error.productCount)
@@ -27,13 +43,18 @@ object ApiErrorStringResolver {
             is MappedApiError.MaxActiveSlidesReached -> context.getString(R.string.error_max_active_slides)
             is MappedApiError.InvalidOrLargeImage -> context.getString(R.string.error_image_invalid_or_large)
             is MappedApiError.ValidationFailed -> {
-                val localizedFields = error.fields
-                    .mapNotNull { resolveFieldName(it, context) }
-                    .distinct()
-                if (localizedFields.isEmpty()) {
-                    context.getString(R.string.error_validation_generic)
+                val fieldErrors = resolveFieldErrors(error, context)
+                if (fieldErrors.isNotEmpty()) {
+                    fieldErrors.values.distinct().joinToString(" ")
                 } else {
-                    context.getString(R.string.error_validation_fields, localizedFields.joinToString(", "))
+                    val localizedFields = error.fields
+                        .mapNotNull { resolveFieldName(it, context) }
+                        .distinct()
+                    if (localizedFields.isEmpty()) {
+                        context.getString(R.string.error_validation_generic)
+                    } else {
+                        context.getString(R.string.error_validation_fields, localizedFields.joinToString(", "))
+                    }
                 }
             }
             is MappedApiError.ServerError -> context.getString(R.string.error_server)
@@ -44,6 +65,36 @@ object ApiErrorStringResolver {
             is MappedApiError.CleartextBlocked -> context.getString(R.string.error_cleartext_blocked)
             is MappedApiError.Unknown -> context.getString(R.string.error_unknown)
         }
+    }
+
+    fun resolveFieldErrors(
+        error: MappedApiError,
+        context: Context = localizedContext()
+    ): Map<String, String> {
+        if (error !is MappedApiError.ValidationFailed || error.errorCodes.isEmpty()) {
+            return emptyMap()
+        }
+        return ApiErrorMapper.mapValidationErrorCodes(error.errorCodes)
+            .mapValues { (_, reason) -> resolveValidationReason(reason, context) }
+    }
+
+    fun resolveValidationReason(
+        reason: ValidationErrorReason,
+        context: Context = localizedContext()
+    ): String {
+        val resId = when (reason) {
+            ValidationErrorReason.EMAIL_UNIQUE -> R.string.val_err_email_unique
+            ValidationErrorReason.PHONE_UNIQUE -> R.string.val_err_phone_unique
+            ValidationErrorReason.INVALID_PHONE -> R.string.val_err_phone_invalid
+            ValidationErrorReason.INVALID_EMAIL -> R.string.val_err_email_invalid
+            ValidationErrorReason.REQUIRED -> R.string.val_err_required
+            ValidationErrorReason.STRONG_PASSWORD -> R.string.error_weak_password
+            ValidationErrorReason.CURRENT_PASSWORD_INCORRECT -> R.string.val_err_current_password
+            ValidationErrorReason.PASSWORD_SAME_AS_CURRENT -> R.string.val_err_password_same_as_old
+            ValidationErrorReason.PASSWORD_SAME_AS_EMAIL -> R.string.val_err_password_same_as_email
+            ValidationErrorReason.PASSWORD_CONFIRMATION_MISMATCH -> R.string.val_err_password_confirm
+        }
+        return context.getString(resId)
     }
 
     fun resolveImageValidation(error: ImageValidationError, context: Context = localizedContext()): String {
@@ -66,7 +117,10 @@ object ApiErrorStringResolver {
             "jam_operasional" -> R.string.field_jam_operasional
             "email" -> R.string.field_email
             "phone", "no_hp" -> R.string.field_phone
-            "password", "new_password", "current_password" -> R.string.field_password
+            "password", "new_password" -> R.string.field_password
+            "current_password" -> R.string.field_current_password
+            "password_confirmation" -> R.string.field_password_confirmation
+            "code" -> R.string.field_otp_code
             "tautan_peta" -> R.string.field_tautan_peta
             "instagram" -> R.string.field_instagram
             "judul" -> R.string.field_judul
