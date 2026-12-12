@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GeceSablon.Starting" parent="Theme.GeceSablon">
+        <item name="android:windowSplashScreenBackground">@color/gece_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_animated_icon</item>
+    </style>
+</resources>

@@ -7,4 +7,7 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Mengikuti ui/theme/Color.kt (BackgroundCanvas - tema terang) -->
+    <color name="gece_splash_background">#FFFAFAF7</color>
 </resources>

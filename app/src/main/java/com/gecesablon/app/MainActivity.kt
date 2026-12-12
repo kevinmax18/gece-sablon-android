@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_GeceSablon)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mengikuti ui/theme/Color.kt (DarkBackgroundCanvas - tema gelap) -->
+    <color name="gece_splash_background">#FF121210</color>
+</resources>
