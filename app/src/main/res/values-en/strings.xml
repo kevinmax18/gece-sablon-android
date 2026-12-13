@@ -1148,4 +1148,18 @@
     <string name="profile_refresh_error">Failed to refresh profile. Showing last loaded data.</string>
     <string name="change_password_other_devices_note">Your session on this device stays active; other devices will be signed out.</string>
     <string name="phone_error_prefix_08">Phone number must start with 08, +62, or 62.</string>
+
+    <!-- Stage 13B: Order Receipt (PDF) -->
+    <string name="staff_detail_btn_nota">Receipt</string>
+    <string name="staff_detail_nota_sheet_title">Order Receipt (PDF)</string>
+    <string name="staff_detail_nota_share">Share PDF</string>
+    <string name="staff_detail_nota_save">Save PDF</string>
+    <string name="staff_detail_nota_generating">Generating receipt PDF...</string>
+    <string name="staff_detail_nota_saved">Receipt PDF saved successfully.</string>
+    <string name="staff_detail_nota_failed">Failed to generate receipt PDF. Please try again.</string>
+    <string name="staff_detail_nota_chooser_title">Share Order Receipt</string>
+    <string name="staff_detail_nota_contact_loading">Loading workshop contact info...</string>
+    <string name="staff_detail_nota_contact_error">Failed to load workshop contact info.</string>
+    <string name="staff_detail_nota_retry">Try Again</string>
+    <string name="staff_detail_nota_cancelled_hint">Receipt is not available for cancelled orders.</string>
 </resources>

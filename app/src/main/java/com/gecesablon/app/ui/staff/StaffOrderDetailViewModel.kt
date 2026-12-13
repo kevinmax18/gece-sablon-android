@@ -11,7 +11,9 @@ import com.gecesablon.app.data.model.OrderStatus
 import com.gecesablon.app.data.model.ProductionStage
 import com.gecesablon.app.data.model.ProductionState
 import com.gecesablon.app.data.model.Role
+import com.gecesablon.app.data.model.WorkshopContact
 import com.gecesablon.app.data.repository.OrderRepository
+import com.gecesablon.app.data.repository.WorkshopContactRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +28,10 @@ data class StaffOrderDetailUiState(
     val stagingState: ProductionState = ProductionState(),
     val hasUnsavedChanges: Boolean = false,
     val isSaving: Boolean = false,
+    val workshopContact: WorkshopContact? = null,
+    val isLoadingContact: Boolean = false,
+    val contactErrorMessage: String? = null,
+    val isGeneratingNota: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
@@ -33,6 +39,7 @@ data class StaffOrderDetailUiState(
 class StaffOrderDetailViewModel(
     private val orderId: String,
     private val orderRepository: OrderRepository,
+    private val workshopContactRepository: WorkshopContactRepository,
     private val sessionStore: SessionStore
 ) : ViewModel() {
 
@@ -278,10 +285,51 @@ class StaffOrderDetailViewModel(
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
 
+    fun loadWorkshopContact() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isLoadingContact = true, contactErrorMessage = null)
+            }
+            when (val result = workshopContactRepository.getContact()) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingContact = false,
+                            workshopContact = result.data,
+                            contactErrorMessage = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingContact = false,
+                            contactErrorMessage = result.message
+                        )
+                    }
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun setGeneratingNota(isGenerating: Boolean) {
+        _uiState.update { it.copy(isGeneratingNota = isGenerating) }
+    }
+
+    fun showNotaError(message: String) {
+        _uiState.update { it.copy(isGeneratingNota = false, errorMessage = message) }
+    }
+
+    fun showNotaSuccess(message: String) {
+        _uiState.update { it.copy(isGeneratingNota = false, successMessage = message) }
+    }
+
     companion object {
         fun factory(
             orderId: String,
             orderRepository: OrderRepository,
+            workshopContactRepository: WorkshopContactRepository,
             sessionStore: SessionStore
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -289,6 +337,7 @@ class StaffOrderDetailViewModel(
                 return StaffOrderDetailViewModel(
                     orderId = orderId,
                     orderRepository = orderRepository,
+                    workshopContactRepository = workshopContactRepository,
                     sessionStore = sessionStore
                 ) as T
             }

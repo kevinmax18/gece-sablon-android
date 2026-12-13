@@ -1,6 +1,10 @@
 package com.gecesablon.app.ui.staff
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,11 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,10 +42,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -50,12 +59,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,8 +80,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
+import com.gecesablon.app.core.util.NotaBuilder
 import com.gecesablon.app.core.util.ProductionRules
 import com.gecesablon.app.core.util.WhatsAppIntent
+import com.gecesablon.app.ui.staff.export.NotaPdfWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderCreator
 import com.gecesablon.app.data.model.OrderStatus
@@ -99,9 +116,41 @@ fun StaffOrderDetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var showUnsavedDialog by remember { mutableStateOf(false) }
     var showCompleteDialog by remember { mutableStateOf(false) }
+    var showNotaSheet by remember { mutableStateOf(false) }
+
+    val notaSavedMsg = stringResource(R.string.staff_detail_nota_saved)
+    val notaFailedMsg = stringResource(R.string.staff_detail_nota_failed)
+    val notaChooserTitle = stringResource(R.string.staff_detail_nota_chooser_title)
+
+    val saveNotaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val order = uiState.order
+        val contact = uiState.workshopContact
+        if (uri == null || order == null || contact == null) return@rememberLauncherForActivityResult
+
+        coroutineScope.launch {
+            viewModel.setGeneratingNota(true)
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val nota = NotaBuilder.build(order = order, workshopContact = contact)
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        NotaPdfWriter.writePdf(nota, out)
+                    } ?: error("Output stream unavailable")
+                }
+            }
+            if (result.isSuccess) {
+                showNotaSheet = false
+                viewModel.showNotaSuccess(notaSavedMsg)
+            } else {
+                viewModel.showNotaError(notaFailedMsg)
+            }
+        }
+    }
 
     // Tangani aksi kembali dengan peringatan perubahan belum disimpan
     val handleBackPress = {
@@ -208,6 +257,138 @@ fun StaffOrderDetailScreen(
         )
     }
 
+    // Bottom Sheet Aksi Nota Pesanan (PDF)
+    if (showNotaSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val order = uiState.order
+        val contact = uiState.workshopContact
+        ModalBottomSheet(
+            onDismissRequest = {
+                if (!uiState.isGeneratingNota) showNotaSheet = false
+            },
+            sheetState = sheetState
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .windowInsetsPadding(WindowInsets.navigationBars),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.staff_detail_nota_sheet_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+
+                when {
+                    uiState.isLoadingContact -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(
+                                text = stringResource(R.string.staff_detail_nota_contact_loading),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    uiState.contactErrorMessage != null || contact == null -> {
+                        Text(
+                            text = stringResource(R.string.staff_detail_nota_contact_error),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Button(
+                            onClick = { viewModel.loadWorkshopContact() },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = ShapeControl
+                        ) {
+                            Text(stringResource(R.string.staff_detail_nota_retry))
+                        }
+                    }
+                    uiState.isGeneratingNota -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(
+                                text = stringResource(R.string.staff_detail_nota_generating),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                    order != null -> {
+                        Button(
+                            onClick = {
+                                coroutineScope.launch {
+                                    viewModel.setGeneratingNota(true)
+                                    val shareResult = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val notaDir = File(context.cacheDir, "nota").apply { mkdirs() }
+                                            notaDir.listFiles()?.forEach { it.delete() }
+                                            val pdfFile = File(notaDir, "Nota-${order.kode}.pdf")
+                                            val nota = NotaBuilder.build(order = order, workshopContact = contact)
+                                            pdfFile.outputStream().use { out ->
+                                                NotaPdfWriter.writePdf(nota, out)
+                                            }
+                                            FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                pdfFile
+                                            )
+                                        }
+                                    }
+                                    viewModel.setGeneratingNota(false)
+                                    shareResult.onSuccess { uri ->
+                                        showNotaSheet = false
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/pdf"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, notaChooserTitle))
+                                    }.onFailure {
+                                        viewModel.showNotaError(notaFailedMsg)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = ShapeControl,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GeceColors.Accent,
+                                contentColor = GeceColors.PrimaryInk
+                            )
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.staff_detail_nota_share),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                saveNotaLauncher.launch("Nota-${order.kode}.pdf")
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = ShapeControl
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.staff_detail_nota_save))
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -220,7 +401,10 @@ fun StaffOrderDetailScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.staff_detail_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         uiState.order?.let { order ->
                             Box(
@@ -232,10 +416,36 @@ fun StaffOrderDetailScreen(
                                 Text(
                                     text = order.kode,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
+                    }
+                },
+                actions = {
+                    val order = uiState.order
+                    val isCancelled = order?.status == OrderStatus.DIBATALKAN
+                    TextButton(
+                        onClick = {
+                            showNotaSheet = true
+                            if (uiState.workshopContact == null && !uiState.isLoadingContact) {
+                                viewModel.loadWorkshopContact()
+                            }
+                        },
+                        enabled = order != null && !isCancelled && !uiState.isGeneratingNota
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Receipt,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.staff_detail_btn_nota),
+                            maxLines = 1
+                        )
                     }
                 },
                 navigationIcon = {

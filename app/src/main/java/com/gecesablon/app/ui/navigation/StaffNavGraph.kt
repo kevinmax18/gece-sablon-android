@@ -48,6 +48,7 @@ fun NavGraphBuilder.staffOrderRoutes(
                 factory = StaffOrderDetailViewModel.factory(
                     orderId = orderId,
                     orderRepository = appContainer.orderRepository,
+                    workshopContactRepository = appContainer.workshopContactRepository,
                     sessionStore = appContainer.sessionStore
                 )
             )

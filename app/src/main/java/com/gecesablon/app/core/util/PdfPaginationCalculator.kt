@@ -51,11 +51,28 @@ object PdfPaginationCalculator {
         transactions: List<Transaction>,
         firstPageMaxRows: Int = DEFAULT_FIRST_PAGE_MAX_ROWS,
         subsequentPageMaxRows: Int = DEFAULT_SUBSEQUENT_PAGE_MAX_ROWS
-    ): List<PageSlice<Transaction>> {
+    ): List<PageSlice<Transaction>> = paginateItems(
+        items = transactions,
+        firstPageMaxRows = firstPageMaxRows,
+        subsequentPageMaxRows = subsequentPageMaxRows
+    )
+
+    /**
+     * Membagi daftar item generik menjadi beberapa halaman [PageSlice].
+     *
+     * @param items Daftar item lengkap
+     * @param firstPageMaxRows Batas kapasitas baris di halaman pertama
+     * @param subsequentPageMaxRows Batas kapasitas baris di halaman ke-2 dst
+     */
+    fun <T> paginateItems(
+        items: List<T>,
+        firstPageMaxRows: Int = DEFAULT_FIRST_PAGE_MAX_ROWS,
+        subsequentPageMaxRows: Int = DEFAULT_SUBSEQUENT_PAGE_MAX_ROWS
+    ): List<PageSlice<T>> {
         require(firstPageMaxRows > 0) { "firstPageMaxRows harus > 0" }
         require(subsequentPageMaxRows > 0) { "subsequentPageMaxRows harus > 0" }
 
-        if (transactions.isEmpty()) {
+        if (items.isEmpty()) {
             return listOf(
                 PageSlice(
                     pageNumber = 1,
@@ -67,28 +84,28 @@ object PdfPaginationCalculator {
             )
         }
 
-        val totalItems = transactions.size
-        val slices = mutableListOf<Triple<Int, Int, List<Transaction>>>()
+        val totalItems = items.size
+        val slices = mutableListOf<Triple<Int, Int, List<T>>>()
 
         // Halaman pertama
         val firstEnd = totalItems.coerceAtMost(firstPageMaxRows)
-        slices.add(Triple(0, firstEnd, transactions.subList(0, firstEnd)))
+        slices.add(Triple(0, firstEnd, items.subList(0, firstEnd)))
 
         var currentStart = firstEnd
         while (currentStart < totalItems) {
             val nextEnd = (currentStart + subsequentPageMaxRows).coerceAtMost(totalItems)
-            slices.add(Triple(currentStart, nextEnd, transactions.subList(currentStart, nextEnd)))
+            slices.add(Triple(currentStart, nextEnd, items.subList(currentStart, nextEnd)))
             currentStart = nextEnd
         }
 
         val totalPages = slices.size
-        return slices.mapIndexed { index, (start, end, items) ->
+        return slices.mapIndexed { index, (start, end, pageItems) ->
             PageSlice(
                 pageNumber = index + 1,
                 totalPages = totalPages,
                 startIndex = start,
                 endIndex = end,
-                items = items
+                items = pageItems
             )
         }
     }

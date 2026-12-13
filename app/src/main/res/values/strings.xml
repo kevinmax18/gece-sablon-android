@@ -1150,4 +1150,18 @@
     <string name="profile_refresh_error">Gagal memperbarui profil. Data terakhir ditampilkan.</string>
     <string name="change_password_other_devices_note">Sesi Anda di perangkat ini tetap aktif; perangkat lain akan keluar.</string>
     <string name="phone_error_prefix_08">Nomor HP harus diawali 08, +62, atau 62.</string>
+
+    <!-- Tahap 13B: Nota Pesanan (PDF) -->
+    <string name="staff_detail_btn_nota">Nota</string>
+    <string name="staff_detail_nota_sheet_title">Nota Pesanan (PDF)</string>
+    <string name="staff_detail_nota_share">Bagikan PDF</string>
+    <string name="staff_detail_nota_save">Simpan PDF</string>
+    <string name="staff_detail_nota_generating">Membuat dokumen nota PDF...</string>
+    <string name="staff_detail_nota_saved">Nota PDF berhasil disimpan.</string>
+    <string name="staff_detail_nota_failed">Gagal membuat nota PDF. Silakan coba lagi.</string>
+    <string name="staff_detail_nota_chooser_title">Bagikan Nota Pesanan</string>
+    <string name="staff_detail_nota_contact_loading">Memuat info kontak workshop...</string>
+    <string name="staff_detail_nota_contact_error">Info kontak workshop gagal dimuat.</string>
+    <string name="staff_detail_nota_retry">Coba Lagi</string>
+    <string name="staff_detail_nota_cancelled_hint">Nota tidak tersedia untuk pesanan yang dibatalkan.</string>
 </resources>
