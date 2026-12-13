@@ -802,3 +802,16 @@ Menghapus foto profil dari storage dan mengatur `users.avatar_path` menjadi `nul
 - `PUT /api/profile`: body JSON `{ "name", "phone" }`, respons sama dengan `/api/me` (`401`, `422`).
 - `POST /api/profile/avatar`: multipart field `"image"` (jpg/png/webp maks 5 MB), respons sama dengan `/api/me` (`401`, `422`).
 - `DELETE /api/profile/avatar`: menghapus foto profil (`401`).
+
+---
+
+## Tahap 14: Notifikasi Dalam Aplikasi
+- `GET /api/notifications` (peran login: `CUSTOMER`, `ADMIN`, `OWNER`):
+  - Respons `200`: `{ "success": true, "data": [{ "id", "type", "data", "order_id", "read_at", "created_at" }], "unread_count": 0 }`
+  - Nilai `type`:
+    - `ORDER_STATUS` (`data`: `order_code`, `status`)
+    - `ORDER_CANCELLED` (`data`: `order_code`)
+    - `ORDER_NEW` (`data`: `order_code`)
+    - `STOCK_LOW` (`data`: `item_name`, `jumlah`)
+- `POST /api/notifications/{id}/read`: menandai satu notifikasi sebagai sudah dibaca (`200`, `401`, `404`).
+- `POST /api/notifications/read-all`: menandai semua notifikasi pengguna sebagai sudah dibaca (`200`, `401`).

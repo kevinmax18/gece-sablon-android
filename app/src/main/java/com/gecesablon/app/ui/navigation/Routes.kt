@@ -24,6 +24,7 @@ object Routes {
     const val CHANGE_PASSWORD = "change_password"
     const val EDIT_PROFILE = "edit_profile"
     const val SETTINGS = "settings"
+    const val NOTIFICATIONS = "notifications"
 
     /** Daftar nilai redirect yang diizinkan. Nilai lain diabaikan. */
     val VALID_REDIRECTS = setOf("order", "product")

@@ -115,7 +115,9 @@ fun OwnerDashboardScreen(
     onNavigateToProducts: () -> Unit = {},
     onNavigateToAdminAccounts: () -> Unit = {},
     onNavigateToWelcomeSlides: () -> Unit = {},
-    onNavigateToWorkshopContact: () -> Unit = {}
+    onNavigateToWorkshopContact: () -> Unit = {},
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -130,6 +132,9 @@ fun OwnerDashboardScreen(
             // =========================================================================
             OwnerHeader(
                 tabName = stringResource(R.string.owner_header_tab_home),
+                showNotificationBell = true,
+                notificationUnreadCount = notificationUnreadCount,
+                onNotificationClick = onNotificationClick,
                 onProfileClick = onNavigateToAccount
             )
         },

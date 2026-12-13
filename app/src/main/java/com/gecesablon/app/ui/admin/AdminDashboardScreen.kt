@@ -1,6 +1,7 @@
 package com.gecesablon.app.ui.admin
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,7 @@ import com.gecesablon.app.ui.components.StatusChip
 import com.gecesablon.app.ui.theme.GeceColors
 import java.text.NumberFormat
 import java.util.Locale
+import androidx.compose.foundation.background
 
 /**
  * Layar Dashboard Utama Admin Workshop sesuai desain antarmuka Figma 20-dashboard-admin.png.
@@ -82,6 +84,8 @@ fun AdminDashboardScreen(
     onNavigateToProducts: () -> Unit = {},
     onNavigateToWelcomeSlides: () -> Unit = {},
     onNavigateToWorkshopContact: () -> Unit = {},
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -91,6 +95,8 @@ fun AdminDashboardScreen(
         topBar = {
             AdminTopBar(
                 tabName = stringResource(R.string.nav_home),
+                notificationUnreadCount = notificationUnreadCount,
+                onNotificationClick = onNotificationClick,
                 onProfileClick = onNavigateToAccount
             )
         },

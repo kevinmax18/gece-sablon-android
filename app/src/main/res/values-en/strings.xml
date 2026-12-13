@@ -1190,4 +1190,20 @@
     <string name="edit_profile_avatar_invalid_type">Photo format must be JPG, PNG, or WEBP.</string>
     <string name="edit_profile_avatar_too_large">Photo size must be at most 5 MB.</string>
     <string name="edit_profile_avatar_read_error">Failed to read the selected photo file.</string>
+
+    <!-- Stage 14: In-App Notifications -->
+    <string name="notification_title">Notifications</string>
+    <string name="notification_mark_all_read">Mark all as read</string>
+    <string name="notification_empty_title">No notifications yet</string>
+    <string name="notification_empty_subtitle">Order status updates and important alerts will appear here.</string>
+    <string name="notification_type_order_status_title">Order Status Updated</string>
+    <string name="notification_type_order_status_body">Order %1$s is now %2$s.</string>
+    <string name="notification_type_order_cancelled_title">Order Cancelled</string>
+    <string name="notification_type_order_cancelled_body">Order %1$s has been cancelled.</string>
+    <string name="notification_type_order_new_title">New Order Received</string>
+    <string name="notification_type_order_new_body">New order %1$s is waiting to be processed.</string>
+    <string name="notification_type_stock_low_title">Low Stock Alert</string>
+    <string name="notification_type_stock_low_body">%1$s stock is down to %2$s.</string>
+    <string name="notification_type_unknown_title">Notification</string>
+    <string name="notification_type_unknown_body">There is a new update for your account.</string>
 </resources>

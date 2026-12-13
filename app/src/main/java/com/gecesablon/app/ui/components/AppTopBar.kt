@@ -126,6 +126,7 @@ fun AdminTopBar(
     modifier: Modifier = Modifier,
     roleBadge: String = stringResource(R.string.admin_role_badge),
     avatarPath: String? = null,
+    notificationUnreadCount: Int = 0,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
@@ -152,14 +153,17 @@ fun AdminTopBar(
             Spacer(modifier = Modifier.width(10.dp))
 
             // Brand Title & Tab Name
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "GeCe Sablon",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = GeceColors.PrimaryInk,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -176,7 +180,9 @@ fun AdminTopBar(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = GeceColors.OnAccent,
-                            fontSize = 9.sp
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -187,19 +193,18 @@ fun AdminTopBar(
                     text = tabName,
                     style = MaterialTheme.typography.bodySmall,
                     color = GeceColors.TextMuted,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
 
             // Action: Notifikasi
-            TopBarActionButton(
-                icon = Icons.Default.Notifications,
-                contentDescription = stringResource(R.string.content_desc_notifications),
-                onClick = onNotificationClick,
-                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                iconTint = MaterialTheme.colorScheme.onBackground
+            NotificationBellButton(
+                unreadCount = notificationUnreadCount,
+                onClick = onNotificationClick
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -238,6 +243,9 @@ fun OwnerHeader(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.owner_header_title),
     roleBadge: String = stringResource(R.string.owner_header_badge),
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
     Column(
@@ -274,14 +282,17 @@ fun OwnerHeader(
             Spacer(modifier = Modifier.width(10.dp))
 
             // Title & Tab Subtitle
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = GeceColors.PrimaryInk,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -298,7 +309,9 @@ fun OwnerHeader(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = GeceColors.OnAccent,
-                            fontSize = 9.sp
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -309,11 +322,21 @@ fun OwnerHeader(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = GeceColors.TextMuted,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
+
+            if (showNotificationBell) {
+                NotificationBellButton(
+                    unreadCount = notificationUnreadCount,
+                    onClick = onNotificationClick
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
 
             // Action: Profil Pengguna (Ikon profil membuka tab Akun, tanpa notifikasi)
             TopBarActionButton(

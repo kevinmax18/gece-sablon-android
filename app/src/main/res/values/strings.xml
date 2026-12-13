@@ -1192,4 +1192,20 @@
     <string name="edit_profile_avatar_invalid_type">Format foto harus JPG, PNG, atau WEBP.</string>
     <string name="edit_profile_avatar_too_large">Ukuran foto maksimal 5 MB.</string>
     <string name="edit_profile_avatar_read_error">Gagal membaca file foto yang dipilih.</string>
+
+    <!-- Tahap 14: Notifikasi Dalam Aplikasi -->
+    <string name="notification_title">Notifikasi</string>
+    <string name="notification_mark_all_read">Tandai semua dibaca</string>
+    <string name="notification_empty_title">Belum ada notifikasi</string>
+    <string name="notification_empty_subtitle">Pembaruan status pesanan dan informasi penting akan muncul di sini.</string>
+    <string name="notification_type_order_status_title">Status Pesanan Diperbarui</string>
+    <string name="notification_type_order_status_body">Pesanan %1$s kini berstatus %2$s.</string>
+    <string name="notification_type_order_cancelled_title">Pesanan Dibatalkan</string>
+    <string name="notification_type_order_cancelled_body">Pesanan %1$s telah dibatalkan.</string>
+    <string name="notification_type_order_new_title">Pesanan Baru Masuk</string>
+    <string name="notification_type_order_new_body">Pesanan baru %1$s menunggu diproses.</string>
+    <string name="notification_type_stock_low_title">Stok Menipis</string>
+    <string name="notification_type_stock_low_body">Stok %1$s tersisa %2$s.</string>
+    <string name="notification_type_unknown_title">Notifikasi</string>
+    <string name="notification_type_unknown_body">Ada pembaruan baru untuk akun Anda.</string>
 </resources>

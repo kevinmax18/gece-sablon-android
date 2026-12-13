@@ -39,6 +39,8 @@ import com.gecesablon.app.ui.auth.VerifyEmailScreen
 import com.gecesablon.app.ui.auth.VerifyEmailViewModel
 import com.gecesablon.app.ui.components.AppBottomBar
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
+import com.gecesablon.app.ui.notification.NotificationScreen
+import com.gecesablon.app.ui.notification.NotificationViewModel
 import com.gecesablon.app.ui.onboarding.OnboardingScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
@@ -78,6 +80,7 @@ fun AppNavHost(
     LaunchedEffect(appContainer) {
         appContainer.sessionExpiredEvents.collect {
             appContainer.authRepository.clearProfile()
+            appContainer.notificationRepository.clear()
             navController.navigate(Routes.loginRoute()) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
@@ -88,6 +91,7 @@ fun AppNavHost(
     LaunchedEffect(currentSession?.userId) {
         if (currentSession == null) {
             appContainer.authRepository.clearProfile()
+            appContainer.notificationRepository.clear()
         } else {
             appContainer.authRepository.getProfile()
         }
@@ -486,6 +490,35 @@ fun AppNavHost(
                         navController.popBackStack()
                     }
                 )
+            }
+
+            // Layar Notifikasi Dalam Aplikasi (Semua peran yang login)
+            composable(Routes.NOTIFICATIONS) {
+                val session = currentSession
+                if (session != null) {
+                    val vm: NotificationViewModel = viewModel(
+                        factory = NotificationViewModel.factory(
+                            notificationRepository = appContainer.notificationRepository
+                        )
+                    )
+                    NotificationScreen(
+                        viewModel = vm,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToOrder = { orderId ->
+                            val targetRoute = if (session.role == Role.CUSTOMER) {
+                                Routes.orderDetailRoute(orderId)
+                            } else {
+                                Routes.staffOrderDetailRoute(orderId)
+                            }
+                            navController.navigate(targetRoute)
+                        },
+                        onNavigateToStock = {
+                            if (session.role == Role.ADMIN || session.role == Role.OWNER) {
+                                navController.navigate(Routes.ADMIN_STOCK)
+                            }
+                        }
+                    )
+                }
             }
 
             // Layar Ubah Info Kontak Workshop (Admin & Owner)

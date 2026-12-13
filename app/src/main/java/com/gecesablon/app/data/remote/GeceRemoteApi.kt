@@ -15,6 +15,7 @@ import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordResponseDataDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
+import com.gecesablon.app.data.remote.dto.NotificationListResponseDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.OtpChallengeDataDto
 import com.gecesablon.app.data.remote.dto.PaginatedResponse
@@ -504,4 +505,19 @@ interface GeceRemoteApi {
     suspend fun deleteWelcomeSlide(
         @Path("id") id: String
     ): ApiEnvelope<Unit>
+
+    // =========================================================================
+    // Notifikasi Dalam Aplikasi (Tahap 14)
+    // =========================================================================
+
+    @GET("api/notifications")
+    suspend fun getNotifications(): NotificationListResponseDto
+
+    @POST("api/notifications/{id}/read")
+    suspend fun markNotificationAsRead(
+        @Path("id") id: String
+    ): ApiEnvelope<Unit>
+
+    @POST("api/notifications/read-all")
+    suspend fun markAllNotificationsAsRead(): ApiEnvelope<Unit>
 }

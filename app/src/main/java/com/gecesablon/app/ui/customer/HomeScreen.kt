@@ -57,6 +57,7 @@ import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.ui.components.ErrorView
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
+import com.gecesablon.app.ui.components.NotificationBellButton
 import com.gecesablon.app.ui.components.ProductCard
 import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.components.TopBarStandardActions
@@ -80,6 +81,9 @@ fun CustomerHomeScreen(
     onProfileClick: () -> Unit,
     onProductClick: (productId: String) -> Unit,
     onNavigateToCatalog: (categoryId: String?) -> Unit,
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -128,6 +132,13 @@ fun CustomerHomeScreen(
                         }
                     },
                     actions = {
+                        if (showNotificationBell) {
+                            NotificationBellButton(
+                                unreadCount = notificationUnreadCount,
+                                onClick = onNotificationClick
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                         TopBarStandardActions(
                             onChatClick = {
                                 WhatsAppIntent.openChat(

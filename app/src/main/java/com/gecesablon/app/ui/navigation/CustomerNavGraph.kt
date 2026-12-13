@@ -1,5 +1,8 @@
 package com.gecesablon.app.ui.navigation
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -51,6 +54,12 @@ fun NavGraphBuilder.customerNavGraph(
 ) {
     navigation(startDestination = Routes.CUSTOMER_HOME, route = Routes.CUSTOMER_ROOT) {
         composable(Routes.CUSTOMER_HOME) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
+            LaunchedEffect(isGuest) {
+                if (!isGuest) {
+                    appContainer.notificationRepository.refreshUnreadCount()
+                }
+            }
             val homeViewModel: HomeCustomerViewModel = viewModel(
                 factory = HomeCustomerViewModel.factory(
                     productRepository = appContainer.productRepository,
@@ -77,6 +86,11 @@ fun NavGraphBuilder.customerNavGraph(
                 },
                 onNavigateToCatalog = { _ ->
                     navController.navigate(Routes.CUSTOMER_CATALOG)
+                },
+                showNotificationBell = !isGuest,
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }

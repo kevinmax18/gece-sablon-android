@@ -1,6 +1,9 @@
 package com.gecesablon.app.ui.navigation
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -63,6 +66,10 @@ fun NavGraphBuilder.ownerNavGraph(
 
         // Tab Beranda (Dashboard Owner)
         composable(Routes.OWNER_HOME) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
+            LaunchedEffect(Unit) {
+                appContainer.notificationRepository.refreshUnreadCount()
+            }
             val dashboardViewModel: OwnerDashboardViewModel = viewModel(
                 factory = OwnerDashboardViewModel.factory(
                     orderRepository = appContainer.orderRepository,
@@ -129,6 +136,10 @@ fun NavGraphBuilder.ownerNavGraph(
                 },
                 onNavigateToWorkshopContact = {
                     navController.navigate(Routes.STAFF_WORKSHOP_CONTACT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }

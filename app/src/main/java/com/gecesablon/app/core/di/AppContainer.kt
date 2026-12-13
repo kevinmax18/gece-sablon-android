@@ -17,12 +17,14 @@ import com.gecesablon.app.data.repository.FakeOrderRepository
 import com.gecesablon.app.data.repository.FakeProductRepository
 import com.gecesablon.app.data.repository.FakeStockRepository
 import com.gecesablon.app.data.repository.FinanceRepository
+import com.gecesablon.app.data.repository.NotificationRepository
 import com.gecesablon.app.data.repository.OrderRepository
 import com.gecesablon.app.data.repository.ProductRepository
 import com.gecesablon.app.data.repository.RemoteAccountRepository
 import com.gecesablon.app.data.repository.RemoteAuthRepository
 import com.gecesablon.app.data.repository.RemoteCategoryRepository
 import com.gecesablon.app.data.repository.RemoteFinanceRepository
+import com.gecesablon.app.data.repository.RemoteNotificationRepository
 import com.gecesablon.app.data.repository.RemoteOrderRepository
 import com.gecesablon.app.data.repository.RemoteProductRepository
 import com.gecesablon.app.data.repository.RemoteStockRepository
@@ -204,5 +206,12 @@ class AppContainer(private val context: Context) {
             context = context.applicationContext,
             dataRefreshManager = dataRefreshManager
         )
+    }
+
+    /**
+     * Repository notifikasi dalam aplikasi.
+     */
+    val notificationRepository: NotificationRepository by lazy {
+        RemoteNotificationRepository(api = remoteApi)
     }
 }
