@@ -97,11 +97,13 @@ class RemoteProductRepository(
         }
     }
 
+    private val staffRoles = setOf(Role.ADMIN, Role.OWNER)
+
     override suspend fun semuaProduk(actor: Session): Resource<List<Product>> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
-        val result = safeApiCall { api.getOwnerProducts() }
+        val result = safeApiCall { api.getStaffProducts() }
         return when (result) {
             is Resource.Success -> Resource.Success(result.data.map { it.toDomain() })
             is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
@@ -110,7 +112,7 @@ class RemoteProductRepository(
     }
 
     override suspend fun getProductByIdForOwner(id: String, actor: Session): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val result = safeApiCall { api.getProductById(id) }
@@ -122,7 +124,7 @@ class RemoteProductRepository(
     }
 
     override suspend fun tambah(actor: Session, product: Product): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val categoryIntId = product.categoryId.toIntOrNull()
@@ -141,7 +143,7 @@ class RemoteProductRepository(
     }
 
     override suspend fun ubah(actor: Session, product: Product): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val categoryIntId = product.categoryId.toIntOrNull()
@@ -160,7 +162,7 @@ class RemoteProductRepository(
     }
 
     override suspend fun setAktif(actor: Session, productId: String, aktif: Boolean): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val current = getProductByIdForOwner(productId, actor)
@@ -187,7 +189,7 @@ class RemoteProductRepository(
         productId: String,
         imageUriString: String
     ): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val partResult = MultipartImageHelper.buildImagePart(
@@ -227,7 +229,7 @@ class RemoteProductRepository(
     }
 
     override suspend fun hapusGambar(actor: Session, productId: String): Resource<Product> {
-        if (actor.role != Role.OWNER) {
+        if (actor.role !in staffRoles) {
             return Resource.Error(ApiErrorStringResolver.resolve(MappedApiError.Forbidden))
         }
         val deleteResult = safeApiCallUnit { api.deleteProductImage(productId) }

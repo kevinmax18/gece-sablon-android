@@ -63,6 +63,7 @@ data class SizeSelectionItem(
  */
 data class OwnerProductFormUiState(
     val isEditMode: Boolean = false,
+    val isOwner: Boolean = false,
     val productId: String = "",
     val nama: String = "",
     val categoryId: String? = null,
@@ -118,14 +119,16 @@ class OwnerProductFormViewModel(
         loadCategoriesAndInitialData()
     }
 
-    private suspend fun getOwnerSession(): Session? {
+    private suspend fun getStaffSession(): Session? {
         val session = sessionStore.session.firstOrNull()
-        return if (session != null && session.role == Role.OWNER) session else null
+        return if (session != null && (session.role == Role.OWNER || session.role == Role.ADMIN)) session else null
     }
 
     private fun loadCategoriesAndInitialData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val session = getStaffSession()
+            _uiState.update { it.copy(isOwner = session?.role == Role.OWNER) }
 
             // 1. Muat kategori aktif
             val catRes = categoryRepository.getCategories()
@@ -155,10 +158,10 @@ class OwnerProductFormViewModel(
 
     private fun loadProductDetail(id: String) {
         viewModelScope.launch {
-            val session = getOwnerSession()
+            val session = getStaffSession()
             if (session == null) {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner.")
+                    it.copy(isLoading = false, errorMessage = "Akses ditolak. Fitur ini hanya untuk staf.")
                 }
                 return@launch
             }
@@ -460,10 +463,10 @@ class OwnerProductFormViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
-            val session = getOwnerSession()
+            val session = getStaffSession()
             if (session == null) {
                 _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner.")
+                    it.copy(isSubmitting = false, errorMessage = "Akses ditolak. Fitur ini hanya untuk staf.")
                 }
                 return@launch
             }
@@ -569,8 +572,8 @@ class OwnerProductFormViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, showDeleteDialog = false, errorMessage = null) }
-            val session = getOwnerSession()
-            if (session == null) {
+            val session = getStaffSession()
+            if (session == null || session.role != Role.OWNER) {
                 _uiState.update {
                     it.copy(isSubmitting = false, errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner.")
                 }

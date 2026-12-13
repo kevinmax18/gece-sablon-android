@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
@@ -66,6 +67,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import com.gecesablon.app.core.util.ImageRatioRules
 import com.gecesablon.app.ui.components.ProductImage
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -197,16 +200,45 @@ fun OwnerProductFormScreen(
         containerColor = GeceColors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            OwnerHeader(
-                title = stringResource(R.string.owner_header_title),
-                subtitle = if (uiState.isEditMode) {
-                    stringResource(R.string.owner_product_form_title_edit)
-                } else {
-                    stringResource(R.string.owner_product_form_title_add)
-                },
-                showBack = true,
-                onBack = onNavigateBack
-            )
+            if (uiState.isOwner) {
+                OwnerHeader(
+                    title = stringResource(R.string.owner_header_title),
+                    subtitle = if (uiState.isEditMode) {
+                        stringResource(R.string.owner_product_form_title_edit)
+                    } else {
+                        stringResource(R.string.owner_product_form_title_add)
+                    },
+                    showBack = true,
+                    onBack = onNavigateBack
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = if (uiState.isEditMode) {
+                                stringResource(R.string.owner_product_form_title_edit)
+                            } else {
+                                stringResource(R.string.owner_product_form_title_add)
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.content_desc_back)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+            }
         }
     ) { innerPadding ->
         if (uiState.isLoading) {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -44,6 +46,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,6 +87,7 @@ import com.gecesablon.app.ui.theme.ShapeControl
  * - Tombol FAB tambah produk baru.
  * - Dialog konfirmasi hapus yang menyebut nama produk secara eksplisit.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerProductsScreen(
     viewModel: OwnerProductsViewModel,
@@ -155,13 +160,38 @@ fun OwnerProductsScreen(
         containerColor = GeceColors.Background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            OwnerHeader(
-                title = stringResource(R.string.owner_header_title),
-                subtitle = stringResource(R.string.owner_products_header_subtitle),
-                showBack = true,
-                onBack = onNavigateBack,
-                onProfileClick = onNavigateToAccount
-            )
+            if (uiState.isOwner) {
+                OwnerHeader(
+                    title = stringResource(R.string.owner_header_title),
+                    subtitle = stringResource(R.string.owner_products_header_subtitle),
+                    showBack = true,
+                    onBack = onNavigateBack,
+                    onProfileClick = onNavigateToAccount
+                )
+            } else {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.staff_products_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.content_desc_back)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -336,6 +366,7 @@ fun OwnerProductsScreen(
                                 OwnerProductItemCard(
                                     product = product,
                                     categoryName = categoryName,
+                                    showDeleteButton = uiState.isOwner,
                                     onEditClick = { onNavigateToEdit(product.id) },
                                     onDeleteClick = { viewModel.requestDeleteProduct(product) },
                                     onToggleActive = { newActive ->
@@ -359,6 +390,7 @@ fun OwnerProductsScreen(
 private fun OwnerProductItemCard(
     product: Product,
     categoryName: String,
+    showDeleteButton: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onToggleActive: (Boolean) -> Unit,
@@ -536,16 +568,18 @@ private fun OwnerProductItemCard(
                         )
                     }
 
-                    IconButton(
-                        onClick = onDeleteClick,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = stringResource(R.string.owner_product_btn_delete),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    if (showDeleteButton) {
+                        IconButton(
+                            onClick = onDeleteClick,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = stringResource(R.string.owner_product_btn_delete),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

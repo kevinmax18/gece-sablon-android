@@ -38,6 +38,7 @@ Akun admin dibuat oleh Owner lewat menu Kelola Akun Admin. Akun owner dibuat lan
 - Aksi produksi: Konfirmasi baju tiba, Update DTF tiba, Tandai siap disablon, Simpan perubahan tahapan.
 - Buat Pesanan Manual (untuk pelanggan yang datang langsung).
 - Kelola Stok.
+- Kelola Produk (lihat, tambah, dan ubah produk beserta gambar; tidak dapat menghapus produk dan tidak dapat mengelola kategori, warna, ukuran, atau catatan ukuran).
 - Kelola info kontak workshop dan slide gambar halaman Welcome (Tahap 7).
 - Akun: profil, pengaturan, logout.
 

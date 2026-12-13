@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 data class OwnerProductsUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    val isOwner: Boolean = false,
     val allProducts: List<Product> = emptyList(),
     val categories: List<Category> = emptyList(),
     val searchQuery: String = "",
@@ -67,9 +68,9 @@ class OwnerProductsViewModel(
         loadAndObserveProducts()
     }
 
-    private suspend fun getOwnerSession(): Session? {
+    private suspend fun getStaffSession(): Session? {
         val session = sessionStore.session.firstOrNull()
-        return if (session != null && session.role == Role.OWNER) session else null
+        return if (session != null && (session.role == Role.OWNER || session.role == Role.ADMIN)) session else null
     }
 
     private fun loadAndObserveCategories() {
@@ -95,17 +96,18 @@ class OwnerProductsViewModel(
                     errorMessage = null
                 )
             }
-            val session = getOwnerSession()
+            val session = getStaffSession()
             if (session == null) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner."
+                        errorMessage = "Akses ditolak. Fitur ini hanya untuk staf."
                     )
                 }
                 return@launch
             }
+            _uiState.update { it.copy(isOwner = session.role == Role.OWNER) }
 
             productRepository.semuaProdukFlow(session).collect { result ->
                 when (result) {
@@ -144,17 +146,18 @@ class OwnerProductsViewModel(
                     errorMessage = null
                 )
             }
-            val session = getOwnerSession()
+            val session = getStaffSession()
             if (session == null) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = "Akses ditolak. Fitur ini hanya untuk Owner."
+                        errorMessage = "Akses ditolak. Fitur ini hanya untuk staf."
                     )
                 }
                 return@launch
             }
+            _uiState.update { it.copy(isOwner = session.role == Role.OWNER) }
             val catRes = categoryRepository.getCategories()
             val prodRes = productRepository.semuaProduk(session)
             _uiState.update { current ->
@@ -183,7 +186,7 @@ class OwnerProductsViewModel(
 
     fun toggleProductActive(product: Product, newActive: Boolean) {
         viewModelScope.launch {
-            val session = getOwnerSession() ?: return@launch
+            val session = getStaffSession() ?: return@launch
             _uiState.update { it.copy(isActionInProgress = true) }
             when (val res = productRepository.setAktif(session, product.id, newActive)) {
                 is Resource.Success -> {
@@ -226,7 +229,8 @@ class OwnerProductsViewModel(
     fun deleteConfirmedProduct() {
         val target = _uiState.value.productToDelete ?: return
         viewModelScope.launch {
-            val session = getOwnerSession() ?: return@launch
+            val session = getStaffSession() ?: return@launch
+            if (session.role != Role.OWNER) return@launch
             _uiState.update { it.copy(isActionInProgress = true, productToDelete = null) }
             when (val res = productRepository.hapus(session, target.id)) {
                 is Resource.Success -> {

@@ -1162,4 +1162,7 @@
     <string name="staff_detail_nota_contact_error">Failed to load workshop contact info.</string>
     <string name="staff_detail_nota_retry">Try Again</string>
     <string name="staff_detail_nota_cancelled_hint">Receipt is not available for cancelled orders.</string>
+
+    <!-- Stage 13A: Staff Product Management -->
+    <string name="staff_products_title">Manage Products</string>
 </resources>

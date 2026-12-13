@@ -150,23 +150,23 @@ interface GeceRemoteApi {
     ): ApiEnvelope<ProductDto>
 
     /**
-     * Mengambil seluruh produk (termasuk nonaktif) khusus Owner.
+     * Mengambil seluruh produk (termasuk nonaktif) untuk Admin dan Owner.
      */
-    @GET("api/owner/products")
-    suspend fun getOwnerProducts(): ApiEnvelope<List<ProductDto>>
+    @GET("api/staff/products")
+    suspend fun getStaffProducts(): ApiEnvelope<List<ProductDto>>
 
     /**
-     * Menambahkan produk baru oleh Owner.
+     * Menambahkan produk baru oleh Admin atau Owner.
      */
-    @POST("api/owner/products")
+    @POST("api/staff/products")
     suspend fun createProduct(
         @Body request: ProductRequestDto
     ): ApiEnvelope<ProductDto>
 
     /**
-     * Memperbarui informasi produk oleh Owner.
+     * Memperbarui informasi produk oleh Admin atau Owner.
      */
-    @PUT("api/owner/products/{id}")
+    @PUT("api/staff/products/{id}")
     suspend fun updateProduct(
         @Path("id") id: String,
         @Body request: ProductRequestDto
@@ -432,13 +432,13 @@ interface GeceRemoteApi {
     ): ApiEnvelope<Unit>
 
     @Multipart
-    @POST("api/owner/products/{id}/image")
+    @POST("api/staff/products/{id}/image")
     suspend fun uploadProductImage(
         @Path("id") id: String,
         @Part image: MultipartBody.Part
     ): ApiEnvelope<ProductImageResponseDto>
 
-    @DELETE("api/owner/products/{id}/image")
+    @DELETE("api/staff/products/{id}/image")
     suspend fun deleteProductImage(
         @Path("id") id: String
     ): ApiEnvelope<Unit>

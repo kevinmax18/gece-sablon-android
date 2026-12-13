@@ -40,6 +40,10 @@ import com.gecesablon.app.ui.auth.VerifyEmailViewModel
 import com.gecesablon.app.ui.components.AppBottomBar
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.onboarding.OnboardingScreen
+import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
+import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
+import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
+import com.gecesablon.app.ui.owner.product.OwnerProductsViewModel
 import com.gecesablon.app.ui.settings.SettingsScreen
 import com.gecesablon.app.ui.settings.SettingsViewModel
 import com.gecesablon.app.ui.splash.SplashScreen
@@ -491,6 +495,80 @@ fun AppNavHost(
                     WelcomeSlidesManageScreen(
                         viewModel = vm,
                         onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            // Layar Kelola Produk (Admin & Owner - Tahap 13A)
+            composable(Routes.STAFF_PRODUCTS) {
+                val session = currentSession
+                if (session != null && (session.role == Role.ADMIN || session.role == Role.OWNER)) {
+                    val productsViewModel: OwnerProductsViewModel = viewModel(
+                        factory = OwnerProductsViewModel.factory(
+                            productRepository = appContainer.productRepository,
+                            categoryRepository = appContainer.categoryRepository,
+                            sessionStore = appContainer.sessionStore
+                        )
+                    )
+                    RefreshOnResumeEffect(
+                        refreshManager = appContainer.dataRefreshManager,
+                        DataSourceKey.PRODUCTS,
+                        DataSourceKey.CATEGORIES,
+                        onRefresh = { productsViewModel.refresh() }
+                    )
+                    OwnerProductsScreen(
+                        viewModel = productsViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToAdd = { navController.navigate(Routes.staffProductFormRoute()) },
+                        onNavigateToEdit = { id -> navController.navigate(Routes.staffProductFormRoute(id)) },
+                        onNavigateToAccount = {
+                            val accountRoute = if (session.role == Role.OWNER) Routes.OWNER_ACCOUNT else Routes.ADMIN_ACCOUNT
+                            val homeRoute = if (session.role == Role.OWNER) Routes.OWNER_HOME else Routes.ADMIN_HOME
+                            navController.navigate(accountRoute) {
+                                popUpTo(homeRoute) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Layar Form Tambah/Ubah Produk (Admin & Owner - Tahap 13A)
+            composable(
+                route = Routes.STAFF_PRODUCT_FORM,
+                arguments = listOf(
+                    navArgument("productId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val session = currentSession
+                if (session != null && (session.role == Role.ADMIN || session.role == Role.OWNER)) {
+                    val prodId = backStackEntry.arguments?.getString("productId")
+                    val formViewModel: OwnerProductFormViewModel = viewModel(
+                        factory = OwnerProductFormViewModel.factory(
+                            productRepository = appContainer.productRepository,
+                            categoryRepository = appContainer.categoryRepository,
+                            sessionStore = appContainer.sessionStore,
+                            productId = prodId
+                        )
+                    )
+                    RefreshOnResumeEffect(
+                        refreshManager = appContainer.dataRefreshManager,
+                        DataSourceKey.CATEGORIES,
+                        onRefresh = { formViewModel.reloadCurrentCategoryVariants() }
+                    )
+                    OwnerProductFormScreen(
+                        viewModel = formViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToCategoryVariants = { catId ->
+                            if (session.role == Role.OWNER) {
+                                navController.navigate(Routes.ownerCategoryVariantsRoute(catId))
+                            }
+                        }
                     )
                 }
             }

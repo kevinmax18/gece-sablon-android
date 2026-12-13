@@ -87,9 +87,11 @@ object Routes {
     // Menggantikan ADMIN_MANUAL_ORDER; didaftarkan di level AppNavHost melalui staffOrderRoutes
     const val STAFF_MANUAL_ORDER = "staff_manual_order"
 
-    // Rute Staf Bersama (Admin & Owner) – Tahap 7C
+    // Rute Staf Bersama (Admin & Owner) – Tahap 7C & 13A
     const val STAFF_WORKSHOP_CONTACT = "staff_workshop_contact"
     const val STAFF_WELCOME_SLIDES = "staff_welcome_slides"
+    const val STAFF_PRODUCTS = "staff_products"
+    const val STAFF_PRODUCT_FORM = "staff_product_form?productId={productId}"
 
     // Helper: bangun rute Detail Produk
     fun productDetailRoute(productId: String): String = "product_detail/$productId"
@@ -118,6 +120,10 @@ object Routes {
     // Helper: rute detail transaksi owner
     fun ownerTransactionDetailRoute(transactionId: String): String =
         "owner_transaction_detail/$transactionId"
+
+    // Helper: rute form produk staf (Tahap 13A)
+    fun staffProductFormRoute(productId: String? = null): String =
+        if (!productId.isNullOrBlank()) "staff_product_form?productId=$productId" else "staff_product_form"
 
     // Helper: rute form produk owner (Tahap 6B)
     fun ownerProductFormRoute(productId: String? = null): String =

@@ -1164,4 +1164,7 @@
     <string name="staff_detail_nota_contact_error">Info kontak workshop gagal dimuat.</string>
     <string name="staff_detail_nota_retry">Coba Lagi</string>
     <string name="staff_detail_nota_cancelled_hint">Nota tidak tersedia untuk pesanan yang dibatalkan.</string>
+
+    <!-- Tahap 13A: Kelola Produk Staf -->
+    <string name="staff_products_title">Kelola Produk</string>
 </resources>

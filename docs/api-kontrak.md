@@ -96,8 +96,8 @@ Dokumen ini mendefinisikan kontrak REST API dan skema database untuk fitur Tahap
 ## 2. Gambar Produk (`products.image_path`)
 
 ### 2.1 Unggah / Ganti Gambar Produk
-- **Metode & Path**: `POST /api/owner/products/{id}/image`
-- **Peran yang Diizinkan**: `OWNER`
+- **Metode & Path**: `POST /api/staff/products/{id}/image` (sebelumnya `/api/owner/products/{id}/image`)
+- **Peran yang Diizinkan**: `ADMIN`, `OWNER`
 - **Body (`multipart/form-data`)**:
   - `image`: file gambar (`jpg`, `png`, `webp`, maks 10 MB).
 - **Perilaku**: Server memvalidasi tipe file dari isinya, menyimpan ke storage (mis. `products/<random>.jpg`), menghapus file gambar lama jika ada, lalu memperbarui `products.image_path`.
@@ -113,8 +113,8 @@ Dokumen ini mendefinisikan kontrak REST API dan skema database untuk fitur Tahap
 - **Kode Error**: `401`, `403`, `404` (produk tidak ditemukan), `422` (format tidak didukung atau ukuran > 10 MB).
 
 ### 2.2 Hapus Gambar Produk
-- **Metode & Path**: `DELETE /api/owner/products/{id}/image`
-- **Peran yang Diizinkan**: `OWNER`
+- **Metode & Path**: `DELETE /api/staff/products/{id}/image` (sebelumnya `/api/owner/products/{id}/image`)
+- **Peran yang Diizinkan**: `ADMIN`, `OWNER`
 - **Perilaku**: Menghapus file gambar dari storage dan mengatur `products.image_path = null`.
 - **Respons `200 OK`**:
 ```json
@@ -124,7 +124,7 @@ Dokumen ini mendefinisikan kontrak REST API dan skema database untuk fitur Tahap
 ```
 - **Kode Error**: `401`, `403`, `404`.
 
-*(Catatan: Endpoint `GET /api/products`, `GET /api/products/{id}`, `POST /api/owner/products`, dan `PUT /api/owner/products/{id}` menyertakan `category_id` pada body/respons serta `category_name` (nama kategori) dan `image_path` (path relatif atau `null`) pada respons. Konfigurasi PHP `upload_max_filesize` harus `>= 12M` dan `post_max_size` harus `>= 16M`.)*
+*(Catatan: Endpoint `GET /api/products`, `GET /api/products/{id}`, `GET /api/staff/products`, `POST /api/staff/products`, dan `PUT /api/staff/products/{id}` (diakses `ADMIN` & `OWNER`) menyertakan `category_id` pada body/respons serta `category_name` (nama kategori) dan `image_path` (path relatif atau `null`) pada respons. `DELETE /api/owner/products/{id}` tetap khusus `OWNER`. Konfigurasi PHP `upload_max_filesize` harus `>= 12M` dan `post_max_size` harus `>= 16M`.)*
 
 ---
 
