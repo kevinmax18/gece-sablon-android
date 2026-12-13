@@ -8,6 +8,9 @@ import com.gecesablon.app.data.local.AccountStore
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
 /**
@@ -22,6 +25,13 @@ import java.util.UUID
 class FakeAuthRepository(
     private val accountStore: AccountStore = AccountStore()
 ) : AuthRepository {
+
+    private val _profile = MutableStateFlow<UserProfile?>(null)
+    override val profile: StateFlow<UserProfile?> = _profile.asStateFlow()
+
+    override fun clearProfile() {
+        _profile.value = null
+    }
 
     override suspend fun login(email: String, password: String): LoginResult {
         delay(800) // meniru latensi jaringan
@@ -101,6 +111,32 @@ class FakeAuthRepository(
                 role = first.role
             )
         )
+    }
+
+    override suspend fun updateProfile(name: String, phone: String): Resource<UserProfile> {
+        val first = accountStore.getAllAccounts().firstOrNull()
+            ?: return Resource.Error("Profil tidak ditemukan.")
+        return Resource.Success(
+            UserProfile(
+                id = first.id,
+                name = name,
+                email = first.email,
+                phone = phone,
+                role = first.role
+            )
+        )
+    }
+
+    override suspend fun uploadAvatar(
+        imageBytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Resource<UserProfile> {
+        return getProfile()
+    }
+
+    override suspend fun deleteAvatar(): Resource<Unit> {
+        return Resource.Success(Unit)
     }
 
     override suspend fun verifyEmail(email: String, code: String): VerifyOtpResult {

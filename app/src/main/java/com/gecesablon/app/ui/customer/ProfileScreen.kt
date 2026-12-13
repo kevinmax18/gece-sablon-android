@@ -51,6 +51,7 @@ import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.ErrorState
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
+import com.gecesablon.app.ui.components.ProfileAvatar
 import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.theme.GeceColors
 
@@ -73,7 +74,8 @@ fun ProfileScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToEditProfile: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -167,19 +169,24 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(CircleShape)
-                                        .background(GeceColors.Accent),
-                                    contentAlignment = Alignment.Center
+                                ProfileAvatar(
+                                    avatarPath = uiState.avatarPath,
+                                    size = 56.dp
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = GeceColors.OnAccent,
-                                        modifier = Modifier.size(32.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .clip(CircleShape)
+                                            .background(GeceColors.Accent),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = GeceColors.OnAccent,
+                                            modifier = Modifier.size(32.dp)
+                                        )
+                                    }
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -233,6 +240,13 @@ fun ProfileScreen(
                             color = MaterialTheme.colorScheme.surface
                         ) {
                             Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                // Edit Profil
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.edit_profile_title),
+                                    onClick = onNavigateToEditProfile
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                                 // Ubah Kata Sandi
                                 ProfileMenuRow(
                                     icon = { Icon(Icons.Default.LockReset, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },

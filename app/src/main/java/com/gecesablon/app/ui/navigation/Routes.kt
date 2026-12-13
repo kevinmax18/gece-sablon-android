@@ -22,6 +22,7 @@ object Routes {
     const val RESET_PASSWORD = "reset_password"
     const val ABOUT = "about"
     const val CHANGE_PASSWORD = "change_password"
+    const val EDIT_PROFILE = "edit_profile"
     const val SETTINGS = "settings"
 
     /** Daftar nilai redirect yang diizinkan. Nilai lain diabaikan. */

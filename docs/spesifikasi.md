@@ -340,3 +340,8 @@ Edit profil (semua peran yang login):
 - Nota dibuat di perangkat (ukuran A4, `PdfDocument` bawaan) dari data pesanan yang sudah dimuat dan info kontak workshop dari server (tidak ditulis di kode, tidak diunggah ke server).
 - Bahasa isi nota selalu bahasa Indonesia, apa pun bahasa antarmuka aplikasi. Total pada nota harus sama dengan `order.total` tanpa dihitung ulang.
 - Aksi yang tersedia: **Bagikan PDF** (lewat `FileProvider` di `cacheDir/nota/`, `exported=false`, berkas lama dihapus sebelum membuat yang baru) dan **Simpan PDF** (lewat `CreateDocument` dengan nama `Nota-<kode pesanan>.pdf`).
+
+
+## Tahap 13C: Aksi Cepat Beranda Staf & Edit Profil
+- Beranda Admin dan Owner menampilkan aksi cepat **Kelola Produk**, **Slide Welcome**, dan **Kontak Workshop** tanpa duplikasi (memakai rute yang sudah ada; Customer dan tamu tidak melihatnya).
+- Semua peran yang login (Customer, Admin, Owner) dapat membuka layar **Edit Profil** dari Pengaturan untuk mengubah nama (2–100 karakter), nomor HP (`PhoneRules`), serta mengganti atau menghapus foto profil (JPG/PNG/WEBP maks 5 MB melalui photo picker AndroidX tanpa izin penyimpanan, dengan konfirmasi hapus). Email bersifat hanya baca.

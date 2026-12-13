@@ -32,6 +32,7 @@ import com.gecesablon.app.data.remote.dto.TransactionRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateAdminAccountRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateOrderStatusRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateProductionRequestDto
+import com.gecesablon.app.data.remote.dto.UpdateProfileRequestDto
 import com.gecesablon.app.data.remote.dto.UpdateWelcomeSlideRequestDto
 import com.gecesablon.app.data.remote.dto.UserDto
 import com.gecesablon.app.data.remote.dto.VerifyEmailRequestDto
@@ -113,6 +114,29 @@ interface GeceRemoteApi {
      */
     @GET("api/me")
     suspend fun getMe(): ApiEnvelope<UserDto>
+
+    /**
+     * Memperbarui nama dan no HP pengguna yang sedang login.
+     */
+    @PUT("api/profile")
+    suspend fun updateProfile(
+        @Body request: UpdateProfileRequestDto
+    ): ApiEnvelope<UserDto>
+
+    /**
+     * Mengunggah foto profil pengguna yang sedang login (multipart field "image").
+     */
+    @Multipart
+    @POST("api/profile/avatar")
+    suspend fun uploadAvatar(
+        @Part image: MultipartBody.Part
+    ): ApiEnvelope<UserDto>
+
+    /**
+     * Menghapus foto profil pengguna yang sedang login.
+     */
+    @DELETE("api/profile/avatar")
+    suspend fun deleteAvatar(): ApiEnvelope<Unit>
 
     /**
      * Mengubah kata sandi akun pengguna yang sedang login.

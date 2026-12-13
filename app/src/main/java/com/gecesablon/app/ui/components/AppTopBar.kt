@@ -84,6 +84,36 @@ fun TopBarActionButton(
 }
 
 /**
+ * Tombol profil di top bar: menampilkan foto profil (Coil) bila tersedia,
+ * atau kembali ke [TopBarActionButton] dengan ikon Person bila kosong/gagal.
+ */
+@Composable
+fun TopBarProfileButton(
+    avatarPath: String?,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    ProfileAvatar(
+        avatarPath = avatarPath,
+        size = 36.dp,
+        modifier = modifier
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        TopBarActionButton(
+            icon = Icons.Default.Person,
+            contentDescription = contentDescription,
+            onClick = onClick
+        )
+    }
+}
+
+/**
  * Top Bar khusus alur Admin Workshop sesuai Figma:
  * - Logo GeCe di kiri
  * - Judul "GeCe Sablon" + Subtitle nama tab (Beranda / Pesanan / Proses / Akun)
@@ -95,6 +125,7 @@ fun AdminTopBar(
     tabName: String,
     modifier: Modifier = Modifier,
     roleBadge: String = stringResource(R.string.admin_role_badge),
+    avatarPath: String? = null,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
+import com.gecesablon.app.ui.components.ProfileAvatar
 import com.gecesablon.app.ui.components.OwnerHeader
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
@@ -77,6 +79,7 @@ fun AccountScreenContent(
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToEditProfile: () -> Unit = {},
     onNavigateToManageProducts: (() -> Unit)? = null,
     onNavigateToManageCategories: (() -> Unit)? = null,
     onNavigateToManageAdmins: (() -> Unit)? = null,
@@ -154,22 +157,28 @@ fun AccountScreenContent(
                         // Avatar inisial 2 huruf dengan lencana centang kuning kecil di pojok
                         val initials = getInitials(uiState.name.ifBlank { "User" })
                         Box(modifier = Modifier.size(60.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .clip(CircleShape)
-                                    .background(GeceColors.Surface)
-                                    .border(1.dp, GeceColors.Border, CircleShape),
-                                contentAlignment = Alignment.Center
+                            ProfileAvatar(
+                                avatarPath = uiState.avatarPath,
+                                size = 54.dp,
+                                modifier = Modifier.border(1.dp, GeceColors.Border, CircleShape)
                             ) {
-                                Text(
-                                    text = initials,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
-                                    ),
-                                    color = GeceColors.TextMain
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(CircleShape)
+                                        .background(GeceColors.Surface)
+                                        .border(1.dp, GeceColors.Border, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = initials,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 18.sp
+                                        ),
+                                        color = GeceColors.TextMain
+                                    )
+                                }
                             }
 
                             // Centang kuning kecil
@@ -287,6 +296,16 @@ fun AccountScreenContent(
                     colors = CardDefaults.cardColors(containerColor = GeceColors.Surface),
                     border = androidx.compose.foundation.BorderStroke(1.dp, GeceColors.Border)
                 ) {
+                    AccountMenuRow(
+                        icon = Icons.Default.Person,
+                        title = stringResource(R.string.edit_profile_title),
+                        subtitle = stringResource(R.string.account_menu_edit_profile_sub),
+                        onClick = onNavigateToEditProfile
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = GeceColors.Border
+                    )
                     AccountMenuRow(
                         icon = Icons.Default.LockReset,
                         title = stringResource(R.string.account_menu_change_password),

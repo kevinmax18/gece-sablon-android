@@ -22,8 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.ContactPhone
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -76,6 +79,9 @@ fun AdminDashboardScreen(
     onNavigateToStock: () -> Unit,
     onNavigateToOrderDetail: (String) -> Unit,
     onNavigateToAccount: () -> Unit = {},
+    onNavigateToProducts: () -> Unit = {},
+    onNavigateToWelcomeSlides: () -> Unit = {},
+    onNavigateToWorkshopContact: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -197,6 +203,30 @@ fun AdminDashboardScreen(
                             icon = Icons.Default.Inventory2,
                             title = stringResource(R.string.admin_dashboard_action_manage_stock),
                             onClick = onNavigateToStock,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        QuickActionButton(
+                            icon = Icons.Default.ShoppingBag,
+                            title = stringResource(R.string.quick_action_products),
+                            onClick = onNavigateToProducts,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickActionButton(
+                            icon = Icons.Default.Collections,
+                            title = stringResource(R.string.quick_action_welcome_slides),
+                            onClick = onNavigateToWelcomeSlides,
+                            modifier = Modifier.weight(1f)
+                        )
+                        QuickActionButton(
+                            icon = Icons.Default.ContactPhone,
+                            title = stringResource(R.string.quick_action_workshop_contact),
+                            onClick = onNavigateToWorkshopContact,
                             modifier = Modifier.weight(1f)
                         )
                     }

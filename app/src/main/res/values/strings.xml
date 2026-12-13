@@ -1,4 +1,4 @@
-﻿<resources>
+<resources>
     <string name="app_name">GeCe Sablon</string>
 
     <!-- Tombol & Aksi -->
@@ -1167,4 +1167,29 @@
 
     <!-- Tahap 13A: Kelola Produk Staf -->
     <string name="staff_products_title">Kelola Produk</string>
+    <!-- Tahap 13C: Aksi Cepat Beranda Staf & Edit Profil -->
+    <string name="quick_action_products">Kelola Produk</string>
+    <string name="quick_action_welcome_slides">Slide Welcome</string>
+    <string name="quick_action_workshop_contact">Kontak Workshop</string>
+    <string name="edit_profile_title">Edit Profil</string>
+    <string name="account_menu_edit_profile_sub">Ubah nama, nomor HP, dan foto profil</string>
+    <string name="edit_profile_avatar_cd">Foto profil</string>
+    <string name="edit_profile_change_avatar">Ganti Foto</string>
+    <string name="edit_profile_uploading_avatar">Mengunggah…</string>
+    <string name="edit_profile_delete_avatar">Hapus Foto</string>
+    <string name="edit_profile_delete_avatar_title">Hapus Foto Profil</string>
+    <string name="edit_profile_delete_avatar_message">Apakah Anda yakin ingin menghapus foto profil?</string>
+    <string name="edit_profile_delete_avatar_confirm">Hapus</string>
+    <string name="edit_profile_name_label">Nama Lengkap</string>
+    <string name="edit_profile_name_empty">Nama wajib diisi.</string>
+    <string name="edit_profile_name_too_short">Nama minimal 2 karakter.</string>
+    <string name="edit_profile_name_too_long">Nama maksimal 100 karakter.</string>
+    <string name="edit_profile_phone_label">Nomor HP</string>
+    <string name="edit_profile_email_label">Email</string>
+    <string name="edit_profile_save_button">Simpan Perubahan</string>
+    <string name="edit_profile_save_success">Profil berhasil diperbarui.</string>
+    <string name="edit_profile_avatar_success">Foto profil berhasil diperbarui.</string>
+    <string name="edit_profile_avatar_invalid_type">Format foto harus JPG, PNG, atau WEBP.</string>
+    <string name="edit_profile_avatar_too_large">Ukuran foto maksimal 5 MB.</string>
+    <string name="edit_profile_avatar_read_error">Gagal membaca file foto yang dipilih.</string>
 </resources>

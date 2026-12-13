@@ -763,3 +763,42 @@ Server perlu menerapkan aturan format nomor HP yang sama (setelah normalisasi `+
 - `POST /api/owner/admins` (`OWNER`): kolom `phone` -> `422` dengan `error_codes: { "phone": ["invalid_phone"] }`.
 - `POST /api/staff/orders` (`ADMIN`, `OWNER`): kolom `customer_phone` -> `422` dengan `error_codes: { "customer_phone": ["invalid_phone"] }`.
 - `PUT /api/workshop-contact` (`ADMIN`, `OWNER`): kolom `no_whatsapp` -> `422` dengan `error_codes: { "no_whatsapp": ["invalid_phone"] }`.
+
+## Tahap 13C — Edit Profil & Foto Profil
+
+Semua endpoint di bawah ini wajib login (`auth:sanctum`) dan memakai throttle `api-auth`. Pengguna selalu diambil dari token (tidak ada ID pengguna di URL atau body).
+
+### 1. `GET /api/me` (pembaruan respons)
+Menambahkan field `avatar_path` (`string|null`, path relatif di disk `public`, contoh `avatars/xxxx.jpg`).
+
+### 2. `PUT /api/profile`
+Memperbarui nama dan nomor HP pengguna yang sedang login.
+- **Body (JSON):**
+  - `name` (string, wajib, 2–100 karakter, tanpa tag HTML)
+  - `phone` (string, wajib, dinormalisasi ke `08...`, 10–14 digit, unik terhadap `users.phone` kecuali milik sendiri)
+  - Field terlarang (`email`, `role`, `is_active`, `password`, `email_verified_at`) diabaikan.
+- **Respons 200:** Bentuk sama dengan `GET /api/me` (`success: true`, `data: { id, name, email, phone, role, avatar_path }`).
+- **Respons 401:** Unauthenticated.
+- **Respons 422:** Validasi gagal (`name` atau `phone` tidak valid / sudah digunakan akun lain).
+
+### 3. `POST /api/profile/avatar`
+Mengunggah atau mengganti foto profil (`multipart/form-data`).
+- **Body:** `image` (file, wajib, `jpg`/`jpeg`/`png`/`webp`, diperiksa dari isi file/MIME, maks 5 MB / 5120 KB).
+- **Perilaku:** Disimpan dengan nama acak di `storage/app/public/avatars/`, foto lama dihapus jika ada.
+- **Respons 200:** Bentuk sama dengan `GET /api/me`.
+- **Respons 401 / 422:** Unauthenticated / file bukan gambar atau > 5 MB.
+
+### 4. `DELETE /api/profile/avatar`
+Menghapus foto profil dari storage dan mengatur `users.avatar_path` menjadi `null`.
+- **Respons 200:** `{ "success": true, "message": "Foto profil berhasil dihapus." }`
+- **Respons 401:** Unauthenticated.
+
+### Migrasi
+- `2026_12_13_000002_add_avatar_path_to_users_table.php`: menambah kolom `users.avatar_path` (`string`, nullable, setelah `phone`).
+
+
+## Tahap 13C: Profil & Avatar
+- `GET /api/me`: mengembalikan `id`, `name`, `email`, `phone`, `role`, `avatar_path` (string atau null).
+- `PUT /api/profile`: body JSON `{ "name", "phone" }`, respons sama dengan `/api/me` (`401`, `422`).
+- `POST /api/profile/avatar`: multipart field `"image"` (jpg/png/webp maks 5 MB), respons sama dengan `/api/me` (`401`, `422`).
+- `DELETE /api/profile/avatar`: menghapus foto profil (`401`).

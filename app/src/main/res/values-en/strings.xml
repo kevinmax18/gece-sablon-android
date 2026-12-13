@@ -1165,4 +1165,29 @@
 
     <!-- Stage 13A: Staff Product Management -->
     <string name="staff_products_title">Manage Products</string>
+    <!-- Stage 13C: Staff Home Quick Actions & Edit Profile -->
+    <string name="quick_action_products">Manage Products</string>
+    <string name="quick_action_welcome_slides">Welcome Slides</string>
+    <string name="quick_action_workshop_contact">Workshop Contact</string>
+    <string name="edit_profile_title">Edit Profile</string>
+    <string name="account_menu_edit_profile_sub">Update name, phone number, and profile photo</string>
+    <string name="edit_profile_avatar_cd">Profile photo</string>
+    <string name="edit_profile_change_avatar">Change Photo</string>
+    <string name="edit_profile_uploading_avatar">Uploading…</string>
+    <string name="edit_profile_delete_avatar">Delete Photo</string>
+    <string name="edit_profile_delete_avatar_title">Delete Profile Photo</string>
+    <string name="edit_profile_delete_avatar_message">Are you sure you want to delete your profile photo?</string>
+    <string name="edit_profile_delete_avatar_confirm">Delete</string>
+    <string name="edit_profile_name_label">Full Name</string>
+    <string name="edit_profile_name_empty">Name is required.</string>
+    <string name="edit_profile_name_too_short">Name must be at least 2 characters.</string>
+    <string name="edit_profile_name_too_long">Name must be at most 100 characters.</string>
+    <string name="edit_profile_phone_label">Phone Number</string>
+    <string name="edit_profile_email_label">Email</string>
+    <string name="edit_profile_save_button">Save Changes</string>
+    <string name="edit_profile_save_success">Profile updated successfully.</string>
+    <string name="edit_profile_avatar_success">Profile photo updated successfully.</string>
+    <string name="edit_profile_avatar_invalid_type">Photo format must be JPG, PNG, or WEBP.</string>
+    <string name="edit_profile_avatar_too_large">Photo size must be at most 5 MB.</string>
+    <string name="edit_profile_avatar_read_error">Failed to read the selected photo file.</string>
 </resources>

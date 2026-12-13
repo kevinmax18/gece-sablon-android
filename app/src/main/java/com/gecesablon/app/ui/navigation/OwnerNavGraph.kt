@@ -123,6 +123,12 @@ fun NavGraphBuilder.ownerNavGraph(
                 },
                 onNavigateToAdminAccounts = {
                     navController.navigate(Routes.OWNER_ADMIN_ACCOUNTS)
+                },
+                onNavigateToWelcomeSlides = {
+                    navController.navigate(Routes.STAFF_WELCOME_SLIDES)
+                },
+                onNavigateToWorkshopContact = {
+                    navController.navigate(Routes.STAFF_WORKSHOP_CONTACT)
                 }
             )
         }
@@ -240,6 +246,9 @@ fun NavGraphBuilder.ownerNavGraph(
                 viewModel = accountViewModel,
                 onNavigateToChangePassword = {
                     navController.navigate(Routes.CHANGE_PASSWORD)
+                },
+                onNavigateToEditProfile = {
+                    navController.navigate(Routes.EDIT_PROFILE)
                 },
                 onNavigateToManageProducts = {
                     navController.navigate(Routes.OWNER_PRODUCTS)

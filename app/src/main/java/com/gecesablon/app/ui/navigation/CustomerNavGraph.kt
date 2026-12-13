@@ -201,7 +201,10 @@ fun NavGraphBuilder.customerNavGraph(
                 },
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToAbout = onNavigateToAbout,
-                onLogout = onLogout
+                onLogout = onLogout,
+                onNavigateToEditProfile = {
+                    navController.navigate(Routes.EDIT_PROFILE)
+                }
             )
         }
 

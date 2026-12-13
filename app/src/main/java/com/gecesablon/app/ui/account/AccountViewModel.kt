@@ -26,6 +26,7 @@ data class AccountUiState(
     val role: Role? = null,
     val email: String? = null,
     val phone: String? = null,
+    val avatarPath: String? = null,
     val hasLoadedProfile: Boolean = false,
     val isProfileLoading: Boolean = false,
     val isProfileRefreshing: Boolean = false,
@@ -48,6 +49,22 @@ class AccountViewModel(
 
     init {
         viewModelScope.launch {
+            authRepository.profile.collect { profile ->
+                if (profile != null) {
+                    _uiState.update { state ->
+                        state.copy(
+                            name = profile.name,
+                            role = profile.role,
+                            email = profile.email,
+                            phone = profile.phone,
+                            avatarPath = profile.avatarPath,
+                            hasLoadedProfile = true
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
             sessionStore.session.collect { session ->
                 _uiState.update { state ->
                     if (session == null) {
@@ -56,6 +73,7 @@ class AccountViewModel(
                             role = null,
                             email = null,
                             phone = null,
+                            avatarPath = null,
                             hasLoadedProfile = false,
                             isProfileLoading = false,
                             isProfileRefreshing = false,
@@ -63,7 +81,7 @@ class AccountViewModel(
                         )
                     } else {
                         state.copy(
-                            name = state.name.ifBlank { session.name },
+                            name = session.name.ifBlank { state.name },
                             role = state.role ?: session.role
                         )
                     }
@@ -106,6 +124,7 @@ class AccountViewModel(
                             role = profile.role,
                             email = profile.email,
                             phone = profile.phone,
+                            avatarPath = profile.avatarPath,
                             hasLoadedProfile = true,
                             isProfileLoading = false,
                             isProfileRefreshing = false,

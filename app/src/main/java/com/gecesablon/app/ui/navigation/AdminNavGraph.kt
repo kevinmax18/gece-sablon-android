@@ -70,6 +70,15 @@ fun NavGraphBuilder.adminNavGraph(
                 },
                 onNavigateToAccount = {
                     navController.navigate(Routes.ADMIN_ACCOUNT)
+                },
+                onNavigateToProducts = {
+                    navController.navigate(Routes.STAFF_PRODUCTS)
+                },
+                onNavigateToWelcomeSlides = {
+                    navController.navigate(Routes.STAFF_WELCOME_SLIDES)
+                },
+                onNavigateToWorkshopContact = {
+                    navController.navigate(Routes.STAFF_WORKSHOP_CONTACT)
                 }
             )
         }
@@ -126,6 +135,9 @@ fun NavGraphBuilder.adminNavGraph(
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToAbout = onNavigateToAbout,
                 onLogout = onLogout,
+                onNavigateToEditProfile = {
+                    navController.navigate(Routes.EDIT_PROFILE)
+                },
                 onNavigateToManageProducts = {
                     navController.navigate(Routes.STAFF_PRODUCTS)
                 },

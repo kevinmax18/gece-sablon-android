@@ -78,6 +78,15 @@ class SessionStore(private val context: Context) {
     }
 
     /**
+     * Memperbarui nama pengguna di sesi lokal setelah edit profil berhasil.
+     */
+    suspend fun updateUserName(name: String) {
+        context.sessionDataStore.edit { preferences ->
+            preferences[PreferencesKeys.USER_NAME] = name
+        }
+    }
+
+    /**
      * Hapus sesi (token, role, nama, userId) tanpa menyentuh penanda onboarding.
      * Dipanggil saat pengguna logout.
      */

@@ -15,9 +15,9 @@ import org.junit.Test
  */
 class StaffProductPermissionTest {
 
-    private val ownerSession = Session(userId = "u-owner", nama = "Owner", role = Role.OWNER, token = "tok-o")
-    private val adminSession = Session(userId = "u-admin", nama = "Admin", role = Role.ADMIN, token = "tok-a")
-    private val customerSession = Session(userId = "u-cust", nama = "Customer", role = Role.CUSTOMER, token = "tok-c")
+    private val ownerSession = Session(userId = "u-owner", name = "Owner", role = Role.OWNER, token = "tok-o")
+    private val adminSession = Session(userId = "u-admin", name = "Admin", role = Role.ADMIN, token = "tok-a")
+    private val customerSession = Session(userId = "u-cust", name = "Customer", role = Role.CUSTOMER, token = "tok-c")
 
     @Test
     fun `customer tidak boleh mengakses semuaProduk`() = runBlocking {

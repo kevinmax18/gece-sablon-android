@@ -16,7 +16,15 @@ import com.gecesablon.app.data.remote.dto.LoginRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
 import com.gecesablon.app.data.remote.dto.ResendOtpRequestDto
 import com.gecesablon.app.data.remote.dto.ResetPasswordRequestDto
+import com.gecesablon.app.data.remote.dto.UpdateProfileRequestDto
+import com.gecesablon.app.data.remote.dto.UserDto
 import com.gecesablon.app.data.remote.dto.VerifyEmailRequestDto
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Implementasi riil AuthRepository yang terhubung ke REST API Laravel via GeceRemoteApi.
@@ -26,6 +34,13 @@ import com.gecesablon.app.data.remote.dto.VerifyEmailRequestDto
 class RemoteAuthRepository(
     private val api: GeceRemoteApi
 ) : AuthRepository {
+
+    private val _profile = MutableStateFlow<UserProfile?>(null)
+    override val profile: StateFlow<UserProfile?> = _profile.asStateFlow()
+
+    override fun clearProfile() {
+        _profile.value = null
+    }
 
     override suspend fun login(email: String, password: String): LoginResult {
         val request = LoginRequestDto(
@@ -103,7 +118,35 @@ class RemoteAuthRepository(
     }
 
     override suspend fun getProfile(): Resource<UserProfile> {
-        return when (val result = safeApiCall { api.getMe() }) {
+        return mapUserProfileResponse(safeApiCall { api.getMe() })
+    }
+
+    override suspend fun updateProfile(name: String, phone: String): Resource<UserProfile> {
+        val request = UpdateProfileRequestDto(name = name, phone = phone)
+        return mapUserProfileResponse(safeApiCall { api.updateProfile(request) })
+    }
+
+    override suspend fun uploadAvatar(
+        imageBytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Resource<UserProfile> {
+        val mediaType = mimeType.toMediaTypeOrNull() ?: "image/jpeg".toMediaTypeOrNull()
+        val requestBody = imageBytes.toRequestBody(mediaType)
+        val part = MultipartBody.Part.createFormData("image", fileName, requestBody)
+        return mapUserProfileResponse(safeApiCall { api.uploadAvatar(part) })
+    }
+
+    override suspend fun deleteAvatar(): Resource<Unit> {
+        val res = safeApiCallUnit { api.deleteAvatar() }
+        if (res is Resource.Success) {
+            _profile.value = _profile.value?.copy(avatarPath = null)
+        }
+        return res
+    }
+
+    private fun mapUserProfileResponse(result: Resource<UserDto>): Resource<UserProfile> {
+        return when (result) {
             is Resource.Loading -> Resource.Loading
             is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
             is Resource.Success -> {
@@ -113,15 +156,16 @@ class RemoteAuthRepository(
                 } catch (_: IllegalArgumentException) {
                     return Resource.Error("Peran akun tidak dikenal.")
                 }
-                Resource.Success(
-                    UserProfile(
-                        id = dto.id.toString(),
-                        name = dto.name,
-                        email = dto.email,
-                        phone = dto.phone,
-                        role = role
-                    )
+                val userProfile = UserProfile(
+                    id = dto.id.toString(),
+                    name = dto.name,
+                    email = dto.email,
+                    phone = dto.phone,
+                    role = role,
+                    avatarPath = dto.avatarPath
                 )
+                _profile.value = userProfile
+                Resource.Success(userProfile)
             }
         }
     }

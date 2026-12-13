@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AddShoppingCart
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Collections
+import androidx.compose.material.icons.filled.ContactPhone
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.People
@@ -111,7 +113,9 @@ fun OwnerDashboardScreen(
     onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToProducts: () -> Unit = {},
-    onNavigateToAdminAccounts: () -> Unit = {}
+    onNavigateToAdminAccounts: () -> Unit = {},
+    onNavigateToWelcomeSlides: () -> Unit = {},
+    onNavigateToWorkshopContact: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -187,6 +191,8 @@ fun OwnerDashboardScreen(
                         onCatatKeluar = onNavigateToRecordExpense,
                         onKatalogProduk = onNavigateToProducts,
                         onTimSablon = onNavigateToAdminAccounts,
+                        onSlideWelcome = onNavigateToWelcomeSlides,
+                        onKontakWorkshop = onNavigateToWorkshopContact,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
@@ -336,40 +342,66 @@ private fun OwnerQuickActionsSection(
     onCatatKeluar: () -> Unit,
     onKatalogProduk: () -> Unit,
     onTimSablon: () -> Unit,
+    onSlideWelcome: () -> Unit,
+    onKontakWorkshop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        QuickActionTile(
-            label = stringResource(R.string.owner_dashboard_action_create_order),
-            icon = Icons.Default.AddShoppingCart,
-            isPrimary = true,
-            onClick = onBuatPesanan,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionTile(
-            label = stringResource(R.string.owner_dashboard_action_record_expense),
-            icon = Icons.Default.AttachMoney,
-            isPrimary = false,
-            onClick = onCatatKeluar,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionTile(
-            label = stringResource(R.string.owner_dashboard_action_catalog),
-            icon = Icons.Default.Layers,
-            isPrimary = false,
-            onClick = onKatalogProduk,
-            modifier = Modifier.weight(1f)
-        )
-        QuickActionTile(
-            label = stringResource(R.string.owner_dashboard_action_team),
-            icon = Icons.Default.People,
-            isPrimary = false,
-            onClick = onTimSablon,
-            modifier = Modifier.weight(1f)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickActionTile(
+                label = stringResource(R.string.owner_dashboard_action_create_order),
+                icon = Icons.Default.AddShoppingCart,
+                isPrimary = true,
+                onClick = onBuatPesanan,
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionTile(
+                label = stringResource(R.string.owner_dashboard_action_record_expense),
+                icon = Icons.Default.AttachMoney,
+                isPrimary = false,
+                onClick = onCatatKeluar,
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionTile(
+                label = stringResource(R.string.owner_dashboard_action_catalog),
+                icon = Icons.Default.Layers,
+                isPrimary = false,
+                onClick = onKatalogProduk,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickActionTile(
+                label = stringResource(R.string.owner_dashboard_action_team),
+                icon = Icons.Default.People,
+                isPrimary = false,
+                onClick = onTimSablon,
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionTile(
+                label = stringResource(R.string.quick_action_welcome_slides),
+                icon = Icons.Default.Collections,
+                isPrimary = false,
+                onClick = onSlideWelcome,
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionTile(
+                label = stringResource(R.string.quick_action_workshop_contact),
+                icon = Icons.Default.ContactPhone,
+                isPrimary = false,
+                onClick = onKontakWorkshop,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 

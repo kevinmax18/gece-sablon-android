@@ -3,6 +3,7 @@ package com.gecesablon.app.data.repository
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Data profil akun yang diambil dari GET /api/me (hanya disimpan di memori state layar).
@@ -12,7 +13,8 @@ data class UserProfile(
     val name: String,
     val email: String?,
     val phone: String?,
-    val role: Role
+    val role: Role,
+    val avatarPath: String? = null
 )
 
 /**
@@ -62,6 +64,15 @@ sealed class ResendOtpResult {
  */
 interface AuthRepository {
     /**
+     * Sumber data profil pengguna aktif di memori (null saat logout / 401 / tamu).
+     */
+    val profile: StateFlow<UserProfile?>
+
+    /**
+     * Mengosongkan cache profil di memori (saat logout atau 401).
+     */
+    fun clearProfile()
+    /**
      * Login dengan email beserta kata sandi.
      */
     suspend fun login(email: String, password: String): LoginResult
@@ -81,6 +92,25 @@ interface AuthRepository {
      * Mengambil profil pengguna yang sedang login dari server (GET /api/me).
      */
     suspend fun getProfile(): Resource<UserProfile>
+
+    /**
+     * Memperbarui nama dan no HP pengguna yang sedang login (PUT /api/profile).
+     */
+    suspend fun updateProfile(name: String, phone: String): Resource<UserProfile>
+
+    /**
+     * Mengunggah foto profil pengguna (POST /api/profile/avatar).
+     */
+    suspend fun uploadAvatar(
+        imageBytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Resource<UserProfile>
+
+    /**
+     * Menghapus foto profil pengguna (DELETE /api/profile/avatar).
+     */
+    suspend fun deleteAvatar(): Resource<Unit>
 
     /**
      * Verifikasi alamat email dengan kode OTP 6 digit.

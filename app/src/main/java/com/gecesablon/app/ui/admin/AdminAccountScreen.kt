@@ -19,6 +19,7 @@ fun AdminAccountScreen(
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToEditProfile: () -> Unit = {},
     onNavigateToManageProducts: (() -> Unit)? = null,
     onNavigateToWorkshopContact: () -> Unit = {},
     onNavigateToWelcomeSlides: () -> Unit = {}
@@ -33,6 +34,7 @@ fun AdminAccountScreen(
         onNavigateToSettings = onNavigateToSettings,
         onNavigateToAbout = onNavigateToAbout,
         onLogout = onLogout,
+        onNavigateToEditProfile = onNavigateToEditProfile,
         onNavigateToManageProducts = onNavigateToManageProducts,
         onNavigateToWorkshopContact = onNavigateToWorkshopContact,
         onNavigateToWelcomeSlides = onNavigateToWelcomeSlides,

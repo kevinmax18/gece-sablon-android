@@ -44,6 +44,8 @@ import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductsViewModel
+import com.gecesablon.app.ui.settings.EditProfileScreen
+import com.gecesablon.app.ui.settings.EditProfileViewModel
 import com.gecesablon.app.ui.settings.SettingsScreen
 import com.gecesablon.app.ui.settings.SettingsViewModel
 import com.gecesablon.app.ui.splash.SplashScreen
@@ -75,10 +77,19 @@ fun AppNavHost(
 
     LaunchedEffect(appContainer) {
         appContainer.sessionExpiredEvents.collect {
+            appContainer.authRepository.clearProfile()
             navController.navigate(Routes.loginRoute()) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(currentSession?.userId) {
+        if (currentSession == null) {
+            appContainer.authRepository.clearProfile()
+        } else {
+            appContainer.authRepository.getProfile()
         }
     }
 
@@ -442,6 +453,23 @@ fun AppNavHost(
                         navController.popBackStack()
                     }
                 )
+            }
+
+            // Layar Edit Profil (Semua peran dengan sesi login valid)
+            composable(Routes.EDIT_PROFILE) {
+                if (currentSession != null) {
+                    val editProfileViewModel: EditProfileViewModel = viewModel(
+                        factory = EditProfileViewModel.factory(
+                            authRepository = appContainer.authRepository,
+                            sessionStore = appContainer.sessionStore
+                        )
+                    )
+                    EditProfileScreen(
+                        viewModel = editProfileViewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onProfileUpdated = { accountViewModel.loadProfile(isRefresh = true) }
+                    )
+                }
             }
 
             // Layar Ubah Kata Sandi (Semua peran dengan sesi login valid)

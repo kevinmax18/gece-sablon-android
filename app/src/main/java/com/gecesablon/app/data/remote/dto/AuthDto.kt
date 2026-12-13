@@ -34,7 +34,14 @@ data class UserDto(
     @SerialName("email") val email: String? = null,
     @SerialName("phone") val phone: String? = null,
     @SerialName("role") val role: String,
-    @SerialName("is_active") val isActive: Boolean? = true
+    @SerialName("is_active") val isActive: Boolean? = true,
+    @SerialName("avatar_path") val avatarPath: String? = null
+)
+
+@Serializable
+data class UpdateProfileRequestDto(
+    @SerialName("name") val name: String,
+    @SerialName("phone") val phone: String
 )
 
 /**
