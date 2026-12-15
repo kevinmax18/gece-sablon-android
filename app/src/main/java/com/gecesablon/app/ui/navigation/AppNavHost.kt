@@ -1,5 +1,7 @@
 package com.gecesablon.app.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -105,18 +107,26 @@ fun AppNavHost(
         )
     )
 
-    val isCustomerTab = BottomNavItems.customerItems.any { it.route == currentRoute }
-    val isAdminTab = BottomNavItems.adminItems.any { it.route == currentRoute }
-    val isOwnerTab = BottomNavItems.ownerItems.any { it.route == currentRoute }
+    val isCustomerTab = BottomNavItems.customerItems.any {
+        currentRoute == it.route || currentRoute?.startsWith("${it.route}?") == true
+    }
+    val isAdminTab = BottomNavItems.adminItems.any {
+        currentRoute == it.route || currentRoute?.startsWith("${it.route}?") == true
+    }
+    val isOwnerTab = BottomNavItems.ownerItems.any {
+        currentRoute == it.route || currentRoute?.startsWith("${it.route}?") == true
+    }
 
     fun navigateTab(targetRoute: String, startDestination: String) {
-        if (currentRoute == targetRoute) return
+        val baseCurrent = currentRoute?.substringBefore('?')
+        val baseTarget = targetRoute.substringBefore('?')
+        if (baseCurrent == baseTarget && !targetRoute.contains('?')) return
         navController.navigate(targetRoute) {
             popUpTo(startDestination) {
                 saveState = true
             }
             launchSingleTop = true
-            restoreState = true
+            restoreState = !targetRoute.contains('?')
         }
     }
 
@@ -136,13 +146,20 @@ fun AppNavHost(
                     coroutineScope.launch {
                         val productResult = appContainer.productRepository.getProductById(productId)
                         if (productResult is Resource.Success) {
+                            val hasProductDetail = runCatching {
+                                navController.getBackStackEntry(Routes.CUSTOMER_PRODUCT_DETAIL)
+                            }.isSuccess
                             navController.navigate(Routes.productDetailRoute(productId)) {
-                                popUpTo(Routes.WELCOME) { inclusive = true }
+                                if (hasProductDetail) {
+                                    popUpTo(Routes.CUSTOMER_PRODUCT_DETAIL) { inclusive = true }
+                                } else {
+                                    popUpTo(0) { inclusive = true }
+                                }
                                 launchSingleTop = true
                             }
                         } else {
                             navController.navigate(Routes.CUSTOMER_ROOT) {
-                                popUpTo(Routes.WELCOME) { inclusive = true }
+                                popUpTo(0) { inclusive = true }
                             }
                         }
                     }
@@ -155,7 +172,7 @@ fun AppNavHost(
                     }
                 } else {
                     navController.navigate(Routes.CUSTOMER_ROOT) {
-                        popUpTo(Routes.WELCOME) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             }
@@ -188,6 +205,7 @@ fun AppNavHost(
 
     Scaffold(
         modifier = modifier,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             when {
                 isCustomerTab -> {
@@ -231,7 +249,9 @@ fun AppNavHost(
         NavHost(
             navController = navController,
             startDestination = Routes.SPLASH,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             // 1. Splash Screen
             composable(Routes.SPLASH) {
@@ -585,11 +605,7 @@ fun AppNavHost(
                         onNavigateToAccount = {
                             val accountRoute = if (session.role == Role.OWNER) Routes.OWNER_ACCOUNT else Routes.ADMIN_ACCOUNT
                             val homeRoute = if (session.role == Role.OWNER) Routes.OWNER_HOME else Routes.ADMIN_HOME
-                            navController.navigate(accountRoute) {
-                                popUpTo(homeRoute) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            navigateTab(accountRoute, homeRoute)
                         }
                     )
                 }
@@ -655,6 +671,7 @@ fun AppNavHost(
                 isGuest = isGuest,
                 currentUserId = currentUserId,
                 accountViewModel = accountViewModel,
+                onNavigateTab = { route -> navigateTab(route, Routes.CUSTOMER_HOME) },
                 onNavigateToLogin = { redirect, productId ->
                     navController.navigate(Routes.loginRoute(redirect, productId))
                 },
@@ -667,6 +684,7 @@ fun AppNavHost(
                 appContainer = appContainer,
                 navController = navController,
                 accountViewModel = accountViewModel,
+                onNavigateTab = { route -> navigateTab(route, Routes.ADMIN_HOME) },
                 onNavigateToSettings = handleNavigateToSettings,
                 onNavigateToAbout = handleNavigateToAbout,
                 onLogout = handleLogout
@@ -677,6 +695,7 @@ fun AppNavHost(
                 appContainer = appContainer,
                 accountViewModel = accountViewModel,
                 currentSession = currentSession,
+                onNavigateTab = { route -> navigateTab(route, Routes.OWNER_HOME) },
                 onNavigateToSettings = handleNavigateToSettings,
                 onNavigateToAbout = handleNavigateToAbout,
                 onLogout = handleLogout

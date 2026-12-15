@@ -47,6 +47,7 @@ fun NavGraphBuilder.customerNavGraph(
     isGuest: Boolean,
     currentUserId: String,
     accountViewModel: AccountViewModel,
+    onNavigateTab: (String) -> Unit,
     onNavigateToLogin: (redirect: String?, productId: String?) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
@@ -85,7 +86,7 @@ fun NavGraphBuilder.customerNavGraph(
                     navController.navigate(Routes.productDetailRoute(productId))
                 },
                 onNavigateToCatalog = { _ ->
-                    navController.navigate(Routes.CUSTOMER_CATALOG)
+                    onNavigateTab(Routes.CUSTOMER_CATALOG)
                 },
                 showNotificationBell = !isGuest,
                 notificationUnreadCount = unreadCount,
@@ -96,6 +97,7 @@ fun NavGraphBuilder.customerNavGraph(
         }
 
         composable(Routes.CUSTOMER_CATALOG) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             val catalogViewModel: CatalogViewModel = viewModel(
                 factory = CatalogViewModel.factory(
                     productRepository = appContainer.productRepository,
@@ -119,6 +121,11 @@ fun NavGraphBuilder.customerNavGraph(
                 },
                 onProductClick = { productId ->
                     navController.navigate(Routes.productDetailRoute(productId))
+                },
+                showNotificationBell = !isGuest,
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
@@ -169,6 +176,7 @@ fun NavGraphBuilder.customerNavGraph(
 
         // Tab Pesan Pelanggan
         composable(Routes.CUSTOMER_ORDER) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             val orderListViewModel: OrderListViewModel = viewModel(
                 factory = OrderListViewModel.factory(
                     userId = currentUserId,
@@ -186,7 +194,7 @@ fun NavGraphBuilder.customerNavGraph(
                     navController.navigate(Routes.orderDetailRoute(orderId))
                 },
                 onCreateNewOrder = {
-                    navController.navigate(Routes.CUSTOMER_CATALOG)
+                    onNavigateTab(Routes.CUSTOMER_CATALOG)
                 },
                 onProfileClick = {
                     if (isGuest) {
@@ -194,13 +202,24 @@ fun NavGraphBuilder.customerNavGraph(
                     } else {
                         navController.navigate(Routes.CUSTOMER_PROFILE)
                     }
+                },
+                showNotificationBell = !isGuest,
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
 
         composable(Routes.CUSTOMER_CONTACT) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             ContactScreen(
-                workshopContactRepository = appContainer.workshopContactRepository
+                workshopContactRepository = appContainer.workshopContactRepository,
+                showNotificationBell = !isGuest,
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
+                }
             )
         }
 

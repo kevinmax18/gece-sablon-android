@@ -23,6 +23,7 @@ data class AdminStockUiState(
     val filteredItems: List<StockItem> = emptyList(),
     val searchQuery: String = "",
     val selectedCategory: StockCategory? = null,
+    val showLowStockOnly: Boolean = false,
     val itemToDelete: StockItem? = null,
     val errorMessage: String? = null,
     val successMessage: String? = null
@@ -74,7 +75,7 @@ class AdminStockViewModel(
                                 isLoading = false,
                                 isRefreshing = false,
                                 items = items,
-                                filteredItems = filterItems(items, current.searchQuery, current.selectedCategory),
+                                filteredItems = filterItems(items, current.searchQuery, current.selectedCategory, current.showLowStockOnly),
                                 errorMessage = null
                             )
                         }
@@ -97,7 +98,7 @@ class AdminStockViewModel(
         _uiState.update { current ->
             current.copy(
                 searchQuery = query,
-                filteredItems = filterItems(current.items, query, current.selectedCategory)
+                filteredItems = filterItems(current.items, query, current.selectedCategory, current.showLowStockOnly)
             )
         }
     }
@@ -106,7 +107,16 @@ class AdminStockViewModel(
         _uiState.update { current ->
             current.copy(
                 selectedCategory = category,
-                filteredItems = filterItems(current.items, current.searchQuery, category)
+                filteredItems = filterItems(current.items, current.searchQuery, category, current.showLowStockOnly)
+            )
+        }
+    }
+
+    fun onLowStockFilterChanged(lowStockOnly: Boolean) {
+        _uiState.update { current ->
+            current.copy(
+                showLowStockOnly = lowStockOnly,
+                filteredItems = filterItems(current.items, current.searchQuery, current.selectedCategory, lowStockOnly)
             )
         }
     }
@@ -152,13 +162,15 @@ class AdminStockViewModel(
     private fun filterItems(
         items: List<StockItem>,
         query: String,
-        category: StockCategory?
+        category: StockCategory?,
+        lowStockOnly: Boolean = false
     ): List<StockItem> {
         val q = query.trim().lowercase()
         return items.filter { item ->
             val matchQuery = q.isEmpty() || item.nama.lowercase().contains(q) || item.satuan.lowercase().contains(q)
             val matchCategory = category == null || item.kategori == category
-            matchQuery && matchCategory
+            val matchLowStock = !lowStockOnly || item.isMenipis
+            matchQuery && matchCategory && matchLowStock
         }
     }
 

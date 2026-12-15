@@ -74,6 +74,8 @@ fun StaffOrdersScreen(
     onNavigateToDetail: (String) -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     isOwner: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: StaffOrdersViewModel = viewModel(
         factory = StaffOrdersViewModel.factory(
@@ -90,11 +92,16 @@ fun StaffOrdersScreen(
             if (isOwner) {
                 OwnerHeader(
                     subtitle = stringResource(R.string.nav_orders),
+                    showNotificationBell = true,
+                    notificationUnreadCount = notificationUnreadCount,
+                    onNotificationClick = onNotificationClick,
                     onProfileClick = onNavigateToAccount
                 )
             } else {
                 AdminTopBar(
                     tabName = stringResource(R.string.nav_orders),
+                    notificationUnreadCount = notificationUnreadCount,
+                    onNotificationClick = onNotificationClick,
                     onProfileClick = onNavigateToAccount
                 )
             }

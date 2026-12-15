@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,6 +61,7 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.ui.components.EmptyView
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.GeceLogo
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.ProductCard
 import com.gecesablon.app.ui.components.TopBarStandardActions
@@ -82,6 +84,9 @@ fun CatalogScreen(
     viewModel: CatalogViewModel,
     onProfileClick: () -> Unit,
     onProductClick: (productId: String) -> Unit,
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -95,20 +100,10 @@ fun CatalogScreen(
                 TopAppBar(
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(GeceColors.Accent)
-                                    .padding(4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(R.drawable.logo_gece),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            GeceLogo(
+                                size = 32.dp,
+                                shape = CircleShape
+                            )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
@@ -138,7 +133,10 @@ fun CatalogScreen(
                                     message = context.getString(R.string.whatsapp_msg_consultation)
                                 )
                             },
-                            onProfileClick = onProfileClick
+                            onProfileClick = onProfileClick,
+                            showNotificationBell = showNotificationBell,
+                            notificationUnreadCount = notificationUnreadCount,
+                            onNotificationClick = onNotificationClick
                         )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(

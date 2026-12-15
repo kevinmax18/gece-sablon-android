@@ -21,6 +21,7 @@ import com.gecesablon.app.ui.admin.stock.AdminStockFormScreen
 import com.gecesablon.app.ui.admin.stock.AdminStockFormViewModel
 import com.gecesablon.app.ui.admin.stock.AdminStockScreen
 import com.gecesablon.app.ui.admin.stock.AdminStockViewModel
+import com.gecesablon.app.ui.staff.StaffOrderFilter
 import com.gecesablon.app.ui.staff.StaffOrdersScreen
 import com.gecesablon.app.ui.staff.StaffOrdersViewModel
 import com.gecesablon.app.ui.staff.StaffProcessScreen
@@ -37,6 +38,7 @@ fun NavGraphBuilder.adminNavGraph(
     appContainer: AppContainer,
     navController: NavHostController,
     accountViewModel: AccountViewModel,
+    onNavigateTab: (String) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit
@@ -66,17 +68,17 @@ fun NavGraphBuilder.adminNavGraph(
                     // Pindah ke rute Staff Bersama (Tahap 6A)
                     navController.navigate(Routes.STAFF_MANUAL_ORDER)
                 },
-                onNavigateToOrders = {
-                    navController.navigate(Routes.ADMIN_ORDERS)
+                onNavigateToOrders = { filter ->
+                    onNavigateTab(Routes.adminOrdersRoute(filter))
                 },
-                onNavigateToStock = {
-                    navController.navigate(Routes.ADMIN_STOCK)
+                onNavigateToStock = { lowStock ->
+                    navController.navigate(Routes.adminStockRoute(lowStock))
                 },
                 onNavigateToOrderDetail = { orderId ->
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.ADMIN_ACCOUNT)
+                    onNavigateTab(Routes.ADMIN_ACCOUNT)
                 },
                 onNavigateToProducts = {
                     navController.navigate(Routes.STAFF_PRODUCTS)
@@ -93,13 +95,28 @@ fun NavGraphBuilder.adminNavGraph(
                 }
             )
         }
-        composable(Routes.ADMIN_ORDERS) {
+        composable(
+            route = Routes.ADMIN_ORDERS_WITH_FILTER,
+            arguments = listOf(
+                navArgument("filter") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
+            val filterArg = backStackEntry.arguments?.getString("filter")
+            val targetFilter = StaffOrderFilter.entries.firstOrNull { it.name == filterArg } ?: StaffOrderFilter.SEMUA
             val ordersViewModel: StaffOrdersViewModel = viewModel(
                 factory = StaffOrdersViewModel.factory(
                     orderRepository = appContainer.orderRepository,
                     sessionStore = appContainer.sessionStore
                 )
             )
+            LaunchedEffect(targetFilter) {
+                ordersViewModel.onFilterSelected(targetFilter)
+            }
             RefreshOnResumeEffect(
                 refreshManager = appContainer.dataRefreshManager,
                 DataSourceKey.ORDERS,
@@ -111,11 +128,16 @@ fun NavGraphBuilder.adminNavGraph(
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.ADMIN_ACCOUNT)
+                    onNavigateTab(Routes.ADMIN_ACCOUNT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
         composable(Routes.ADMIN_PROCESS) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             val processViewModel: StaffProcessViewModel = viewModel(
                 factory = StaffProcessViewModel.factory(
                     orderRepository = appContainer.orderRepository,
@@ -133,7 +155,11 @@ fun NavGraphBuilder.adminNavGraph(
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.ADMIN_ACCOUNT)
+                    onNavigateTab(Routes.ADMIN_ACCOUNT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
@@ -162,13 +188,25 @@ fun NavGraphBuilder.adminNavGraph(
         }
 
         // Sub-rute: Kelola Stok (Daftar)
-        composable(Routes.ADMIN_STOCK) {
+        composable(
+            route = Routes.ADMIN_STOCK_WITH_FILTER,
+            arguments = listOf(
+                navArgument("lowStock") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                }
+            )
+        ) { backStackEntry ->
+            val lowStock = backStackEntry.arguments?.getBoolean("lowStock") ?: false
             val stockViewModel: AdminStockViewModel = viewModel(
                 factory = AdminStockViewModel.factory(
                     stockRepository = appContainer.stockRepository,
                     sessionStore = appContainer.sessionStore
                 )
             )
+            LaunchedEffect(lowStock) {
+                stockViewModel.onLowStockFilterChanged(lowStock)
+            }
             RefreshOnResumeEffect(
                 refreshManager = appContainer.dataRefreshManager,
                 DataSourceKey.STOCK,

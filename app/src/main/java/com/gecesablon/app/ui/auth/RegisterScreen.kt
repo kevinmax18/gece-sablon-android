@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,6 +65,7 @@ import com.gecesablon.app.ui.components.AppButton
 import com.gecesablon.app.ui.components.AppButtonVariant
 import com.gecesablon.app.ui.components.AppTextField
 import com.gecesablon.app.ui.components.AppTopBar
+import com.gecesablon.app.ui.components.GeceLogo
 import com.gecesablon.app.ui.components.PasswordRequirementsChecklist
 import com.gecesablon.app.ui.theme.GeceColors
 import androidx.compose.ui.text.withStyle
@@ -133,20 +135,7 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Logo GeCe
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.logo_gece),
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp)
-                )
-            }
+            GeceLogo(size = 72.dp)
 
             Spacer(modifier = Modifier.height(20.dp))
 

@@ -49,6 +49,7 @@ object Routes {
     const val ADMIN_ROOT = "admin_root"
     const val ADMIN_HOME = "admin_home"
     const val ADMIN_ORDERS = "admin_orders"
+    const val ADMIN_ORDERS_WITH_FILTER = "admin_orders?filter={filter}"
     const val ADMIN_PROCESS = "admin_process"
     const val ADMIN_ACCOUNT = "admin_account"
 
@@ -56,6 +57,7 @@ object Routes {
     const val OWNER_ROOT = "owner_root"
     const val OWNER_HOME = "owner_home"
     const val OWNER_ORDERS = "owner_orders"
+    const val OWNER_ORDERS_WITH_FILTER = "owner_orders?filter={filter}"
     const val OWNER_PROCESS = "owner_process"
     const val OWNER_FINANCE = "owner_finance"
     const val OWNER_ACCOUNT = "owner_account"
@@ -83,6 +85,7 @@ object Routes {
 
     // Tahap 5B: Admin Stock (tetap) – Pesanan Manual dipindah ke rute Staff Bersama (Tahap 6A)
     const val ADMIN_STOCK = "admin_stock"
+    const val ADMIN_STOCK_WITH_FILTER = "admin_stock?lowStock={lowStock}"
     const val ADMIN_STOCK_FORM = "admin_stock_form?stockId={stockId}"
 
     // Rute Staf Bersama (Admin & Owner) – Tahap 6A
@@ -105,6 +108,16 @@ object Routes {
 
     // Helper: rute detail pesanan staf
     fun staffOrderDetailRoute(orderId: String): String = "staff_order_detail/$orderId"
+
+    // Helper: rute pesanan & stok dengan filter
+    fun adminOrdersRoute(filter: String? = null): String =
+        if (!filter.isNullOrBlank()) "admin_orders?filter=$filter" else ADMIN_ORDERS
+
+    fun ownerOrdersRoute(filter: String? = null): String =
+        if (!filter.isNullOrBlank()) "owner_orders?filter=$filter" else OWNER_ORDERS
+
+    fun adminStockRoute(lowStock: Boolean = false): String =
+        if (lowStock) "admin_stock?lowStock=true" else ADMIN_STOCK
 
     // Helper: rute form stok
     fun adminStockFormRoute(stockId: String? = null): String =

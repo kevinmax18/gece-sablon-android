@@ -43,6 +43,7 @@ import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductsViewModel
+import com.gecesablon.app.ui.staff.StaffOrderFilter
 import com.gecesablon.app.ui.staff.StaffOrdersScreen
 import com.gecesablon.app.ui.staff.StaffOrdersViewModel
 import com.gecesablon.app.ui.staff.StaffProcessScreen
@@ -57,6 +58,7 @@ fun NavGraphBuilder.ownerNavGraph(
     navController: NavHostController,
     appContainer: AppContainer,
     accountViewModel: AccountViewModel,
+    onNavigateTab: (String) -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
@@ -98,32 +100,14 @@ fun NavGraphBuilder.ownerNavGraph(
                 onNavigateToOrderDetail = { orderId ->
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
-                onNavigateToOrders = {
-                    navController.navigate(Routes.OWNER_ORDERS) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                onNavigateToOrders = { filter ->
+                    onNavigateTab(Routes.ownerOrdersRoute(filter))
                 },
                 onNavigateToProcess = {
-                    navController.navigate(Routes.OWNER_PROCESS) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    onNavigateTab(Routes.OWNER_PROCESS)
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.OWNER_ACCOUNT) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    onNavigateTab(Routes.OWNER_ACCOUNT)
                 },
                 onNavigateToProducts = {
                     navController.navigate(Routes.OWNER_PRODUCTS)
@@ -145,13 +129,28 @@ fun NavGraphBuilder.ownerNavGraph(
         }
 
         // Tab Pesanan (pakai StaffOrdersScreen yang sudah ada dengan header Owner)
-        composable(Routes.OWNER_ORDERS) {
+        composable(
+            route = Routes.OWNER_ORDERS_WITH_FILTER,
+            arguments = listOf(
+                navArgument("filter") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
+            val filterArg = backStackEntry.arguments?.getString("filter")
+            val targetFilter = StaffOrderFilter.entries.firstOrNull { it.name == filterArg } ?: StaffOrderFilter.SEMUA
             val ordersViewModel: StaffOrdersViewModel = viewModel(
                 factory = StaffOrdersViewModel.factory(
                     orderRepository = appContainer.orderRepository,
                     sessionStore = appContainer.sessionStore
                 )
             )
+            LaunchedEffect(targetFilter) {
+                ordersViewModel.onFilterSelected(targetFilter)
+            }
             RefreshOnResumeEffect(
                 refreshManager = appContainer.dataRefreshManager,
                 DataSourceKey.ORDERS,
@@ -164,19 +163,18 @@ fun NavGraphBuilder.ownerNavGraph(
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.OWNER_ACCOUNT) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    onNavigateTab(Routes.OWNER_ACCOUNT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
 
         // Tab Proses (pakai StaffProcessScreen yang sudah ada dengan header Owner)
         composable(Routes.OWNER_PROCESS) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             val processViewModel: StaffProcessViewModel = viewModel(
                 factory = StaffProcessViewModel.factory(
                     orderRepository = appContainer.orderRepository,
@@ -195,19 +193,18 @@ fun NavGraphBuilder.ownerNavGraph(
                     navController.navigate(Routes.staffOrderDetailRoute(orderId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.OWNER_ACCOUNT) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    onNavigateTab(Routes.OWNER_ACCOUNT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }
 
         // Tab Keuangan
         composable(Routes.OWNER_FINANCE) {
+            val unreadCount by appContainer.notificationRepository.unreadCount.collectAsState()
             val financeViewModel: OwnerFinanceViewModel = viewModel(
                 factory = OwnerFinanceViewModel.factory(
                     financeRepository = appContainer.financeRepository,
@@ -240,13 +237,11 @@ fun NavGraphBuilder.ownerNavGraph(
                     navController.navigate(Routes.ownerTransactionDetailRoute(txId))
                 },
                 onNavigateToAccount = {
-                    navController.navigate(Routes.OWNER_ACCOUNT) {
-                        popUpTo(Routes.OWNER_HOME) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    onNavigateTab(Routes.OWNER_ACCOUNT)
+                },
+                notificationUnreadCount = unreadCount,
+                onNotificationClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
                 }
             )
         }

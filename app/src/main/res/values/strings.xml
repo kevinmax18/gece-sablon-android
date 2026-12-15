@@ -201,8 +201,6 @@
     <string name="about_app_name">GeCe Screen Printing</string>
     <string name="about_version">Versi %1$s</string>
     <string name="about_description">Aplikasi mobile operasional dan pemesanan sablon DTF presisi untuk UMKM GeCe Screen Printing. Mendukung pemesanan custom, pemantauan tahapan produksi sablon, manajemen stok, dan laporan operasional.</string>
-    <string name="about_workshop_info_title">Informasi Workshop</string>
-    <string name="about_workshop_wa_label">WhatsApp Workshop</string>
     <string name="about_whatsapp_not_found">Aplikasi WhatsApp tidak ditemukan di perangkat ini.</string>
 
     <!-- Kategori Produk -->
@@ -1208,4 +1206,6 @@
     <string name="notification_type_stock_low_body">Stok %1$s tersisa %2$s.</string>
     <string name="notification_type_unknown_title">Notifikasi</string>
     <string name="notification_type_unknown_body">Ada pembaruan baru untuk akun Anda.</string>
+    <string name="staff_orders_filter_in_progress">Sedang Diproses</string>
+    <string name="staff_orders_filter_print_press">Cetak &amp; Press</string>
 </resources>

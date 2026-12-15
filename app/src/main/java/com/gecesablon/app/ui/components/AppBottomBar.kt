@@ -94,8 +94,9 @@ fun AppBottomBar(
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val baseCurrentRoute = currentRoute?.substringBefore('?')
                 items.forEach { item ->
-                    val isSelected = currentRoute == item.route
+                    val isSelected = baseCurrentRoute == item.route.substringBefore('?')
                     val interactionSource = remember { MutableInteractionSource() }
 
                     Column(

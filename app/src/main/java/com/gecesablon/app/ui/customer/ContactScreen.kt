@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,7 +73,10 @@ import androidx.compose.runtime.setValue
 @Composable
 fun ContactScreen(
     modifier: Modifier = Modifier,
-    workshopContactRepository: WorkshopContactRepository? = null
+    workshopContactRepository: WorkshopContactRepository? = null,
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {}
 ) {
     val contactFlow = androidx.compose.runtime.remember(workshopContactRepository) {
         workshopContactRepository?.getContactFlow()
@@ -104,12 +108,24 @@ fun ContactScreen(
     val contact = (effectiveResource as? Resource.Success)?.data
     val whatsappNumber = contact?.let { PhoneRules.toInternationalFormat(it.noWhatsapp) } ?: ""
     val context = LocalContext.current
+    val consultationMessage = stringResource(R.string.whatsapp_msg_consultation)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = GeceColors.Background,
         topBar = {
-            AppTopBar(title = stringResource(R.string.title_contact))
+            AppTopBar(
+                title = stringResource(R.string.title_contact),
+                actions = {
+                    if (showNotificationBell) {
+                        com.gecesablon.app.ui.components.NotificationBellButton(
+                            unreadCount = notificationUnreadCount,
+                            onClick = onNotificationClick
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         GecePullToRefreshBox(
@@ -233,7 +249,7 @@ fun ContactScreen(
                             // 3. Nomor WhatsApp
                             ContactRow(
                                 icon = Icons.Default.Phone,
-                                label = stringResource(R.string.about_workshop_wa_label),
+                                label = stringResource(R.string.workshop_contact_whatsapp_label),
                                 value = loadedContact.noWhatsapp
                             )
 
@@ -272,7 +288,7 @@ fun ContactScreen(
                             WhatsAppIntent.openChat(
                                 context = context,
                                 phoneNumber = waInternational,
-                                message = context.getString(R.string.whatsapp_msg_consultation)
+                                message = consultationMessage
                             )
                         },
                         enabled = waInternational.isNotBlank(),

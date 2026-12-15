@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ import com.gecesablon.app.BuildConfig
 import com.gecesablon.app.R
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.data.model.Role
+import com.gecesablon.app.ui.components.GeceLogo
 import com.gecesablon.app.ui.theme.GeceColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -75,6 +77,7 @@ fun SplashScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(24.dp),
             contentAlignment = Alignment.Center
@@ -83,25 +86,11 @@ fun SplashScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Wadah Logo GeCe
-                Box(
-                    modifier = Modifier
-                        .size(108.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(GeceColors.Background)
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(20.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.logo_gece),
-                        contentDescription = stringResource(R.string.splash_brand_title),
-                        modifier = Modifier.size(76.dp)
-                    )
-                }
+                // Logo GeCe
+                GeceLogo(
+                    size = 108.dp,
+                    contentDescription = stringResource(R.string.splash_brand_title)
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 

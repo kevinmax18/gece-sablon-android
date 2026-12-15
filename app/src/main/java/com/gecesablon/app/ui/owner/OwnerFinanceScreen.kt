@@ -96,6 +96,8 @@ fun OwnerFinanceScreen(
     onNavigateToReport: () -> Unit,
     onNavigateToTransactionDetail: (String) -> Unit,
     onNavigateToAccount: () -> Unit = {},
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -110,6 +112,9 @@ fun OwnerFinanceScreen(
             // 1. OwnerHeader dengan subtitle "Keuangan"
             OwnerHeader(
                 subtitle = stringResource(R.string.owner_finance_header_subtitle),
+                showNotificationBell = true,
+                notificationUnreadCount = notificationUnreadCount,
+                onNotificationClick = onNotificationClick,
                 onProfileClick = onNavigateToAccount
             )
         },

@@ -336,7 +336,7 @@ Edit profil (semua peran yang login):
 
 ## Aturan Tahap 13B: Nota Pesanan (PDF)
 - Dokumen ini adalah **Nota Pesanan**, bukan invoice atau bukti pembayaran (pembayaran, DP, dan piutang sengaja tidak diimplementasikan).
-- Hanya tersedia untuk **ADMIN** dan **OWNER** pada layar Detail Pesanan staf (`staff_order_detail`); tombol **Nota** dinonaktifkan untuk pesanan berstatus `DIBATALKAN`.
+- Hanya tersedia untuk **ADMIN** dan **OWNER** pada layar Detail Pesanan staf (`staff_order_detail`); tombol **Nota** hanya tampil untuk pesanan berstatus `SIAP_DIAMBIL` dan `SELESAI` (`OrderInvoiceRules.canShowInvoiceButton`).
 - Nota dibuat di perangkat (ukuran A4, `PdfDocument` bawaan) dari data pesanan yang sudah dimuat dan info kontak workshop dari server (tidak ditulis di kode, tidak diunggah ke server).
 - Bahasa isi nota selalu bahasa Indonesia, apa pun bahasa antarmuka aplikasi. Total pada nota harus sama dengan `order.total` tanpa dihitung ulang.
 - Aksi yang tersedia: **Bagikan PDF** (lewat `FileProvider` di `cacheDir/nota/`, `exported=false`, berkas lama dihapus sebelum membuat yang baru) dan **Simpan PDF** (lewat `CreateDocument` dengan nama `Nota-<kode pesanan>.pdf`).

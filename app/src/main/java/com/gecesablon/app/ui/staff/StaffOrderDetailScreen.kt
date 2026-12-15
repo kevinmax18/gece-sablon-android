@@ -426,26 +426,27 @@ fun StaffOrderDetailScreen(
                 },
                 actions = {
                     val order = uiState.order
-                    val isCancelled = order?.status == OrderStatus.DIBATALKAN
-                    TextButton(
-                        onClick = {
-                            showNotaSheet = true
-                            if (uiState.workshopContact == null && !uiState.isLoadingContact) {
-                                viewModel.loadWorkshopContact()
-                            }
-                        },
-                        enabled = order != null && !isCancelled && !uiState.isGeneratingNota
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Receipt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.staff_detail_btn_nota),
-                            maxLines = 1
-                        )
+                    if (order != null && com.gecesablon.app.core.util.OrderInvoiceRules.canShowInvoiceButton(order.status, com.gecesablon.app.data.model.Role.ADMIN)) {
+                        TextButton(
+                            onClick = {
+                                showNotaSheet = true
+                                if (uiState.workshopContact == null && !uiState.isLoadingContact) {
+                                    viewModel.loadWorkshopContact()
+                                }
+                            },
+                            enabled = !uiState.isGeneratingNota
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Receipt,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.staff_detail_btn_nota),
+                                maxLines = 1
+                            )
+                        }
                     }
                 },
                 navigationIcon = {

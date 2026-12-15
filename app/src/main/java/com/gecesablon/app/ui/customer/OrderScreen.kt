@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,6 +70,9 @@ fun OrderScreen(
     onOrderClick: (orderId: String) -> Unit,
     onCreateNewOrder: () -> Unit,
     onProfileClick: () -> Unit,
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -96,7 +100,10 @@ fun OrderScreen(
                                     message = context.getString(R.string.whatsapp_msg_consultation)
                                 )
                             },
-                            onProfileClick = onProfileClick
+                            onProfileClick = onProfileClick,
+                            showNotificationBell = showNotificationBell,
+                            notificationUnreadCount = notificationUnreadCount,
+                            onNotificationClick = onNotificationClick
                         )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(

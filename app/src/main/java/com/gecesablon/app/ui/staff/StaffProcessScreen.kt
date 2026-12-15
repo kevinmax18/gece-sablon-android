@@ -73,6 +73,8 @@ fun StaffProcessScreen(
     onNavigateToDetail: (String) -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     isOwner: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: StaffProcessViewModel = viewModel(
         factory = StaffProcessViewModel.factory(
@@ -89,11 +91,16 @@ fun StaffProcessScreen(
             if (isOwner) {
                 OwnerHeader(
                     subtitle = stringResource(R.string.nav_process),
+                    showNotificationBell = true,
+                    notificationUnreadCount = notificationUnreadCount,
+                    onNotificationClick = onNotificationClick,
                     onProfileClick = onNavigateToAccount
                 )
             } else {
                 AdminTopBar(
                     tabName = stringResource(R.string.nav_process),
+                    notificationUnreadCount = notificationUnreadCount,
+                    onNotificationClick = onNotificationClick,
                     onProfileClick = onNavigateToAccount
                 )
             }

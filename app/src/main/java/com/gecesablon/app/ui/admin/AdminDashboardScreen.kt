@@ -58,6 +58,7 @@ import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderStatus
 import com.gecesablon.app.data.model.StockItem
 import com.gecesablon.app.ui.components.AdminTopBar
+import com.gecesablon.app.ui.staff.StaffOrderFilter
 import com.gecesablon.app.ui.components.ErrorView
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
@@ -77,8 +78,8 @@ import androidx.compose.foundation.background
 fun AdminDashboardScreen(
     viewModel: AdminDashboardViewModel,
     onNavigateToCreateManualOrder: () -> Unit,
-    onNavigateToOrders: () -> Unit,
-    onNavigateToStock: () -> Unit,
+    onNavigateToOrders: (String?) -> Unit,
+    onNavigateToStock: (Boolean) -> Unit,
     onNavigateToOrderDetail: (String) -> Unit,
     onNavigateToAccount: () -> Unit = {},
     onNavigateToProducts: () -> Unit = {},
@@ -153,7 +154,7 @@ fun AdminDashboardScreen(
                             colorBg = GeceColors.StatusPendingBg.copy(alpha = 0.25f),
                             colorText = GeceColors.TextMain,
                             modifier = Modifier.weight(1f),
-                            onClick = onNavigateToOrders
+                            onClick = { onNavigateToOrders(StaffOrderFilter.BARU.name) }
                         )
                         StatCard(
                             label = stringResource(R.string.admin_dashboard_stat_process),
@@ -161,7 +162,7 @@ fun AdminDashboardScreen(
                             colorBg = GeceColors.PrimaryInk,
                             colorText = GeceColors.Background,
                             modifier = Modifier.weight(1f),
-                            onClick = onNavigateToOrders
+                            onClick = { onNavigateToOrders(StaffOrderFilter.DIPROSES.name) }
                         )
                         StatCard(
                             label = stringResource(R.string.admin_dashboard_stat_ready),
@@ -169,7 +170,7 @@ fun AdminDashboardScreen(
                             colorBg = GeceColors.StatusReadyBg,
                             colorText = GeceColors.TextMain,
                             modifier = Modifier.weight(1f),
-                            onClick = onNavigateToOrders
+                            onClick = { onNavigateToOrders(StaffOrderFilter.SIAP_DIAMBIL.name) }
                         )
                         StatCard(
                             label = stringResource(R.string.admin_dashboard_stat_stock_low),
@@ -177,7 +178,7 @@ fun AdminDashboardScreen(
                             colorBg = if (uiState.countStokMenipis > 0) GeceColors.StatusCancelledBg else GeceColors.Surface,
                             colorText = if (uiState.countStokMenipis > 0) GeceColors.StatusCancelledText else GeceColors.TextMain,
                             modifier = Modifier.weight(1f),
-                            onClick = onNavigateToStock
+                            onClick = { onNavigateToStock(true) }
                         )
                     }
 
@@ -202,13 +203,13 @@ fun AdminDashboardScreen(
                         QuickActionButton(
                             icon = Icons.Default.ListAlt,
                             title = stringResource(R.string.admin_dashboard_action_manage_orders),
-                            onClick = onNavigateToOrders,
+                            onClick = { onNavigateToOrders(null) },
                             modifier = Modifier.weight(1f)
                         )
                         QuickActionButton(
                             icon = Icons.Default.Inventory2,
                             title = stringResource(R.string.admin_dashboard_action_manage_stock),
-                            onClick = onNavigateToStock,
+                            onClick = { onNavigateToStock(false) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -251,7 +252,7 @@ fun AdminDashboardScreen(
                                 color = GeceColors.TextMain
                             )
                             if (uiState.pendingActionOrders.isNotEmpty()) {
-                                TextButton(onClick = onNavigateToOrders) {
+                                TextButton(onClick = { onNavigateToOrders(null) }) {
                                     Text(
                                         stringResource(R.string.admin_dashboard_see_all),
                                         style = MaterialTheme.typography.bodySmall,
@@ -318,7 +319,7 @@ fun AdminDashboardScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = GeceColors.TextMain
                             )
-                            TextButton(onClick = onNavigateToStock) {
+                            TextButton(onClick = { onNavigateToStock(false) }) {
                                 Text(
                                     stringResource(R.string.admin_dashboard_see_all),
                                     style = MaterialTheme.typography.bodySmall,
@@ -348,7 +349,7 @@ fun AdminDashboardScreen(
                                 contentPadding = PaddingValues(vertical = 4.dp)
                             ) {
                                 items(uiState.lowStockItems, key = { it.id }) { item ->
-                                    LowStockCard(item = item, onClick = onNavigateToStock)
+                                    LowStockCard(item = item, onClick = { onNavigateToStock(true) })
                                 }
                             }
                         }
@@ -367,7 +368,7 @@ fun AdminDashboardScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = GeceColors.TextMain
                             )
-                            TextButton(onClick = onNavigateToOrders) {
+                            TextButton(onClick = { onNavigateToOrders(null) }) {
                                 Text(
                                     stringResource(R.string.admin_dashboard_see_all),
                                     style = MaterialTheme.typography.bodySmall,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -134,6 +135,7 @@ fun AdminTopBar(
         modifier = modifier
             .fillMaxWidth()
             .background(GeceColors.Background)
+            .statusBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -142,12 +144,9 @@ fun AdminTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Logo GeCe
-            Image(
-                painter = painterResource(id = R.drawable.logo_gece),
-                contentDescription = "Logo GeCe",
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
+            GeceLogo(
+                size = 34.dp,
+                contentDescription = "Logo GeCe"
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -252,6 +251,7 @@ fun OwnerHeader(
         modifier = modifier
             .fillMaxWidth()
             .background(GeceColors.Background)
+            .statusBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -271,12 +271,9 @@ fun OwnerHeader(
             }
 
             // Logo GeCe (tampil bersih seperti di Figma)
-            Image(
-                painter = painterResource(id = R.drawable.logo_gece),
-                contentDescription = "Logo GeCe",
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
+            GeceLogo(
+                size = 34.dp,
+                contentDescription = "Logo GeCe"
             )
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -362,12 +359,22 @@ fun OwnerHeader(
 fun TopBarStandardActions(
     onChatClick: () -> Unit,
     onProfileClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showNotificationBell: Boolean = false,
+    notificationUnreadCount: Int = 0,
+    onNotificationClick: () -> Unit = {}
 ) {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (showNotificationBell) {
+            NotificationBellButton(
+                unreadCount = notificationUnreadCount,
+                onClick = onNotificationClick
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         TopBarActionButton(
             icon = Icons.Default.Chat,
             contentDescription = stringResource(R.string.content_desc_whatsapp),

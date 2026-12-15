@@ -201,8 +201,6 @@
     <string name="about_app_name">GeCe Screen Printing</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_description">Operational and precision DTF screen printing mobile app for GeCe Screen Printing. Supports custom ordering, production stage tracking, stock management, and operational reports.</string>
-    <string name="about_workshop_info_title">Workshop Information</string>
-    <string name="about_workshop_wa_label">Workshop WhatsApp</string>
     <string name="about_whatsapp_not_found">WhatsApp is not installed on this device.</string>
 
     <!-- Product Categories -->
@@ -1206,4 +1204,6 @@
     <string name="notification_type_stock_low_body">%1$s stock is down to %2$s.</string>
     <string name="notification_type_unknown_title">Notification</string>
     <string name="notification_type_unknown_body">There is a new update for your account.</string>
+    <string name="staff_orders_filter_in_progress">In Progress</string>
+    <string name="staff_orders_filter_print_press">Print &amp; Press</string>
 </resources>

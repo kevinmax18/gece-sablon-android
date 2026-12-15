@@ -108,7 +108,7 @@ fun OwnerDashboardScreen(
     onNavigateToCreateManualOrder: () -> Unit,
     onNavigateToRecordExpense: () -> Unit,
     onNavigateToOrderDetail: (String) -> Unit,
-    onNavigateToOrders: () -> Unit,
+    onNavigateToOrders: (String?) -> Unit,
     onNavigateToProcess: () -> Unit,
     onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -245,7 +245,7 @@ fun OwnerDashboardScreen(
                     OwnerRecentOrdersSection(
                         orders = uiState.recentOrders,
                         onOrderClick = onNavigateToOrderDetail,
-                        onSeeAll = onNavigateToOrders,
+                        onSeeAll = { onNavigateToOrders(null) },
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
@@ -736,7 +736,7 @@ private fun OwnerProductionStatusSection(
     countDiproses: Int,
     countCetakPress: Int,
     countSiapAmbil: Int,
-    onNavigateToOrders: () -> Unit,
+    onNavigateToOrders: (String?) -> Unit,
     onNavigateToProcess: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -796,7 +796,7 @@ private fun OwnerProductionStatusSection(
                 label = stringResource(R.string.owner_dashboard_stat_diterima),
                 icon = Icons.Default.ShoppingBag,
                 isPriority = false,
-                onClick = onNavigateToOrders,
+                onClick = { onNavigateToOrders(com.gecesablon.app.ui.staff.StaffOrderFilter.BARU.name) },
                 modifier = Modifier.weight(1f)
             )
             ProductionStatusCard(
@@ -804,7 +804,7 @@ private fun OwnerProductionStatusSection(
                 label = stringResource(R.string.owner_dashboard_stat_diproses),
                 icon = Icons.Default.HourglassEmpty,
                 isPriority = false,
-                onClick = onNavigateToProcess,
+                onClick = { onNavigateToOrders(com.gecesablon.app.ui.staff.StaffOrderFilter.SEDANG_DIPROSES.name) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -821,7 +821,7 @@ private fun OwnerProductionStatusSection(
                 label = stringResource(R.string.owner_dashboard_stat_cetak_press),
                 icon = Icons.Default.Print,
                 isPriority = true,
-                onClick = onNavigateToProcess,
+                onClick = { onNavigateToOrders(com.gecesablon.app.ui.staff.StaffOrderFilter.CETAK_DAN_PRESS.name) },
                 modifier = Modifier.weight(1f)
             )
             ProductionStatusCard(
@@ -829,7 +829,7 @@ private fun OwnerProductionStatusSection(
                 label = stringResource(R.string.owner_dashboard_stat_siap_ambil),
                 icon = Icons.Default.Check,
                 isPriority = false,
-                onClick = onNavigateToOrders,
+                onClick = { onNavigateToOrders(com.gecesablon.app.ui.staff.StaffOrderFilter.SIAP_DIAMBIL.name) },
                 modifier = Modifier.weight(1f)
             )
         }

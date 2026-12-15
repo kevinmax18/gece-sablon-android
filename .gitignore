@@ -10,6 +10,9 @@ keystore.properties
 *.jks
 *.keystore
 .env
+key.pem
+*.pem
+*.key
 
 # Android Studio / IntelliJ
 .idea/

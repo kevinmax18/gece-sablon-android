@@ -29,6 +29,8 @@ enum class StaffOrderFilter(@StringRes val labelRes: Int) {
     SEMUA(R.string.staff_orders_filter_all),
     BARU(R.string.staff_orders_filter_new),
     DIPROSES(R.string.staff_orders_filter_processing),
+    SEDANG_DIPROSES(R.string.staff_orders_filter_in_progress),
+    CETAK_DAN_PRESS(R.string.staff_orders_filter_print_press),
     SIAP_DIAMBIL(R.string.staff_orders_filter_ready),
     SELESAI(R.string.staff_orders_filter_done)
 }
@@ -217,6 +219,11 @@ class StaffOrdersViewModel(
                 StaffOrderFilter.BARU -> order.status == OrderStatus.DITERIMA
                 StaffOrderFilter.DIPROSES -> order.status in setOf(
                     OrderStatus.SEDANG_DIPROSES,
+                    OrderStatus.CETAK_DTF,
+                    OrderStatus.PRESSING
+                )
+                StaffOrderFilter.SEDANG_DIPROSES -> order.status == OrderStatus.SEDANG_DIPROSES
+                StaffOrderFilter.CETAK_DAN_PRESS -> order.status in setOf(
                     OrderStatus.CETAK_DTF,
                     OrderStatus.PRESSING
                 )
