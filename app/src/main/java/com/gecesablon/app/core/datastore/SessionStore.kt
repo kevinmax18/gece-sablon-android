@@ -32,6 +32,8 @@ class SessionStore(private val context: Context) {
         val USER_ID = stringPreferencesKey("user_id")
         val LANGUAGE_MODE = stringPreferencesKey("language_mode")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val PUSH_NOTIFICATIONS_ENABLED = booleanPreferencesKey("push_notifications_enabled")
+        val NOTIFICATION_PROMPT_SHOWN = booleanPreferencesKey("notification_prompt_shown")
     }
 
     val isOnboardingCompleted: Flow<Boolean> = context.sessionDataStore.data
@@ -118,6 +120,35 @@ class SessionStore(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) {
         context.sessionDataStore.edit { preferences ->
             preferences[PreferencesKeys.THEME_MODE] = mode.name
+        }
+    }
+
+    /**
+     * Preferensi aktif/nonaktif notifikasi push FCM (default: aktif).
+     * Token FCM sendiri TIDAK pernah disimpan di DataStore.
+     */
+    val pushNotificationsEnabled: Flow<Boolean> = context.sessionDataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.PUSH_NOTIFICATIONS_ENABLED] ?: true
+        }
+
+    suspend fun setPushNotificationsEnabled(enabled: Boolean) {
+        context.sessionDataStore.edit { preferences ->
+            preferences[PreferencesKeys.PUSH_NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    /**
+     * Penanda apakah dialog penjelasan izin POST_NOTIFICATIONS sudah pernah ditampilkan.
+     */
+    val notificationPromptShown: Flow<Boolean> = context.sessionDataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.NOTIFICATION_PROMPT_SHOWN] ?: false
+        }
+
+    suspend fun setNotificationPromptShown(shown: Boolean) {
+        context.sessionDataStore.edit { preferences ->
+            preferences[PreferencesKeys.NOTIFICATION_PROMPT_SHOWN] = shown
         }
     }
 }

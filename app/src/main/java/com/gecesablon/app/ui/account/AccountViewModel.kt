@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.gecesablon.app.core.datastore.SessionStore
+import com.gecesablon.app.core.notification.PushTokenManager
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.repository.AuthRepository
@@ -41,7 +42,8 @@ data class AccountUiState(
  */
 class AccountViewModel(
     private val authRepository: AuthRepository,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val pushTokenManager: PushTokenManager? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AccountUiState())
@@ -156,6 +158,7 @@ class AccountViewModel(
     fun logout() {
         _uiState.update { it.copy(showLogoutDialog = false) }
         viewModelScope.launch {
+            pushTokenManager?.unregisterCurrentToken(bestEffortRemote = true)
             authRepository.logout()
             sessionStore.clearSession()
             _uiState.update { it.copy(logoutDone = true) }
@@ -170,13 +173,15 @@ class AccountViewModel(
     companion object {
         fun factory(
             authRepository: AuthRepository,
-            sessionStore: SessionStore
+            sessionStore: SessionStore,
+            pushTokenManager: PushTokenManager? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
                 AccountViewModel(
                     authRepository = authRepository,
-                    sessionStore = sessionStore
+                    sessionStore = sessionStore,
+                    pushTokenManager = pushTokenManager
                 ) as T
         }
     }

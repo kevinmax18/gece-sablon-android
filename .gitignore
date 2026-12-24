@@ -13,6 +13,7 @@ keystore.properties
 key.pem
 *.pem
 *.key
+*google-services.json
 
 # Android Studio / IntelliJ
 .idea/

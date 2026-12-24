@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -135,6 +138,21 @@ fun SettingsScreen(
                     onClick = { viewModel.setThemeMode(ThemeMode.GELAP) }
                 )
             }
+
+            // Bagian Notifikasi Push (hanya untuk pengguna yang sudah login)
+            if (uiState.isLoggedIn) {
+                SettingsSection(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.settings_push_section),
+                    description = stringResource(R.string.settings_push_desc)
+                ) {
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_push_toggle_label),
+                        checked = uiState.pushNotificationsEnabled,
+                        onCheckedChange = { viewModel.setPushNotificationsEnabled(it) }
+                    )
+                }
+            }
         }
     }
 }
@@ -218,6 +236,41 @@ private fun SettingsRadioRow(
             colors = RadioButtonDefaults.colors(
                 selectedColor = GeceColors.PrimaryInk,
                 unselectedColor = GeceColors.TextMuted
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal
+            ),
+            color = GeceColors.TextMain,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            softWrap = true
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = GeceColors.Surface,
+                checkedTrackColor = GeceColors.PrimaryInk
             )
         )
     }

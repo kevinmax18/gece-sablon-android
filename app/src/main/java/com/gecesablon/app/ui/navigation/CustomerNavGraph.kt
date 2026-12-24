@@ -14,6 +14,7 @@ import androidx.navigation.navArgument
 import com.gecesablon.app.core.di.AppContainer
 import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.NotificationPermissionRequester
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.customer.CatalogScreen
 import com.gecesablon.app.ui.customer.CatalogViewModel
@@ -93,6 +94,10 @@ fun NavGraphBuilder.customerNavGraph(
                 onNotificationClick = {
                     navController.navigate(Routes.NOTIFICATIONS)
                 }
+            )
+            NotificationPermissionRequester(
+                sessionStore = appContainer.sessionStore,
+                enabled = !isGuest
             )
         }
 

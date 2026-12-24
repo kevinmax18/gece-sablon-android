@@ -1208,4 +1208,15 @@
     <string name="notification_type_unknown_body">Ada pembaruan baru untuk akun Anda.</string>
     <string name="staff_orders_filter_in_progress">Sedang Diproses</string>
     <string name="staff_orders_filter_print_press">Cetak &amp; Press</string>
+
+    <!-- Tahap 16: Push Notifikasi (FCM) -->
+    <string name="notification_channel_name">Notifikasi GeCe Sablon</string>
+    <string name="notification_channel_desc">Pembaruan status pesanan, pesanan baru, dan peringatan stok.</string>
+    <string name="settings_push_section">Notifikasi Push</string>
+    <string name="settings_push_desc">Terima pemberitahuan langsung di perangkat saat status pesanan berubah atau ada pesanan baru.</string>
+    <string name="settings_push_toggle_label">Aktifkan Notifikasi Push</string>
+    <string name="notification_permission_title">Aktifkan Notifikasi?</string>
+    <string name="notification_permission_message">Izinkan notifikasi agar Anda langsung mengetahui pembaruan status pesanan, pesanan baru, dan peringatan stok menipis meskipun aplikasi sedang ditutup.</string>
+    <string name="notification_permission_allow">Izinkan</string>
+    <string name="notification_permission_later">Nanti</string>
 </resources>

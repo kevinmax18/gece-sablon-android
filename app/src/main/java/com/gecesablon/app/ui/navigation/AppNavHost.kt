@@ -21,6 +21,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gecesablon.app.core.di.AppContainer
 import com.gecesablon.app.core.util.DataSourceKey
+import com.gecesablon.app.core.util.PushNavigationDestination
+import com.gecesablon.app.core.util.PushNotificationPayloadParser
+import com.gecesablon.app.core.util.PushTapData
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
@@ -67,6 +70,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppNavHost(
     appContainer: AppContainer,
+    pendingPushTap: PushTapData? = null,
+    onPushTapConsumed: () -> Unit = {},
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
@@ -81,6 +86,7 @@ fun AppNavHost(
 
     LaunchedEffect(appContainer) {
         appContainer.sessionExpiredEvents.collect {
+            appContainer.pushTokenManager.unregisterCurrentToken(bestEffortRemote = false)
             appContainer.authRepository.clearProfile()
             appContainer.notificationRepository.clear()
             navController.navigate(Routes.loginRoute()) {
@@ -96,14 +102,53 @@ fun AppNavHost(
             appContainer.notificationRepository.clear()
         } else {
             appContainer.authRepository.getProfile()
+            appContainer.pushTokenManager.registerCurrentTokenIfAllowed()
         }
+    }
+
+    LaunchedEffect(pendingPushTap, currentRoute, currentSession?.role) {
+        val tap = pendingPushTap ?: return@LaunchedEffect
+        if (currentRoute == null || currentRoute == Routes.SPLASH) return@LaunchedEffect
+        val destination = PushNotificationPayloadParser.resolveDestination(
+            role = currentSession?.role,
+            tap = tap
+        )
+        when (destination) {
+            PushNavigationDestination.Login -> {
+                navController.navigate(Routes.loginRoute()) {
+                    launchSingleTop = true
+                }
+            }
+            PushNavigationDestination.Notifications -> {
+                navController.navigate(Routes.NOTIFICATIONS) {
+                    launchSingleTop = true
+                }
+            }
+            is PushNavigationDestination.CustomerOrderDetail -> {
+                navController.navigate(Routes.orderDetailRoute(destination.orderId)) {
+                    launchSingleTop = true
+                }
+            }
+            is PushNavigationDestination.StaffOrderDetail -> {
+                navController.navigate(Routes.staffOrderDetailRoute(destination.orderId)) {
+                    launchSingleTop = true
+                }
+            }
+            PushNavigationDestination.StaffStock -> {
+                navController.navigate(Routes.ADMIN_STOCK) {
+                    launchSingleTop = true
+                }
+            }
+        }
+        onPushTapConsumed()
     }
 
     // ViewModel bersama untuk pengelolaan profil/akun dan logout
     val accountViewModel: AccountViewModel = viewModel(
         factory = AccountViewModel.factory(
             authRepository = appContainer.authRepository,
-            sessionStore = appContainer.sessionStore
+            sessionStore = appContainer.sessionStore,
+            pushTokenManager = appContainer.pushTokenManager
         )
     )
 
@@ -653,7 +698,10 @@ fun AppNavHost(
             // Layar Pengaturan (Semua peran)
             composable(Routes.SETTINGS) {
                 val settingsViewModel: SettingsViewModel = viewModel(
-                    factory = SettingsViewModel.factory(sessionStore = appContainer.sessionStore)
+                    factory = SettingsViewModel.factory(
+                        sessionStore = appContainer.sessionStore,
+                        pushTokenManager = appContainer.pushTokenManager
+                    )
                 )
                 SettingsScreen(
                     viewModel = settingsViewModel,

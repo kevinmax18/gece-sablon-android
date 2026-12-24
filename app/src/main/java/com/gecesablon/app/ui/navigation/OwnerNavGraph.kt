@@ -17,6 +17,7 @@ import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.NotificationPermissionRequester
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.owner.OwnerAccountScreen
 import com.gecesablon.app.ui.owner.OwnerAdminAccountsScreen
@@ -125,6 +126,10 @@ fun NavGraphBuilder.ownerNavGraph(
                 onNotificationClick = {
                     navController.navigate(Routes.NOTIFICATIONS)
                 }
+            )
+            NotificationPermissionRequester(
+                sessionStore = appContainer.sessionStore,
+                enabled = true
             )
         }
 

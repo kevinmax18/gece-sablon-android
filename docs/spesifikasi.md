@@ -286,9 +286,7 @@ Edit profil (semua peran yang login):
   Firebase, file google-services.json, dan akun layanan di server.
 
 ## Aturan Tahap 7E: lanjutan (dapat ditunda)
-- Push notifikasi (FCM): hanya setelah disetujui. Aplikasi mendaftarkan token perangkat setelah login dan menghapusnya
-  saat logout; izin notifikasi diminta di Android 13 ke atas; isi push sama dengan notifikasi dalam aplikasi dan tidak
-  memuat data sensitif; pengguna dapat mematikannya dari Pengaturan.
+- Push notifikasi (FCM): disetujui dan diimplementasikan pada Tahap 16 (`firebase-messaging` lewat Firebase BoM + plugin `google-services`). Aplikasi mendaftarkan token perangkat setelah login/aplikasi dibuka bersesi dan pada `onNewToken`, serta menghapusnya saat logout, sesi berakhir (401), atau sakelar dimatikan. Izin `POST_NOTIFICATIONS` diminta di Android 13 ke atas dengan penjelasan singkat di Beranda setelah login; bila ditolak, aplikasi dan notifikasi dalam aplikasi tetap berjalan. Pesan berupa pesan data saja (`type`, `order_code`, `order_id`, `item_name`, `jumlah`, `status`, `notification_id`) dengan teks lokal dari `strings.xml` / `values-en`. Token tidak disimpan di DataStore/sesi dan tidak dicatat di log. Pengguna dapat mematikannya dari Pengaturan.
 - Lupa kata sandi dan email asli: diimplementasikan pada Tahap 10 dengan kode OTP 6 digit (lihat bagian "Aturan Tahap 10").
 
 ## Aturan Tahap 9: warna dan ukuran per kategori, panduan ukuran, pemilih warna

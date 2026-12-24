@@ -3,6 +3,7 @@ package com.gecesablon.app.core.di
 import android.content.Context
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.network.ApiClient
+import com.gecesablon.app.core.notification.PushTokenManager
 import com.gecesablon.app.core.util.DataRefreshManager
 import com.gecesablon.app.data.local.AccountStore
 import com.gecesablon.app.data.remote.GeceRemoteApi
@@ -213,5 +214,15 @@ class AppContainer(private val context: Context) {
      */
     val notificationRepository: NotificationRepository by lazy {
         RemoteNotificationRepository(api = remoteApi)
+    }
+
+    /**
+     * Pengelola pendaftaran dan penghapusan token push notification FCM.
+     */
+    val pushTokenManager: PushTokenManager by lazy {
+        PushTokenManager(
+            api = remoteApi,
+            sessionStore = sessionStore
+        )
     }
 }

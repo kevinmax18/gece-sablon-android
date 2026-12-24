@@ -13,6 +13,7 @@ import androidx.navigation.navigation
 import com.gecesablon.app.core.di.AppContainer
 import com.gecesablon.app.core.util.DataSourceKey
 import com.gecesablon.app.ui.account.AccountViewModel
+import com.gecesablon.app.ui.components.NotificationPermissionRequester
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
 import com.gecesablon.app.ui.admin.AdminAccountScreen
 import com.gecesablon.app.ui.admin.AdminDashboardScreen
@@ -93,6 +94,10 @@ fun NavGraphBuilder.adminNavGraph(
                 onNotificationClick = {
                     navController.navigate(Routes.NOTIFICATIONS)
                 }
+            )
+            NotificationPermissionRequester(
+                sessionStore = appContainer.sessionStore,
+                enabled = true
             )
         }
         composable(

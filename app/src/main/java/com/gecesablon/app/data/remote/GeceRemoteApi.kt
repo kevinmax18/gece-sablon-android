@@ -11,6 +11,7 @@ import com.gecesablon.app.data.remote.dto.CategorySizeDto
 import com.gecesablon.app.data.remote.dto.CategorySizeRequestDto
 import com.gecesablon.app.data.remote.dto.ChangePasswordRequestDto
 import com.gecesablon.app.data.remote.dto.CreateAdminAccountRequestDto
+import com.gecesablon.app.data.remote.dto.DeleteDeviceTokenRequestDto
 import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordResponseDataDto
@@ -22,6 +23,7 @@ import com.gecesablon.app.data.remote.dto.PaginatedResponse
 import com.gecesablon.app.data.remote.dto.ProductDto
 import com.gecesablon.app.data.remote.dto.ProductImageResponseDto
 import com.gecesablon.app.data.remote.dto.ProductRequestDto
+import com.gecesablon.app.data.remote.dto.RegisterDeviceTokenRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
 import com.gecesablon.app.data.remote.dto.ReorderWelcomeSlidesRequestDto
 import com.gecesablon.app.data.remote.dto.ResendOtpRequestDto
@@ -45,6 +47,7 @@ import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -520,4 +523,18 @@ interface GeceRemoteApi {
 
     @POST("api/notifications/read-all")
     suspend fun markAllNotificationsAsRead(): ApiEnvelope<Unit>
+
+    // =========================================================================
+    // Push Notifikasi FCM — Token Perangkat (Tahap 16)
+    // =========================================================================
+
+    @POST("api/device-tokens")
+    suspend fun registerDeviceToken(
+        @Body request: RegisterDeviceTokenRequestDto
+    ): ApiEnvelope<Unit>
+
+    @HTTP(method = "DELETE", path = "api/device-tokens", hasBody = true)
+    suspend fun deleteDeviceToken(
+        @Body request: DeleteDeviceTokenRequestDto
+    ): ApiEnvelope<Unit>
 }

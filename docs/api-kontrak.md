@@ -815,3 +815,16 @@ Menghapus foto profil dari storage dan mengatur `users.avatar_path` menjadi `nul
     - `STOCK_LOW` (`data`: `item_name`, `jumlah`)
 - `POST /api/notifications/{id}/read`: menandai satu notifikasi sebagai sudah dibaca (`200`, `401`, `404`).
 - `POST /api/notifications/read-all`: menandai semua notifikasi pengguna sebagai sudah dibaca (`200`, `401`).
+
+---
+
+## Tahap 16: Push Notifikasi (FCM) — Token Perangkat
+- `POST /api/device-tokens` (peran login: `CUSTOMER`, `ADMIN`, `OWNER`):
+  - Body JSON: `{ "token": "<fcm_token>", "platform": "android" }`
+  - Respons `200`: `{ "success": true, "message": "..." }` (`401` bila belum login).
+- `DELETE /api/device-tokens` (peran login: `CUSTOMER`, `ADMIN`, `OWNER`):
+  - Body JSON: `{ "token": "<fcm_token>" }`
+  - Respons `200`: `{ "success": true, "message": "..." }` (`401` bila belum login).
+- Format pesan push (data-only FCM message):
+  - Field string (bisa kosong): `type`, `order_code`, `order_id`, `item_name`, `jumlah`, `status`, `notification_id`.
+  - Nilai `type` sama dengan Tahap 14: `ORDER_STATUS`, `ORDER_CANCELLED`, `ORDER_NEW`, `STOCK_LOW`. `type` lain diabaikan aplikasi tanpa crash.

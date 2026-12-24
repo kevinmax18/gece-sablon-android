@@ -1206,4 +1206,15 @@
     <string name="notification_type_unknown_body">There is a new update for your account.</string>
     <string name="staff_orders_filter_in_progress">In Progress</string>
     <string name="staff_orders_filter_print_press">Print &amp; Press</string>
+
+    <!-- Stage 16: Push Notifications (FCM) -->
+    <string name="notification_channel_name">GeCe Sablon Notifications</string>
+    <string name="notification_channel_desc">Order status updates, new orders, and low stock alerts.</string>
+    <string name="settings_push_section">Push Notifications</string>
+    <string name="settings_push_desc">Receive instant alerts on your device when order status changes or new orders arrive.</string>
+    <string name="settings_push_toggle_label">Enable Push Notifications</string>
+    <string name="notification_permission_title">Enable Notifications?</string>
+    <string name="notification_permission_message">Allow notifications so you immediately receive order status updates, new orders, and low stock alerts even when the app is closed.</string>
+    <string name="notification_permission_allow">Allow</string>
+    <string name="notification_permission_later">Later</string>
 </resources>
