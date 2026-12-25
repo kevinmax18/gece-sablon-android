@@ -39,6 +39,11 @@ object Routes {
     const val CUSTOMER_PROFILE = "customer_profile"
     const val CUSTOMER_PRODUCT_DETAIL = "product_detail/{productId}"
 
+    // Halaman Semua Warna Bersama (Gelombang 2 Sesi B)
+    const val ALL_COLORS = "all_colors/{productId}?selectedColorId={selectedColorId}"
+    const val RESULT_SELECTED_COLOR_ID = "result_selected_color_id"
+    const val RESULT_SELECTED_COLOR_NAME = "result_selected_color_name"
+
     // Alur Pemesanan Pelanggan (Tahap 4B)
     const val ORDER_FLOW_GRAPH = "order_flow/{productId}"
     const val ORDER_FORM = "order_form"
@@ -81,6 +86,9 @@ object Routes {
     const val OWNER_CATEGORIES = "owner_categories"
     const val OWNER_CATEGORY_VARIANTS = "owner_category_variants/{categoryId}"
 
+    // Owner – Sub-rute Kelola Ukuran Sablon (Gelombang 2)
+    const val OWNER_PRINT_SIZES = "owner_print_sizes"
+
     // Staf Workshop (Netral Peran - Admin & Owner)
     const val STAFF_ORDER_DETAIL = "staff_order_detail/{orderId}"
 
@@ -101,6 +109,14 @@ object Routes {
 
     // Helper: bangun rute Detail Produk
     fun productDetailRoute(productId: String): String = "product_detail/$productId"
+
+    // Helper: bangun rute Semua Warna bersama
+    fun allColorsRoute(productId: String, selectedColorId: String? = null): String =
+        if (!selectedColorId.isNullOrBlank()) {
+            "all_colors/$productId?selectedColorId=${android.net.Uri.encode(selectedColorId)}"
+        } else {
+            "all_colors/$productId"
+        }
 
     // Helper: alur pemesanan
     fun orderFlowRoute(productId: String): String = "order_flow/$productId"

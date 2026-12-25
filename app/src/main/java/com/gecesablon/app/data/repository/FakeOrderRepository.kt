@@ -931,7 +931,9 @@ class FakeOrderRepository(
         catatan: String,
         uriDesain: String?,
         namaPelanggan: String,
-        noHpPelanggan: String?
+        noHpPelanggan: String?,
+        printSizeId: String?,
+        printSizeName: String?
     ): Resource<Order> {
         delay(800)
 
@@ -977,6 +979,7 @@ class FakeOrderRepository(
             bahanNama = selectedMaterial.nama,
             warnaNama = selectedColor.nama,
             ukuranLabel = selectedSize.label,
+            ukuranSablon = printSizeName?.trim()?.takeIf { it.isNotEmpty() },
             jumlah = quantity,
             hargaSatuan = unitPrice
         )
@@ -1227,7 +1230,9 @@ class FakeOrderRepository(
         sizeLabel: String,
         quantity: Int,
         catatan: String,
-        uriDesain: String?
+        uriDesain: String?,
+        printSizeId: String?,
+        printSizeName: String?
     ): Resource<Order> {
         delay(600)
         // TODO: di API asli aktor dari token
@@ -1286,6 +1291,7 @@ class FakeOrderRepository(
             bahanNama = material.nama,
             warnaNama = color.nama,
             ukuranLabel = size.label,
+            ukuranSablon = printSizeName?.trim()?.takeIf { it.isNotEmpty() },
             jumlah = quantity,
             hargaSatuan = unitPrice
         )

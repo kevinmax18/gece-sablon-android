@@ -11,6 +11,7 @@ import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.data.model.OrderCreator
 import com.gecesablon.app.data.model.OrderItem
 import com.gecesablon.app.data.model.OrderStatus
+import com.gecesablon.app.data.model.PrintSize
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductMaterial
@@ -33,6 +34,7 @@ import com.gecesablon.app.data.remote.dto.CategoryDto
 import com.gecesablon.app.data.remote.dto.CategorySizeDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.OrderItemDto
+import com.gecesablon.app.data.remote.dto.PrintSizeDto
 import com.gecesablon.app.data.remote.dto.ProductColorDto
 import com.gecesablon.app.data.remote.dto.ProductDto
 import com.gecesablon.app.data.remote.dto.ProductMaterialDto
@@ -150,6 +152,7 @@ fun OrderItemDto.toDomain(): OrderItem = OrderItem(
     bahanNama = this.materialName ?: "",
     warnaNama = this.colorName,
     ukuranLabel = this.sizeLabel,
+    ukuranSablon = this.printSizeName?.trim()?.takeIf { it.isNotEmpty() },
     jumlah = this.quantity,
     hargaSatuan = this.unitPrice
 )
@@ -365,6 +368,14 @@ fun WelcomeSlideDto.toDomain(): WelcomeSlide = WelcomeSlide(
     id = this.id,
     imagePath = ImageUrlHelper.resolveImageUrl(this.imagePath) ?: "",
     judul = this.judul?.takeIf { it.isNotBlank() },
+    urutan = this.urutan,
+    aktif = this.aktif
+)
+
+fun PrintSizeDto.toDomain(): PrintSize = PrintSize(
+    id = this.id,
+    nama = this.nama.trim(),
+    keterangan = this.keterangan?.trim().orEmpty(),
     urutan = this.urutan,
     aktif = this.aktif
 )

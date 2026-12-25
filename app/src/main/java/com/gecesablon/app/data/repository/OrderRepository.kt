@@ -60,7 +60,9 @@ interface OrderRepository {
         catatan: String,
         uriDesain: String?,
         namaPelanggan: String = "Pelanggan GeCe",
-        noHpPelanggan: String? = null
+        noHpPelanggan: String? = null,
+        printSizeId: String? = null,
+        printSizeName: String? = null
     ): Resource<Order>
 
     /**
@@ -148,6 +150,8 @@ interface OrderRepository {
         sizeLabel: String,
         quantity: Int,
         catatan: String,
-        uriDesain: String?
+        uriDesain: String?,
+        printSizeId: String? = null,
+        printSizeName: String? = null
     ): Resource<Order>
 }

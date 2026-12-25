@@ -32,6 +32,7 @@ sealed class MappedApiError {
     data class CategoryColorInUse(val productCount: Int) : MappedApiError()
     data class CategorySizeInUse(val productCount: Int) : MappedApiError()
     data class AccountHasActiveOrders(val activeOrderCount: Int) : MappedApiError()
+    data object LastActivePrintSize : MappedApiError()
     data object MaxActiveSlidesReached : MappedApiError()
     data object InvalidOrLargeImage : MappedApiError()
     data class ValidationFailed(
@@ -76,6 +77,7 @@ object ApiErrorMapper {
     const val CODE_ACCOUNT_HAS_ACTIVE_ORDERS = "ACCOUNT_HAS_ACTIVE_ORDERS"
     const val CODE_PHONE_RESERVED = "PHONE_RESERVED"
     const val CODE_PHONE_IN_USE_BY_ACCOUNT = "PHONE_IN_USE_BY_ACCOUNT"
+    const val CODE_LAST_ACTIVE_PRINT_SIZE = "LAST_ACTIVE_PRINT_SIZE"
     const val CODE_MAX_ACTIVE_SLIDES_REACHED = "MAX_ACTIVE_SLIDES_REACHED"
 
     fun mapHttpError(
@@ -136,6 +138,9 @@ object ApiErrorMapper {
             }
             val fieldKeys = (body.errors?.keys.orEmpty() + merged.keys).distinct()
             return MappedApiError.ValidationFailed(fieldKeys, merged)
+        }
+        if (customCode == CODE_LAST_ACTIVE_PRINT_SIZE) {
+            return MappedApiError.LastActivePrintSize
         }
         if (customCode == CODE_MAX_ACTIVE_SLIDES_REACHED) {
             return MappedApiError.MaxActiveSlidesReached

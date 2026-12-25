@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,7 +80,9 @@ import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.SizeRules
 import com.gecesablon.app.ui.components.ColorFamilyPicker
+import com.gecesablon.app.ui.components.ShirtColorPreview
 import com.gecesablon.app.ui.components.SizeGuideTable
+import com.gecesablon.app.ui.components.rememberLocalizedColorName
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductSize
@@ -110,6 +113,10 @@ fun ProductDetailScreen(
     onProfileClick: () -> Unit,
     onRequireLogin: (productId: String) -> Unit,
     onNavigateToOrderFlow: (productId: String) -> Unit = {},
+    onOpenAllColors: ((productId: String, selectedColorId: String?) -> Unit)? = null,
+    returnedColorId: String? = null,
+    returnedColorName: String? = null,
+    onConsumeReturnedColor: () -> Unit = {},
     modifier: Modifier = Modifier,
     workshopContactRepository: WorkshopContactRepository? = null
 ) {
@@ -287,6 +294,19 @@ fun ProductDetailScreen(
                     val product = uiState.product!!
                     var selectedColor by remember { mutableStateOf(product.daftarWarna.firstOrNull()) }
                     var selectedSize by remember { mutableStateOf(product.daftarUkuran.firstOrNull()) }
+
+                    androidx.compose.runtime.LaunchedEffect(returnedColorId, returnedColorName, product.daftarWarna) {
+                        if (returnedColorId != null || returnedColorName != null) {
+                            val matched = product.daftarWarna.firstOrNull { color ->
+                                (!returnedColorId.isNullOrBlank() && color.id == returnedColorId) ||
+                                    (!returnedColorName.isNullOrBlank() && color.nama.equals(returnedColorName, ignoreCase = true))
+                            }
+                            if (matched != null) {
+                                selectedColor = matched
+                            }
+                            onConsumeReturnedColor()
+                        }
+                    }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -474,10 +494,11 @@ fun ProductDetailScreen(
                             }
                         }
 
-                        // 4. Pilihan Warna (Swatch dengan garis tepi tipis)
+                        // 4. Pilihan Warna (Swatch dengan garis tepi tipis + pratinjau kaos)
                         if (product.daftarWarna.isNotEmpty()) {
                             item {
                                 Column {
+                                    val displayColorName = rememberLocalizedColorName(selectedColor?.nama ?: "")
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -486,29 +507,42 @@ fun ProductDetailScreen(
                                         Text(
                                             text = stringResource(
                                                 R.string.detail_product_color_title,
-                                                selectedColor?.nama ?: ""
+                                                displayColorName
                                             ),
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold
                                             ),
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            maxLines = 2,
+                                            modifier = Modifier.weight(1f)
                                         )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = stringResource(
-                                                R.string.detail_product_color_count,
+                                            text = pluralStringResource(
+                                                R.plurals.detail_product_color_count_plural,
+                                                product.daftarWarna.size,
                                                 product.daftarWarna.size
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
+
+                                    Spacer(modifier = Modifier.height(12.dp))
+
+                                    ShirtColorPreview(selectedColor = selectedColor)
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
                                     ColorFamilyPicker(
                                         colors = product.daftarWarna,
                                         selectedColor = selectedColor,
-                                        onColorSelected = { selectedColor = it }
+                                        onColorSelected = { selectedColor = it },
+                                        onViewAllColors = onOpenAllColors?.let { open ->
+                                            { open(product.id, selectedColor?.id) }
+                                        }
                                     )
                                 }
                             }

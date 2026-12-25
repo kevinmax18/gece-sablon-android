@@ -1260,4 +1260,93 @@
     <string name="error_account_has_active_orders_count">Account cannot be deleted because you still have %1$d active orders.</string>
     <string name="val_err_phone_reserved">This phone number is reserved as the official workshop contact and cannot be used for a personal account.</string>
     <string name="val_err_phone_in_use_by_account">This WhatsApp number is already used by a registered account. Use another number.</string>
+
+    <!-- Wave 2: Plurals, Print Sizes, & Simplified Order Form -->
+    <plurals name="order_form_options_plural">
+        <item quantity="one">%1$d Option</item>
+        <item quantity="other">%1$d Options</item>
+    </plurals>
+    <plurals name="detail_product_color_count_plural">
+        <item quantity="one">%1$d Color Option</item>
+        <item quantity="other">%1$d Color Options</item>
+    </plurals>
+
+    <string name="order_form_print_size_title">Print Size</string>
+    <string name="order_form_print_size_info">For production reference only; does not affect price.</string>
+    <string name="order_form_print_size_loading">Loading print size options…</string>
+    <string name="order_form_print_size_empty">No active print size options available.</string>
+    <string name="order_form_print_size_retry">Reload</string>
+    <string name="order_form_design_and_notes_title">Design &amp; Notes</string>
+    <string name="order_form_material_required">Please select a material variant.</string>
+    <string name="order_error_print_size_required">Please select a print size.</string>
+    <string name="order_confirm_print_size_label">Print Size</string>
+    <string name="order_confirm_material_format">Material: %1$s</string>
+    <string name="order_confirm_variant_format">Variant: %1$s • Size %2$s</string>
+    <string name="order_confirm_print_size_format">Print Size: %1$s</string>
+    <string name="order_confirm_quantity_format">Quantity: %1$d pcs</string>
+    <string name="order_confirm_unit_price_format">%1$s /pc</string>
+    <string name="order_detail_print_size_format">Print Size: %1$s</string>
+    <string name="order_detail_unit_price_format">Unit Price: %1$s</string>
+    <string name="order_detail_item_variant_format">Color: %1$s • Size: %2$s</string>
+    <string name="order_detail_item_material_prefix">Material: %1$s • </string>
+    <string name="order_form_file_size_ready">%1$.2f MB • Ready to process</string>
+    <string name="order_form_total_label">Total</string>
+
+    <string name="admin_manual_order_print_size_label">Print Size</string>
+    <string name="admin_manual_order_print_size_required">Please select a print size.</string>
+    <string name="admin_manual_order_print_size_loading">Loading print size options…</string>
+    <string name="admin_manual_order_print_size_empty">No active print size options available.</string>
+
+    <string name="error_last_active_print_size">Cannot deactivate or delete the last active print size.</string>
+    <string name="field_print_size">Print Size</string>
+
+    <string name="account_menu_manage_print_sizes">Manage Print Sizes</string>
+    <string name="account_menu_manage_print_sizes_sub">Configure print size options and their order</string>
+
+    <string name="owner_print_sizes_title">Manage Print Sizes</string>
+    <string name="owner_print_sizes_subtitle">Print size options for customer and manual orders</string>
+    <string name="owner_print_sizes_badge_role">Owner</string>
+    <string name="owner_print_sizes_list_count">Print Size List (%1$d)</string>
+    <string name="owner_print_sizes_btn_add">Add</string>
+    <string name="owner_print_sizes_empty_title">No Print Sizes Yet</string>
+    <string name="owner_print_sizes_empty_desc">Add at least one active print size so customers can place orders.</string>
+    <string name="owner_print_sizes_dialog_add_title">Add Print Size</string>
+    <string name="owner_print_sizes_dialog_edit_title">Edit Print Size</string>
+    <string name="owner_print_sizes_name_label">Print Size Name</string>
+    <string name="owner_print_sizes_name_placeholder">Example: Small (A5), Medium (A4), Large (A3)</string>
+    <string name="owner_print_sizes_desc_label">Description</string>
+    <string name="owner_print_sizes_desc_placeholder">Example: Up to 15 x 21 cm</string>
+    <string name="owner_print_sizes_active_label">Active</string>
+    <string name="owner_print_sizes_save">Save</string>
+    <string name="owner_print_sizes_cancel">Cancel</string>
+    <string name="owner_print_sizes_delete_title">Delete Print Size?</string>
+    <string name="owner_print_sizes_delete_msg">Print size \"%1$s\" will be deleted. Past orders keep a copy of its name.</string>
+    <string name="owner_print_sizes_delete_confirm">Delete</string>
+    <string name="owner_print_sizes_err_name_required">Print size name is required.</string>
+    <string name="owner_print_sizes_err_name_short">Print size name must be at least 2 characters.</string>
+    <string name="owner_print_sizes_err_name_long">Print size name must be at most 60 characters.</string>
+    <string name="owner_print_sizes_err_desc_long">Description must be at most 160 characters.</string>
+    <string name="owner_print_sizes_saved">Print size saved successfully.</string>
+    <string name="owner_print_sizes_deleted">Print size deleted successfully.</string>
+    <string name="owner_print_sizes_reordered">Print size order updated.</string>
+    <string name="owner_print_sizes_cd_move_up">Move up</string>
+    <string name="owner_print_sizes_cd_move_down">Move down</string>
+    <string name="owner_print_sizes_cd_edit">Edit print size</string>
+    <string name="owner_print_sizes_cd_delete">Delete print size</string>
+    <string name="staff_detail_total_label">Total Cost</string>
+    <string name="staff_detail_print_size_format">Print Size: %1$s</string>
+    <string name="admin_stock_category_format">Category: %1$s</string>
+    <string name="action_edit">Edit</string>
+
+    <!-- Wave 2 Session B: All Colors & Shirt Color Preview -->
+    <string name="shirt_color_preview_label">Color preview (approx.)</string>
+    <string name="all_colors_btn_open">View all colors</string>
+    <string name="all_colors_title">All Colors</string>
+    <string name="all_colors_search_hint">Search color name…</string>
+    <string name="all_colors_cd_clear_search">Clear search</string>
+    <string name="all_colors_empty_title">No Colors Available</string>
+    <string name="all_colors_empty_desc">This product does not have any color options yet.</string>
+    <string name="all_colors_search_empty_title">No Matching Colors</string>
+    <string name="all_colors_search_empty_desc">Try searching with a different color name.</string>
+    <string name="all_colors_cd_selected">Selected color</string>
 </resources>

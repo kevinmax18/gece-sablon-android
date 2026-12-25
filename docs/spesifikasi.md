@@ -343,3 +343,18 @@ Edit profil (semua peran yang login):
 ## Tahap 13C: Aksi Cepat Beranda Staf & Edit Profil
 - Beranda Admin dan Owner menampilkan aksi cepat **Kelola Produk**, **Slide Welcome**, dan **Kontak Workshop** tanpa duplikasi (memakai rute yang sudah ada; Customer dan tamu tidak melihatnya).
 - Semua peran yang login (Customer, Admin, Owner) dapat membuka layar **Edit Profil** dari Pengaturan untuk mengubah nama (2–100 karakter), nomor HP (`PhoneRules`), serta mengganti atau menghapus foto profil (JPG/PNG/WEBP maks 5 MB melalui photo picker AndroidX tanpa izin penyimpanan, dengan konfirmasi hapus). Email bersifat hanya baca.
+
+## Gelombang 2: Ukuran Sablon & Pemesanan Sederhana
+- **Ukuran sablon** adalah data yang dikelola **OWNER** (menu Akun Owner → Pengelolaan Workshop → **Kelola Ukuran Sablon**): tambah, ubah (nama 2–60 karakter, keterangan maks 160 karakter), aktif/nonaktif, hapus dengan konfirmasi, dan ubah urutan (`GET/POST/PUT/DELETE /api/owner/print-sizes`, `PUT /api/owner/print-sizes/reorder`).
+- Daftar ukuran sablon aktif dibaca publik dari `GET /api/print-sizes` (diurutkan menurut `urutan`).
+- Menonaktifkan atau menghapus ukuran sablon aktif terakhir ditolak server dengan `422` (`code: LAST_ACTIVE_PRINT_SIZE`).
+- Pada form pemesanan pelanggan dan pesanan manual staf, ukuran sablon **wajib dipilih tanpa pilihan bawaan**, menampilkan nama dan keterangan, serta dikirim sebagai `print_size_id`.
+- **Hanya informasi**: ukuran sablon dilarang memengaruhi harga satuan atau total (`PriceCalculator` tidak menerima ukuran sablon).
+- Item pesanan menyimpan salinan nama `ukuran_sablon` (bisa `null` untuk pesanan lama; ditampilkan sebagai `—` pada detail dan Nota PDF berbahasa Indonesia).
+- **Form pemesanan sederhana**: satu halaman bergulir dengan urutan ringkasan produk → (pemilih bahan hanya jika pilihan > 1) → warna → ukuran baju → jumlah → ukuran sablon → desain & catatan → ringkasan biaya. Baris proofing sample digital dihapus; tombol lanjut nonaktif sampai seluruh isian wajib lengkap.
+
+## Gelombang 2 Sesi B: Semua Warna, Pratinjau Warna Baju, & Nama Warna EN
+- **Halaman Semua Warna** (`all_colors/{productId}?selectedColorId={selectedColorId}`): satu layar bersama yang didaftarkan sekali di `AppNavHost`, dibuka dari tombol **Lihat semua warna** di Detail Produk, Form Pesanan, dan Pesanan Manual Staf. Hanya menampilkan warna milik produk, dikelompokkan per `ColorFamily`, urut dari terang ke gelap (`ColorFamily.groupAndSortLightToDark`), kotak warna besar 2 kolom dengan tanda centang pada warna terpilih, dan kolom pencarian nama. Pilihan dikembalikan ke layar asal lewat `savedStateHandle`.
+- **Pratinjau warna baju**: siluet kaos digambar dengan Compose `Canvas` (`ShirtColorPreview`, tanpa aset gambar), diperbarui saat warna berubah, diberi label **Pratinjau warna (perkiraan)**, dan memakai garis tepi berbasis tema agar kaos hitam maupun putih tetap terlihat di tema terang dan gelap. Parsing hex memakai util bersama `parseHexColorSafe` dengan warna cadangan bila tidak valid.
+- **Nama warna berbahasa Inggris**: fungsi murni `core/util/ColorNameLocalizer` menerjemahkan kata warna dikenal per kata hanya saat bahasa aplikasi English (kata tak dikenal tetap aslinya). Hanya untuk tampilan UI; data, pesanan tersimpan, dan Nota PDF tetap memakai nama asli. Nama produk, kategori, dan bahan tidak diterjemahkan.
+- **Perbaikan ukuran sablon nonaktif**: `PrintSizeRequestDto.aktif` tidak lagi memiliki nilai bawaan (`= true`) agar field `aktif` selalu ikut terserialisasi ke body JSON `PUT /api/owner/print-sizes/{id}` saat `ApiClient.json` memakai `encodeDefaults = false`.

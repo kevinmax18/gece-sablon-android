@@ -58,12 +58,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.data.model.Order
+import com.gecesablon.app.ui.components.rememberLocalizedColorName
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
@@ -356,12 +358,30 @@ fun OrderConfirmScreen(
                                             color = MaterialTheme.colorScheme.onBackground
                                         )
                                         Text(
-                                            text = "Bahan: ${uiState.selectedMaterial?.nama ?: product.bahan}",
+                                            text = stringResource(
+                                                R.string.order_confirm_material_format,
+                                                uiState.selectedMaterial?.nama ?: product.bahan
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        val displayColorName = uiState.selectedColor?.nama?.let {
+                                            rememberLocalizedColorName(it)
+                                        } ?: "-"
+                                        Text(
+                                            text = stringResource(
+                                                R.string.order_confirm_variant_format,
+                                                displayColorName,
+                                                uiState.selectedSize?.label ?: "-"
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
-                                            text = "Varian: ${uiState.selectedColor?.nama ?: "-"} • Ukuran ${uiState.selectedSize?.label ?: "-"}",
+                                            text = stringResource(
+                                                R.string.order_confirm_print_size_format,
+                                                uiState.selectedPrintSize?.nama ?: "—"
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -374,18 +394,25 @@ fun OrderConfirmScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Jumlah: ${uiState.quantity} pcs",
+                                        text = stringResource(R.string.order_confirm_quantity_format, uiState.quantity),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = "${Formatter.formatRupiah(uiState.hargaSatuan)} /pcs",
+                                        text = stringResource(
+                                            R.string.order_confirm_unit_price_format,
+                                            Formatter.formatRupiah(uiState.hargaSatuan)
+                                        ),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -526,7 +553,8 @@ fun OrderConfirmScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Text(
                                 text = stringResource(
@@ -535,12 +563,18 @@ fun OrderConfirmScreen(
                                     Formatter.formatRupiah(uiState.hargaSatuan)
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 2,
+                                softWrap = true,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = Formatter.formatRupiah(uiState.totalHarga),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
@@ -548,18 +582,23 @@ fun OrderConfirmScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = stringResource(R.string.order_form_cost_total_label),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 2,
+                                softWrap = true,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = Formatter.formatRupiah(uiState.totalHarga),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

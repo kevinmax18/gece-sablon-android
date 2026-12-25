@@ -5,14 +5,17 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.util.PriceCalculator
+import com.gecesablon.app.core.util.PrintSizeRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Order
+import com.gecesablon.app.data.model.PrintSize
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductMaterial
 import com.gecesablon.app.data.model.ProductSize
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.repository.OrderRepository
+import com.gecesablon.app.data.repository.PrintSizeRepository
 import com.gecesablon.app.data.repository.ProductRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +32,10 @@ data class AdminManualOrderUiState(
     val selectedMaterialName: String? = null,
     val selectedColorName: String? = null,
     val selectedSizeLabel: String? = null,
+    val availablePrintSizes: List<PrintSize> = emptyList(),
+    val isLoadingPrintSizes: Boolean = false,
+    val printSizeLoadError: String? = null,
+    val selectedPrintSizeId: String? = null,
     val quantity: Int = 1,
     val catatan: String = "",
     val uriDesain: String? = null,
@@ -40,6 +47,7 @@ data class AdminManualOrderUiState(
     val materialError: String? = null,
     val colorError: String? = null,
     val sizeError: String? = null,
+    val printSizeError: String? = null,
     val quantityError: String? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
@@ -49,7 +57,8 @@ data class AdminManualOrderUiState(
 class AdminManualOrderViewModel(
     private val orderRepository: OrderRepository,
     private val productRepository: ProductRepository,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val printSizeRepository: PrintSizeRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AdminManualOrderUiState())
@@ -57,6 +66,37 @@ class AdminManualOrderViewModel(
 
     init {
         loadProducts()
+        loadPrintSizes()
+    }
+
+    fun loadPrintSizes() {
+        val repo = printSizeRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPrintSizes = true, printSizeLoadError = null) }
+            when (val res = repo.getActivePrintSizes()) {
+                is Resource.Success -> {
+                    val sorted = PrintSizeRules.sortOrdered(res.data)
+                    _uiState.update { current ->
+                        val keptId = current.selectedPrintSizeId?.takeIf { id -> sorted.any { it.id == id } }
+                        current.copy(
+                            isLoadingPrintSizes = false,
+                            availablePrintSizes = sorted,
+                            selectedPrintSizeId = keptId,
+                            printSizeLoadError = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingPrintSizes = false,
+                            printSizeLoadError = res.message
+                        )
+                    }
+                }
+                is Resource.Loading -> Unit
+            }
+        }
     }
 
     private suspend fun getSession(): Session? {
@@ -137,6 +177,10 @@ class AdminManualOrderViewModel(
         recalculatePrice()
     }
 
+    fun onPrintSizeSelected(printSizeId: String) {
+        _uiState.update { it.copy(selectedPrintSizeId = printSizeId, printSizeError = null) }
+    }
+
     fun onQuantityChanged(qty: Int) {
         if (qty in 1..999) {
             _uiState.update { it.copy(quantity = qty, quantityError = null) }
@@ -210,6 +254,10 @@ class AdminManualOrderViewModel(
             _uiState.update { it.copy(sizeError = "Pilih varian ukuran.") }
             hasError = true
         }
+        if (!PrintSizeRules.isSelectionValid(current.selectedPrintSizeId)) {
+            _uiState.update { it.copy(printSizeError = "Pilih ukuran sablon.") }
+            hasError = true
+        }
         if (current.quantity !in 1..999) {
             _uiState.update { it.copy(quantityError = "Jumlah harus 1–999 pcs.") }
             hasError = true
@@ -225,6 +273,7 @@ class AdminManualOrderViewModel(
                 return@launch
             }
 
+            val selectedPrintSize = current.availablePrintSizes.find { it.id == current.selectedPrintSizeId }
             val result = orderRepository.createManualOrder(
                 actor = session,
                 namaPelanggan = current.namaPelanggan.trim(),
@@ -235,7 +284,9 @@ class AdminManualOrderViewModel(
                 sizeLabel = current.selectedSizeLabel!!,
                 quantity = current.quantity,
                 catatan = current.catatan.trim(),
-                uriDesain = current.uriDesain?.takeIf { it.isNotBlank() }
+                uriDesain = current.uriDesain?.takeIf { it.isNotBlank() },
+                printSizeId = selectedPrintSize?.id ?: current.selectedPrintSizeId,
+                printSizeName = selectedPrintSize?.nama
             )
 
             when (result) {
@@ -268,11 +319,17 @@ class AdminManualOrderViewModel(
         fun factory(
             orderRepository: OrderRepository,
             productRepository: ProductRepository,
-            sessionStore: SessionStore
+            sessionStore: SessionStore,
+            printSizeRepository: PrintSizeRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return AdminManualOrderViewModel(orderRepository, productRepository, sessionStore) as T
+                return AdminManualOrderViewModel(
+                    orderRepository = orderRepository,
+                    productRepository = productRepository,
+                    sessionStore = sessionStore,
+                    printSizeRepository = printSizeRepository
+                ) as T
             }
         }
     }

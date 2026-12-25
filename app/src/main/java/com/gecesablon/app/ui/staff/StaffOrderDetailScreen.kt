@@ -754,7 +754,18 @@ fun OrderItemAndDesignSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Harga Satuan: ${Formatter.formatRupiah(item.hargaSatuan)}",
+                        text = stringResource(
+                            R.string.staff_detail_print_size_format,
+                            item.ukuranSablon ?: "—"
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.order_detail_unit_price_format,
+                            Formatter.formatRupiah(item.hargaSatuan)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -765,17 +776,23 @@ fun OrderItemAndDesignSection(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Total Biaya",
+                    text = stringResource(R.string.staff_detail_total_label),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    softWrap = true,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = Formatter.formatRupiah(order.total),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = GeceColors.PrimaryInk
+                    color = GeceColors.PrimaryInk,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 

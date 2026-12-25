@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.toColorInt
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.ColorFamily
 import com.gecesablon.app.data.model.ProductColor
@@ -41,7 +41,8 @@ import com.gecesablon.app.ui.theme.ShapeControl
 
 /**
  * Pemilih warna bersama (dipakai di Detail Produk dan Form Pesanan).
- * Mengelompokkan warna berdasarkan ColorFamily, menampilkan nama + kode hex,
+ * Mengelompokkan warna berdasarkan ColorFamily (diurutkan dari terang ke gelap),
+ * menampilkan nama terlokalisasi saat bahasa Inggris aktif + kode hex,
  * dan memberi garis tepi dari tema agar warna terang tetap jelas di tema terang/gelap.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -50,18 +51,16 @@ fun ColorFamilyPicker(
     colors: List<ProductColor>,
     selectedColor: ProductColor?,
     onColorSelected: (ProductColor) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onViewAllColors: (() -> Unit)? = null
 ) {
     val grouped = remember(colors) {
-        val byFamily = colors.groupBy { ColorFamily.of(it.hex) }
-        ColorFamily.entries.mapNotNull { family ->
-            val items = byFamily[family]
-            if (items.isNullOrEmpty()) null else family to items
-        }
+        ColorFamily.groupAndSortLightToDark(colors)
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
         selectedColor?.let { active ->
+            val localizedActiveName = rememberLocalizedColorName(active.nama)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = ShapeCard,
@@ -84,7 +83,7 @@ fun ColorFamilyPicker(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = stringResource(R.string.color_selected_label, active.nama, active.hex),
+                        text = stringResource(R.string.color_selected_label, localizedActiveName, active.hex),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
@@ -98,7 +97,7 @@ fun ColorFamilyPicker(
 
         grouped.forEach { (family, familyColors) ->
             Text(
-                text = stringResource(familyTitleRes(family)),
+                text = stringResource(colorFamilyTitleRes(family)),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -109,10 +108,8 @@ fun ColorFamilyPicker(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 familyColors.forEach { colorItem ->
-                    val isSelected = selectedColor?.let {
-                        (it.id.isNotBlank() && it.id == colorItem.id) ||
-                            (it.nama == colorItem.nama && it.hex == colorItem.hex)
-                    } ?: false
+                    val isSelected = ColorFamily.isSameColor(selectedColor, colorItem)
+                    val localizedItemName = rememberLocalizedColorName(colorItem.nama)
 
                     Surface(
                         shape = ShapeControl,
@@ -146,7 +143,7 @@ fun ColorFamilyPicker(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = colorItem.nama,
+                                    text = localizedItemName,
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                     ),
@@ -167,10 +164,27 @@ fun ColorFamilyPicker(
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
+
+        if (onViewAllColors != null && colors.isNotEmpty()) {
+            OutlinedButton(
+                onClick = onViewAllColors,
+                shape = ShapeControl,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.all_colors_btn_open),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 
-private fun familyTitleRes(family: ColorFamily): Int = when (family) {
+fun colorFamilyTitleRes(family: ColorFamily): Int = when (family) {
     ColorFamily.MERAH -> R.string.color_family_merah
     ColorFamily.PINK -> R.string.color_family_pink
     ColorFamily.ORANYE -> R.string.color_family_oranye
@@ -180,10 +194,4 @@ private fun familyTitleRes(family: ColorFamily): Int = when (family) {
     ColorFamily.UNGU -> R.string.color_family_ungu
     ColorFamily.COKELAT -> R.string.color_family_cokelat
     ColorFamily.NETRAL -> R.string.color_family_netral
-}
-
-private fun parseHexColorSafe(hex: String, fallback: Color): Color = try {
-    Color(hex.toColorInt())
-} catch (_: Exception) {
-    fallback
 }

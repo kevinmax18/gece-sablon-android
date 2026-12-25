@@ -47,6 +47,7 @@ class NotaBuilderTest {
                     bahanNama = "Cotton Combed 30s",
                     warnaNama = "Hitam",
                     ukuranLabel = "L",
+                    ukuranSablon = "Sedang (A4)",
                     jumlah = 2,
                     hargaSatuan = 75000L
                 )
@@ -72,6 +73,7 @@ class NotaBuilderTest {
         assertEquals("Dokumen ini adalah nota pesanan, bukan bukti pembayaran.", nota.catatanKaki)
         assertEquals(1, nota.pages.size)
         assertEquals(1, nota.pages[0].items.size)
+        assertEquals("Sedang (A4)", nota.pages[0].items[0].ukuranSablon)
         assertEquals("Rp75.000", nota.pages[0].items[0].hargaSatuanFormatted)
         assertEquals("Rp150.000", nota.pages[0].items[0].subtotalFormatted)
         assertTrue(nota.tanggalPesanan.contains("13 Desember 2026"))
@@ -133,6 +135,7 @@ class NotaBuilderTest {
                     bahanNama = "",
                     warnaNama = "Navy",
                     ukuranLabel = "XL",
+                    ukuranSablon = null,
                     jumlah = 1,
                     hargaSatuan = 60000L
                 )
@@ -149,5 +152,6 @@ class NotaBuilderTest {
         assertEquals(NotaBuilder.EMPTY_VALUE, nota.noHpPelanggan)
         assertEquals(NotaBuilder.EMPTY_VALUE, nota.catatan)
         assertEquals(NotaBuilder.EMPTY_VALUE, nota.pages[0].items[0].bahan)
+        assertEquals(NotaBuilder.EMPTY_VALUE, nota.pages[0].items[0].ukuranSablon)
     }
 }

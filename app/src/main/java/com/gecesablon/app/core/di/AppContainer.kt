@@ -20,6 +20,7 @@ import com.gecesablon.app.data.repository.FakeStockRepository
 import com.gecesablon.app.data.repository.FinanceRepository
 import com.gecesablon.app.data.repository.NotificationRepository
 import com.gecesablon.app.data.repository.OrderRepository
+import com.gecesablon.app.data.repository.PrintSizeRepository
 import com.gecesablon.app.data.repository.ProductRepository
 import com.gecesablon.app.data.repository.RemoteAccountRepository
 import com.gecesablon.app.data.repository.RemoteAuthRepository
@@ -27,6 +28,7 @@ import com.gecesablon.app.data.repository.RemoteCategoryRepository
 import com.gecesablon.app.data.repository.RemoteFinanceRepository
 import com.gecesablon.app.data.repository.RemoteNotificationRepository
 import com.gecesablon.app.data.repository.RemoteOrderRepository
+import com.gecesablon.app.data.repository.RemotePrintSizeRepository
 import com.gecesablon.app.data.repository.RemoteProductRepository
 import com.gecesablon.app.data.repository.RemoteStockRepository
 import com.gecesablon.app.data.repository.RemoteWelcomeSlideRepository
@@ -214,6 +216,16 @@ class AppContainer(private val context: Context) {
      */
     val notificationRepository: NotificationRepository by lazy {
         RemoteNotificationRepository(api = remoteApi)
+    }
+
+    /**
+     * Repository ukuran sablon (Gelombang 2).
+     */
+    val printSizeRepository: PrintSizeRepository by lazy {
+        RemotePrintSizeRepository(
+            api = remoteApi,
+            dataRefreshManager = dataRefreshManager
+        )
     }
 
     /**

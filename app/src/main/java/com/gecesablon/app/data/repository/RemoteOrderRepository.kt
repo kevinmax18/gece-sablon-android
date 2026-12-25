@@ -71,13 +71,16 @@ class RemoteOrderRepository(
         catatan: String,
         uriDesain: String?,
         namaPelanggan: String,
-        noHpPelanggan: String?
+        noHpPelanggan: String?,
+        printSizeId: String?,
+        printSizeName: String?
     ): Resource<Order> {
         return sendOrderToServer(
             product = product,
             materialName = material?.nama,
             colorName = color.nama,
             sizeLabel = size.label,
+            printSizeId = printSizeId,
             quantity = quantity,
             catatan = catatan,
             uriDesain = uriDesain,
@@ -194,7 +197,9 @@ class RemoteOrderRepository(
         sizeLabel: String,
         quantity: Int,
         catatan: String,
-        uriDesain: String?
+        uriDesain: String?,
+        printSizeId: String?,
+        printSizeName: String?
     ): Resource<Order> {
         if (actor.role != Role.ADMIN && actor.role != Role.OWNER) {
             return Resource.Error("Akses ditolak: Hanya staf workshop yang dapat membuat pesanan manual.")
@@ -209,6 +214,7 @@ class RemoteOrderRepository(
             materialName = materialName,
             colorName = colorName,
             sizeLabel = sizeLabel,
+            printSizeId = printSizeId,
             quantity = quantity,
             catatan = catatan,
             uriDesain = uriDesain,
@@ -227,6 +233,7 @@ class RemoteOrderRepository(
         materialName: String?,
         colorName: String,
         sizeLabel: String,
+        printSizeId: String?,
         quantity: Int,
         catatan: String,
         uriDesain: String?,
@@ -264,6 +271,7 @@ class RemoteOrderRepository(
         val productIdPart = product.id.toRequestBody(textPlain)
         val colorIdPart = colorId.toString().toRequestBody(textPlain)
         val sizeIdPart = sizeId.toString().toRequestBody(textPlain)
+        val printSizeIdPart = printSizeId?.trim()?.takeIf { it.isNotEmpty() }?.toRequestBody(textPlain)
         val materialIdPart = materialId?.toString()?.toRequestBody(textPlain)
         val quantityPart = quantity.toString().toRequestBody(textPlain)
         val notesPart = catatan.ifBlank { "Pesanan dibuat dari aplikasi GeCe Sablon" }.toRequestBody(textPlain)
@@ -298,6 +306,7 @@ class RemoteOrderRepository(
                 productId = productIdPart,
                 colorId = colorIdPart,
                 sizeId = sizeIdPart,
+                printSizeId = printSizeIdPart,
                 materialId = materialIdPart,
                 quantity = quantityPart,
                 notes = notesPart,

@@ -427,34 +427,51 @@ fun OrderDetailScreen(
                                                 }
                                             }
 
-                                            val detailBahan =
-                                                if (item.bahanNama.isNotBlank()) "Bahan: ${item.bahanNama} \u2022 " else ""
+                                            val detailBahan = if (item.bahanNama.isNotBlank()) {
+                                                stringResource(R.string.order_detail_item_material_prefix, item.bahanNama)
+                                            } else ""
                                             Text(
-                                                text = "${detailBahan}Warna: ${item.warnaNama} \u2022 Ukuran: ${item.ukuranLabel}",
+                                                text = detailBahan + stringResource(
+                                                    R.string.order_detail_item_variant_format,
+                                                    item.warnaNama,
+                                                    item.ukuranLabel
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.order_detail_print_size_format,
+                                                    item.ukuranSablon ?: "—"
+                                                ),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
 
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "Harga Satuan: ${
-                                                        Formatter.formatRupiah(
-                                                            item.hargaSatuan
-                                                        )
-                                                    }",
+                                                    text = stringResource(
+                                                        R.string.order_detail_unit_price_format,
+                                                        Formatter.formatRupiah(item.hargaSatuan)
+                                                    ),
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    softWrap = true,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                                 Text(
                                                     text = Formatter.formatRupiah(item.hargaSatuan * item.jumlah),
                                                     style = MaterialTheme.typography.titleSmall.copy(
                                                         fontWeight = FontWeight.Bold
                                                     ),
-                                                    color = MaterialTheme.colorScheme.onBackground
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 1,
+                                                    softWrap = false
                                                 )
                                             }
                                         }
@@ -587,7 +604,7 @@ fun OrderDetailScreen(
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
@@ -595,14 +612,19 @@ fun OrderDetailScreen(
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold
                                             ),
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            maxLines = 2,
+                                            softWrap = true,
+                                            modifier = Modifier.weight(1f)
                                         )
                                         Text(
                                             text = Formatter.formatRupiah(order.total),
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontWeight = FontWeight.ExtraBold
                                             ),
-                                            color = MaterialTheme.colorScheme.onBackground
+                                            color = MaterialTheme.colorScheme.onBackground,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }

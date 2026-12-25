@@ -23,6 +23,7 @@ fun OwnerAccountScreen(
     onNavigateToActiveSessions: () -> Unit = {},
     onNavigateToManageProducts: () -> Unit = {},
     onNavigateToManageCategories: () -> Unit = {},
+    onNavigateToManagePrintSizes: () -> Unit = {},
     onNavigateToManageAdmins: () -> Unit = {},
     onNavigateToWorkshopContact: () -> Unit = {},
     onNavigateToWelcomeSlides: () -> Unit = {}
@@ -41,6 +42,7 @@ fun OwnerAccountScreen(
         onNavigateToActiveSessions = onNavigateToActiveSessions,
         onNavigateToManageProducts = onNavigateToManageProducts,
         onNavigateToManageCategories = onNavigateToManageCategories,
+        onNavigateToManagePrintSizes = onNavigateToManagePrintSizes,
         onNavigateToManageAdmins = onNavigateToManageAdmins,
         onNavigateToWorkshopContact = onNavigateToWorkshopContact,
         onNavigateToWelcomeSlides = onNavigateToWelcomeSlides,

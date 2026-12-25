@@ -22,11 +22,14 @@ import com.gecesablon.app.data.remote.dto.NotificationListResponseDto
 import com.gecesablon.app.data.remote.dto.OrderDto
 import com.gecesablon.app.data.remote.dto.OtpChallengeDataDto
 import com.gecesablon.app.data.remote.dto.PaginatedResponse
+import com.gecesablon.app.data.remote.dto.PrintSizeDto
+import com.gecesablon.app.data.remote.dto.PrintSizeRequestDto
 import com.gecesablon.app.data.remote.dto.ProductDto
 import com.gecesablon.app.data.remote.dto.ProductImageResponseDto
 import com.gecesablon.app.data.remote.dto.ProductRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterDeviceTokenRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
+import com.gecesablon.app.data.remote.dto.ReorderPrintSizesRequestDto
 import com.gecesablon.app.data.remote.dto.ReorderWelcomeSlidesRequestDto
 import com.gecesablon.app.data.remote.dto.ResendOtpRequestDto
 import com.gecesablon.app.data.remote.dto.ResetPasswordRequestDto
@@ -268,6 +271,7 @@ interface GeceRemoteApi {
         @Part("product_id") productId: RequestBody,
         @Part("color_id") colorId: RequestBody,
         @Part("size_id") sizeId: RequestBody,
+        @Part("print_size_id") printSizeId: RequestBody? = null,
         @Part("material_id") materialId: RequestBody? = null,
         @Part("quantity") quantity: RequestBody,
         @Part("notes") notes: RequestBody? = null,
@@ -566,5 +570,36 @@ interface GeceRemoteApi {
     @HTTP(method = "DELETE", path = "api/device-tokens", hasBody = true)
     suspend fun deleteDeviceToken(
         @Body request: DeleteDeviceTokenRequestDto
+    ): ApiEnvelope<Unit>
+
+    // =========================================================================
+    // Ukuran Sablon (Gelombang 2)
+    // =========================================================================
+
+    @GET("api/print-sizes")
+    suspend fun getPrintSizes(): ApiEnvelope<List<PrintSizeDto>>
+
+    @GET("api/owner/print-sizes")
+    suspend fun getOwnerPrintSizes(): ApiEnvelope<List<PrintSizeDto>>
+
+    @POST("api/owner/print-sizes")
+    suspend fun createPrintSize(
+        @Body request: PrintSizeRequestDto
+    ): ApiEnvelope<PrintSizeDto>
+
+    @PUT("api/owner/print-sizes/reorder")
+    suspend fun reorderPrintSizes(
+        @Body request: ReorderPrintSizesRequestDto
+    ): ApiEnvelope<List<PrintSizeDto>>
+
+    @PUT("api/owner/print-sizes/{id}")
+    suspend fun updatePrintSize(
+        @Path("id") id: String,
+        @Body request: PrintSizeRequestDto
+    ): ApiEnvelope<PrintSizeDto>
+
+    @DELETE("api/owner/print-sizes/{id}")
+    suspend fun deletePrintSize(
+        @Path("id") id: String
     ): ApiEnvelope<Unit>
 }

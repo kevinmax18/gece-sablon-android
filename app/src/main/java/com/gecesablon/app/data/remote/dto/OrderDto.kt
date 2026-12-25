@@ -74,6 +74,7 @@ data class OrderItemDto(
     @SerialName("material_name") val materialName: String? = null,
     @SerialName("color_name") val colorName: String = "",
     @SerialName("size_label") val sizeLabel: String = "",
+    @SerialName("ukuran_sablon") val printSizeName: String? = null,
     @SerialName("quantity") val quantity: Int = 1,
     @SerialName("unit_price") @Serializable(with = FlexibleLongSerializer::class) val unitPrice: Long = 0L
 )

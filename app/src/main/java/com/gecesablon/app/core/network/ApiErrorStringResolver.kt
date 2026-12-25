@@ -47,6 +47,7 @@ object ApiErrorStringResolver {
                     context.getString(R.string.error_account_has_active_orders)
                 }
             }
+            is MappedApiError.LastActivePrintSize -> context.getString(R.string.error_last_active_print_size)
             is MappedApiError.MaxActiveSlidesReached -> context.getString(R.string.error_max_active_slides)
             is MappedApiError.InvalidOrLargeImage -> context.getString(R.string.error_image_invalid_or_large)
             is MappedApiError.ValidationFailed -> {
@@ -140,6 +141,7 @@ object ApiErrorStringResolver {
             "material", "materials" -> R.string.field_material
             "colors", "color_ids" -> R.string.field_colors
             "sizes", "size_id" -> R.string.field_sizes
+            "print_size_id" -> R.string.field_print_size
             "catatan_ukuran" -> R.string.field_catatan_ukuran
             "hex" -> R.string.field_hex
             "label" -> R.string.field_size_label

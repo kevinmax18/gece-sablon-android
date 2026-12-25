@@ -157,6 +157,12 @@ fun NavGraphBuilder.customerNavGraph(
                 onRefresh = { productDetailViewModel.loadProductDetail(isRefresh = true) }
             )
             val currentProdId = backStackEntry.arguments?.getString("productId") ?: ""
+            val returnedColorId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(Routes.RESULT_SELECTED_COLOR_ID, null)
+                .collectAsState()
+            val returnedColorName by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(Routes.RESULT_SELECTED_COLOR_NAME, null)
+                .collectAsState()
             ProductDetailScreen(
                 viewModel = productDetailViewModel,
                 isGuest = isGuest,
@@ -175,6 +181,15 @@ fun NavGraphBuilder.customerNavGraph(
                 },
                 onNavigateToOrderFlow = { productId ->
                     navController.navigate(Routes.orderFlowRoute(productId))
+                },
+                onOpenAllColors = { productId, selectedColorId ->
+                    navController.navigate(Routes.allColorsRoute(productId, selectedColorId))
+                },
+                returnedColorId = returnedColorId,
+                returnedColorName = returnedColorName,
+                onConsumeReturnedColor = {
+                    backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_ID)
+                    backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_NAME)
                 }
             )
         }
@@ -269,9 +284,32 @@ fun NavGraphBuilder.customerNavGraph(
                     factory = OrderDraftViewModel.factory(
                         productId = productId,
                         productRepository = appContainer.productRepository,
-                        orderRepository = appContainer.orderRepository
+                        orderRepository = appContainer.orderRepository,
+                        printSizeRepository = appContainer.printSizeRepository
                     )
                 )
+
+                val draftState by draftViewModel.uiState.collectAsState()
+                val returnedColorId by backStackEntry.savedStateHandle
+                    .getStateFlow<String?>(Routes.RESULT_SELECTED_COLOR_ID, null)
+                    .collectAsState()
+                val returnedColorName by backStackEntry.savedStateHandle
+                    .getStateFlow<String?>(Routes.RESULT_SELECTED_COLOR_NAME, null)
+                    .collectAsState()
+                LaunchedEffect(returnedColorId, returnedColorName, draftState.product) {
+                    val prod = draftState.product ?: return@LaunchedEffect
+                    if (returnedColorId != null || returnedColorName != null) {
+                        val matched = prod.daftarWarna.firstOrNull { color ->
+                            (!returnedColorId.isNullOrBlank() && color.id == returnedColorId) ||
+                                (!returnedColorName.isNullOrBlank() && color.nama.equals(returnedColorName, ignoreCase = true))
+                        }
+                        if (matched != null) {
+                            draftViewModel.onColorSelected(matched)
+                        }
+                        backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_ID)
+                        backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_NAME)
+                    }
+                }
 
                 OrderFormScreen(
                     viewModel = draftViewModel,
@@ -280,6 +318,9 @@ fun NavGraphBuilder.customerNavGraph(
                     },
                     onNavigateToConfirm = {
                         navController.navigate(Routes.ORDER_CONFIRM)
+                    },
+                    onOpenAllColors = { prodId, selectedColorId ->
+                        navController.navigate(Routes.allColorsRoute(prodId, selectedColorId))
                     }
                 )
             }
@@ -294,7 +335,8 @@ fun NavGraphBuilder.customerNavGraph(
                     factory = OrderDraftViewModel.factory(
                         productId = productId,
                         productRepository = appContainer.productRepository,
-                        orderRepository = appContainer.orderRepository
+                        orderRepository = appContainer.orderRepository,
+                        printSizeRepository = appContainer.printSizeRepository
                     )
                 )
 

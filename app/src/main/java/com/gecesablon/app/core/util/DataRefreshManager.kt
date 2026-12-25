@@ -17,7 +17,8 @@ enum class DataSourceKey {
     ADMINS,
     WORKSHOP_CONTACT,
     WELCOME_SLIDES,
-    PROFILE
+    PROFILE,
+    PRINT_SIZES
 }
 
 /**

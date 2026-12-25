@@ -1,5 +1,6 @@
 package com.gecesablon.app.core.util
 
+import com.gecesablon.app.data.model.ProductColor
 import kotlin.math.abs
 
 /**
@@ -18,6 +19,69 @@ enum class ColorFamily {
     NETRAL;
 
     companion object {
+        /**
+         * Menghitung lightness HSL (0.0 = hitam, 1.0 = putih) dari kode hex #RRGGBB.
+         * Mengembalikan nilai default 0.5 jika kode hex tidak valid.
+         */
+        fun lightnessOf(hex: String): Double {
+            val clean = hex.trim().removePrefix("#")
+            if (clean.length != 6) return 0.5
+            val r = clean.substring(0, 2).toIntOrNull(16)?.div(255.0) ?: return 0.5
+            val g = clean.substring(2, 4).toIntOrNull(16)?.div(255.0) ?: return 0.5
+            val b = clean.substring(4, 6).toIntOrNull(16)?.div(255.0) ?: return 0.5
+            val max = maxOf(r, g, b)
+            val min = minOf(r, g, b)
+            return (max + min) / 2.0
+        }
+
+        /**
+         * Mengelompokkan daftar warna berdasarkan keluarga warna (ColorFamily)
+         * dan mengurutkan tiap keluarga dari terang ke gelap (lightness menurun),
+         * dengan tie-breaker nama warna.
+         */
+        fun groupAndSortLightToDark(colors: List<ProductColor>): List<Pair<ColorFamily, List<ProductColor>>> {
+            val byFamily = colors.groupBy { of(it.hex) }
+            return entries.mapNotNull { family ->
+                val items = byFamily[family]
+                if (items.isNullOrEmpty()) {
+                    null
+                } else {
+                    val sorted = items.sortedWith(
+                        compareByDescending<ProductColor> { lightnessOf(it.hex) }
+                            .thenBy { it.nama.lowercase() }
+                    )
+                    family to sorted
+                }
+            }
+        }
+
+        /**
+         * Memeriksa apakah dua ProductColor merujuk ke warna yang sama
+         * (berdasarkan ID jika keduanya tidak kosong, atau kombinasi nama + hex).
+         */
+        fun isSameColor(a: ProductColor?, b: ProductColor?): Boolean {
+            if (a == null || b == null) return false
+            if (a.id.isNotBlank() && b.id.isNotBlank()) return a.id == b.id
+            return a.nama.equals(b.nama, ignoreCase = true) && a.hex.equals(b.hex, ignoreCase = true)
+        }
+
+        /**
+         * Menyaring daftar warna berdasarkan kata kunci nama warna.
+         * Saat bahasa Inggris aktif, pencarian juga mencocokkan nama terjemahan.
+         */
+        fun filterByQuery(
+            colors: List<ProductColor>,
+            query: String,
+            isEnglish: Boolean = false
+        ): List<ProductColor> {
+            val clean = query.trim()
+            if (clean.isEmpty()) return colors
+            return colors.filter { color ->
+                color.nama.contains(clean, ignoreCase = true) ||
+                    (isEnglish && ColorNameLocalizer.localize(color.nama, true).contains(clean, ignoreCase = true))
+            }
+        }
+
         fun of(hex: String): ColorFamily {
             val clean = hex.trim().removePrefix("#")
             if (clean.length != 6) return NETRAL

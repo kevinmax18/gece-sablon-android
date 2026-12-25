@@ -44,6 +44,8 @@ import com.gecesablon.app.ui.auth.VerifyEmailScreen
 import com.gecesablon.app.ui.auth.VerifyEmailViewModel
 import com.gecesablon.app.ui.components.AppBottomBar
 import com.gecesablon.app.ui.components.RefreshOnResumeEffect
+import com.gecesablon.app.ui.customer.color.AllColorsScreen
+import com.gecesablon.app.ui.customer.color.AllColorsViewModel
 import com.gecesablon.app.ui.notification.NotificationScreen
 import com.gecesablon.app.ui.notification.NotificationViewModel
 import com.gecesablon.app.ui.onboarding.OnboardingScreen
@@ -772,6 +774,44 @@ fun AppNavHost(
                 navController = navController,
                 currentSession = currentSession
             )
+
+            // 8. Layar Semua Warna Bersama (Detail Produk, Form Pesanan, Pesanan Manual Staf)
+            composable(
+                route = Routes.ALL_COLORS,
+                arguments = listOf(
+                    navArgument("productId") {
+                        type = NavType.StringType
+                    },
+                    navArgument("selectedColorId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val prodId = backStackEntry.arguments?.getString("productId") ?: ""
+                val initialSelectedId = backStackEntry.arguments?.getString("selectedColorId")
+                val allColorsViewModel: AllColorsViewModel = viewModel(
+                    factory = AllColorsViewModel.factory(
+                        productId = prodId,
+                        initialSelectedColorId = initialSelectedId,
+                        productRepository = appContainer.productRepository
+                    )
+                )
+                AllColorsScreen(
+                    viewModel = allColorsViewModel,
+                    onColorPicked = { picked ->
+                        navController.previousBackStackEntry?.savedStateHandle?.let { handle ->
+                            handle[Routes.RESULT_SELECTED_COLOR_ID] = picked.id
+                            handle[Routes.RESULT_SELECTED_COLOR_NAME] = picked.nama
+                        }
+                        navController.popBackStack()
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }

@@ -40,6 +40,8 @@ import com.gecesablon.app.ui.owner.finance.OwnerTransactionDetailScreen
 import com.gecesablon.app.ui.owner.finance.OwnerTransactionDetailViewModel
 import com.gecesablon.app.ui.owner.finance.OwnerTransactionFormScreen
 import com.gecesablon.app.ui.owner.finance.OwnerTransactionFormViewModel
+import com.gecesablon.app.ui.owner.printsize.OwnerPrintSizesScreen
+import com.gecesablon.app.ui.owner.printsize.OwnerPrintSizesViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
@@ -269,6 +271,9 @@ fun NavGraphBuilder.ownerNavGraph(
                 },
                 onNavigateToManageCategories = {
                     navController.navigate(Routes.OWNER_CATEGORIES)
+                },
+                onNavigateToManagePrintSizes = {
+                    navController.navigate(Routes.OWNER_PRINT_SIZES)
                 },
                 onNavigateToManageAdmins = {
                     navController.navigate(Routes.OWNER_ADMIN_ACCOUNTS)
@@ -608,6 +613,32 @@ fun NavGraphBuilder.ownerNavGraph(
                 )
                 OwnerCategoryVariantsScreen(
                     viewModel = variantsViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+
+        // Sub-rute: Kelola Ukuran Sablon Owner (Gelombang 2)
+        composable(Routes.OWNER_PRINT_SIZES) {
+            val role = currentSession?.role
+            if (role != null && role != Role.OWNER) {
+                LaunchedEffect(Unit) {
+                    navController.popBackStack()
+                }
+            } else {
+                val printSizesViewModel: OwnerPrintSizesViewModel = viewModel(
+                    factory = OwnerPrintSizesViewModel.factory(
+                        printSizeRepository = appContainer.printSizeRepository,
+                        sessionStore = appContainer.sessionStore
+                    )
+                )
+                RefreshOnResumeEffect(
+                    refreshManager = appContainer.dataRefreshManager,
+                    DataSourceKey.PRINT_SIZES,
+                    onRefresh = { printSizesViewModel.loadPrintSizes(isRefresh = true) }
+                )
+                OwnerPrintSizesScreen(
+                    viewModel = printSizesViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

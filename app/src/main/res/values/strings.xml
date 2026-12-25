@@ -1265,4 +1265,89 @@
     <string name="error_account_has_active_orders_count">Akun tidak dapat dihapus karena masih memiliki %1$d pesanan aktif.</string>
     <string name="val_err_phone_reserved">Nomor HP ini digunakan sebagai kontak resmi workshop dan tidak dapat dipakai untuk akun pribadi.</string>
     <string name="val_err_phone_in_use_by_account">Nomor WhatsApp ini sedang digunakan oleh akun terdaftar. Gunakan nomor lain.</string>
+
+    <!-- Gelombang 2: Bentuk Jamak (Plurals), Ukuran Sablon, & Form Pesanan Sederhana -->
+    <plurals name="order_form_options_plural">
+        <item quantity="other">%1$d Opsi</item>
+    </plurals>
+    <plurals name="detail_product_color_count_plural">
+        <item quantity="other">%1$d Opsi Warna</item>
+    </plurals>
+
+    <string name="order_form_print_size_title">Ukuran Sablon</string>
+    <string name="order_form_print_size_info">Hanya informasi untuk produksi, tidak memengaruhi harga.</string>
+    <string name="order_form_print_size_loading">Memuat pilihan ukuran sablon…</string>
+    <string name="order_form_print_size_empty">Belum ada pilihan ukuran sablon aktif.</string>
+    <string name="order_form_print_size_retry">Muat Ulang</string>
+    <string name="order_form_design_and_notes_title">Desain &amp; Catatan</string>
+    <string name="order_form_material_required">Pilih varian bahan produk.</string>
+    <string name="order_error_print_size_required">Pilih ukuran sablon.</string>
+    <string name="order_confirm_print_size_label">Ukuran Sablon</string>
+    <string name="order_confirm_material_format">Bahan: %1$s</string>
+    <string name="order_confirm_variant_format">Varian: %1$s • Ukuran %2$s</string>
+    <string name="order_confirm_print_size_format">Ukuran Sablon: %1$s</string>
+    <string name="order_confirm_quantity_format">Jumlah: %1$d pcs</string>
+    <string name="order_confirm_unit_price_format">%1$s /pcs</string>
+    <string name="order_detail_print_size_format">Ukuran Sablon: %1$s</string>
+    <string name="order_detail_unit_price_format">Harga Satuan: %1$s</string>
+    <string name="order_detail_item_variant_format">Warna: %1$s • Ukuran: %2$s</string>
+    <string name="order_detail_item_material_prefix">Bahan: %1$s • </string>
+    <string name="order_form_file_size_ready">%1$.2f MB • Siap diproses</string>
+    <string name="order_form_total_label">Total</string>
+
+    <string name="admin_manual_order_print_size_label">Ukuran Sablon</string>
+    <string name="admin_manual_order_print_size_required">Pilih ukuran sablon.</string>
+    <string name="admin_manual_order_print_size_loading">Memuat pilihan ukuran sablon…</string>
+    <string name="admin_manual_order_print_size_empty">Belum ada pilihan ukuran sablon aktif.</string>
+
+    <string name="error_last_active_print_size">Tidak dapat menonaktifkan atau menghapus ukuran sablon aktif terakhir.</string>
+    <string name="field_print_size">Ukuran Sablon</string>
+
+    <string name="account_menu_manage_print_sizes">Kelola Ukuran Sablon</string>
+    <string name="account_menu_manage_print_sizes_sub">Atur pilihan ukuran sablon dan urutannya</string>
+
+    <string name="owner_print_sizes_title">Kelola Ukuran Sablon</string>
+    <string name="owner_print_sizes_subtitle">Pilihan ukuran sablon untuk pesanan pelanggan dan manual</string>
+    <string name="owner_print_sizes_badge_role">Owner</string>
+    <string name="owner_print_sizes_list_count">Daftar Ukuran Sablon (%1$d)</string>
+    <string name="owner_print_sizes_btn_add">Tambah</string>
+    <string name="owner_print_sizes_empty_title">Belum Ada Ukuran Sablon</string>
+    <string name="owner_print_sizes_empty_desc">Tambahkan minimal satu ukuran sablon aktif agar pelanggan dapat memesan.</string>
+    <string name="owner_print_sizes_dialog_add_title">Tambah Ukuran Sablon</string>
+    <string name="owner_print_sizes_dialog_edit_title">Ubah Ukuran Sablon</string>
+    <string name="owner_print_sizes_name_label">Nama Ukuran Sablon</string>
+    <string name="owner_print_sizes_name_placeholder">Contoh: Kecil (A5), Sedang (A4), Besar (A3)</string>
+    <string name="owner_print_sizes_desc_label">Keterangan</string>
+    <string name="owner_print_sizes_desc_placeholder">Contoh: Maksimal 15 x 21 cm</string>
+    <string name="owner_print_sizes_active_label">Aktif</string>
+    <string name="owner_print_sizes_save">Simpan</string>
+    <string name="owner_print_sizes_cancel">Batal</string>
+    <string name="owner_print_sizes_delete_title">Hapus Ukuran Sablon?</string>
+    <string name="owner_print_sizes_delete_msg">Ukuran sablon \"%1$s\" akan dihapus. Pesanan lama tetap menyimpan salinan namanya.</string>
+    <string name="owner_print_sizes_delete_confirm">Hapus</string>
+    <string name="owner_print_sizes_err_name_required">Nama ukuran sablon wajib diisi.</string>
+    <string name="owner_print_sizes_err_name_short">Nama ukuran sablon minimal 2 karakter.</string>
+    <string name="owner_print_sizes_err_name_long">Nama ukuran sablon maksimal 60 karakter.</string>
+    <string name="owner_print_sizes_err_desc_long">Keterangan maksimal 160 karakter.</string>
+    <string name="owner_print_sizes_saved">Ukuran sablon berhasil disimpan.</string>
+    <string name="owner_print_sizes_deleted">Ukuran sablon berhasil dihapus.</string>
+    <string name="owner_print_sizes_reordered">Urutan ukuran sablon diperbarui.</string>
+    <string name="owner_print_sizes_cd_move_up">Geser ke atas</string>
+    <string name="owner_print_sizes_cd_move_down">Geser ke bawah</string>
+    <string name="owner_print_sizes_cd_edit">Ubah ukuran sablon</string>
+    <string name="owner_print_sizes_cd_delete">Hapus ukuran sablon</string>
+    <string name="staff_detail_total_label">Total Biaya</string>
+    <string name="staff_detail_print_size_format">Ukuran Sablon: %1$s</string>
+
+    <!-- Gelombang 2 Sesi B: Semua Warna & Pratinjau Warna Baju -->
+    <string name="shirt_color_preview_label">Pratinjau warna (perkiraan)</string>
+    <string name="all_colors_btn_open">Lihat semua warna</string>
+    <string name="all_colors_title">Semua Warna</string>
+    <string name="all_colors_search_hint">Cari nama warna…</string>
+    <string name="all_colors_cd_clear_search">Hapus pencarian</string>
+    <string name="all_colors_empty_title">Belum Ada Warna</string>
+    <string name="all_colors_empty_desc">Produk ini belum memiliki pilihan warna.</string>
+    <string name="all_colors_search_empty_title">Warna Tidak Ditemukan</string>
+    <string name="all_colors_search_empty_desc">Coba gunakan kata kunci nama warna lain.</string>
+    <string name="all_colors_cd_selected">Warna terpilih</string>
 </resources>

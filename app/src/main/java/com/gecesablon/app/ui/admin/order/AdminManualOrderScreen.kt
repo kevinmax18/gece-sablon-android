@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -38,11 +39,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -65,6 +69,7 @@ import com.gecesablon.app.R
 import com.gecesablon.app.core.util.PriceCalculator
 import com.gecesablon.app.data.model.Order
 import com.gecesablon.app.ui.components.GeceButton
+import com.gecesablon.app.ui.components.rememberLocalizedColorName
 import com.gecesablon.app.ui.theme.GeceColors
 import java.text.NumberFormat
 import java.util.Locale
@@ -75,6 +80,7 @@ fun AdminManualOrderScreen(
     viewModel: AdminManualOrderViewModel,
     onNavigateBack: () -> Unit,
     onOrderCreated: (Order) -> Unit,
+    onOpenAllColors: ((productId: String, selectedColorId: String?) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -233,8 +239,15 @@ fun AdminManualOrderScreen(
                         }
                     }
 
-                    // Pilihan Bahan
-                    if (selectedProduct != null && selectedProduct.daftarBahan.isNotEmpty()) {
+                    // Pilihan Bahan (hanya pemilih jika > 1 pilihan; 1 pilihan cukup info)
+                    if (selectedProduct != null && selectedProduct.daftarBahan.size == 1) {
+                        val singleMaterial = selectedProduct.daftarBahan.first()
+                        Text(
+                            text = stringResource(R.string.order_form_material_prefix, singleMaterial.nama),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = GeceColors.TextMuted
+                        )
+                    } else if (selectedProduct != null && selectedProduct.daftarBahan.size > 1) {
                         Text(
                             text = stringResource(R.string.admin_manual_order_material_label),
                             style = MaterialTheme.typography.bodySmall,
@@ -270,22 +283,48 @@ fun AdminManualOrderScreen(
 
                     // Pilihan Warna
                     if (selectedProduct != null) {
-                        Text(
-                            text = stringResource(R.string.admin_manual_order_color_label),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = GeceColors.TextMuted
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.admin_manual_order_color_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = GeceColors.TextMuted,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (onOpenAllColors != null && selectedProduct.daftarWarna.isNotEmpty()) {
+                                TextButton(
+                                    onClick = {
+                                        val selectedColorId = selectedProduct.daftarWarna.firstOrNull {
+                                            it.nama.equals(uiState.selectedColorName, ignoreCase = true)
+                                        }?.id
+                                        onOpenAllColors(selectedProduct.id, selectedColorId)
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.all_colors_btn_open),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             selectedProduct.daftarWarna.forEach { color ->
                                 val isSelected = uiState.selectedColorName.equals(color.nama, ignoreCase = true)
+                                val displayName = rememberLocalizedColorName(color.nama)
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { viewModel.onColorSelected(color.nama) },
-                                    label = { Text(color.nama) },
+                                    label = { Text(displayName) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = GeceColors.Accent,
                                         selectedLabelColor = GeceColors.OnAccent
@@ -326,6 +365,110 @@ fun AdminManualOrderScreen(
                                 )
                             }
                         }
+                    }
+
+                    // Pilihan Ukuran Sablon (wajib, tanpa pilihan bawaan, hanya informasi)
+                    Text(
+                        text = stringResource(R.string.admin_manual_order_print_size_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = GeceColors.TextMuted
+                    )
+                    when {
+                        uiState.isLoadingPrintSizes -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text(
+                                    text = stringResource(R.string.admin_manual_order_print_size_loading),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = GeceColors.TextMuted
+                                )
+                            }
+                        }
+                        uiState.printSizeLoadError != null -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = uiState.printSizeLoadError.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = viewModel::loadPrintSizes) {
+                                    Text(stringResource(R.string.order_form_print_size_retry))
+                                }
+                            }
+                        }
+                        uiState.availablePrintSizes.isEmpty() -> {
+                            Text(
+                                text = stringResource(R.string.admin_manual_order_print_size_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        else -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                uiState.availablePrintSizes.forEach { printSize ->
+                                    val isSelected = uiState.selectedPrintSizeId == printSize.id
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (isSelected) GeceColors.Accent else GeceColors.Surface,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) GeceColors.Accent else GeceColors.Border
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { viewModel.onPrintSizeSelected(printSize.id) }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = { viewModel.onPrintSizeSelected(printSize.id) },
+                                                colors = RadioButtonDefaults.colors(
+                                                    selectedColor = if (isSelected) GeceColors.OnAccent else GeceColors.Accent,
+                                                    unselectedColor = GeceColors.TextMuted
+                                                )
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = printSize.nama,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isSelected) GeceColors.OnAccent else MaterialTheme.colorScheme.onSurface
+                                                )
+                                                if (printSize.keterangan.isNotBlank()) {
+                                                    Text(
+                                                        text = printSize.keterangan,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = if (isSelected) GeceColors.OnAccent.copy(alpha = 0.85f) else GeceColors.TextMuted
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    uiState.printSizeError?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
 
                     // Jumlah Pcs Stepper
@@ -418,7 +561,8 @@ fun AdminManualOrderScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = stringResource(
@@ -426,12 +570,16 @@ fun AdminManualOrderScreen(
                                 rupiahFormat.format(uiState.calculatedUnitPrice)
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = GeceColors.TextMuted
+                            color = GeceColors.TextMuted,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "x ${uiState.quantity} pcs",
                             style = MaterialTheme.typography.bodySmall,
-                            color = GeceColors.TextMuted
+                            color = GeceColors.TextMuted,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))

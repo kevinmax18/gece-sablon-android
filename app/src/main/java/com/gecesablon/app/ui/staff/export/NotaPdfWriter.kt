@@ -130,13 +130,19 @@ object NotaPdfWriter {
 
                 y = tableTop + 20f
 
-                val rowHeight = 20f
+                val rowHeight = 30f
                 for (item in slice.items) {
-                    val textY = y + 13f
+                    val textY = y + 12f
                     val varianText = "${item.bahan} / ${item.warna} / ${item.ukuran}"
                     canvas.drawText(item.nomor.toString(), colNoX, textY, textPaint)
                     canvas.drawText(truncateText(item.namaProduk, 24), colProdukX, textY, textPaint)
                     canvas.drawText(truncateText(varianText, 26), colVarianX, textY, textPaint)
+                    canvas.drawText(
+                        truncateText("Sablon: ${item.ukuranSablon}", 26),
+                        colVarianX,
+                        textY + 11f,
+                        subtitlePaint
+                    )
                     canvas.drawText(item.jumlah.toString(), colQtyX, textY, textPaint)
                     canvas.drawText(item.hargaSatuanFormatted, colHargaX, textY, textPaint)
                     canvas.drawText(item.subtotalFormatted, colSubX, textY, boldPaint)

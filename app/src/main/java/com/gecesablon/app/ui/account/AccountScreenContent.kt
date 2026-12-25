@@ -58,6 +58,7 @@ import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Settings
@@ -84,6 +85,7 @@ fun AccountScreenContent(
     onNavigateToActiveSessions: () -> Unit = {},
     onNavigateToManageProducts: (() -> Unit)? = null,
     onNavigateToManageCategories: (() -> Unit)? = null,
+    onNavigateToManagePrintSizes: (() -> Unit)? = null,
     onNavigateToManageAdmins: (() -> Unit)? = null,
     onNavigateToWorkshopContact: (() -> Unit)? = null,
     onNavigateToWelcomeSlides: (() -> Unit)? = null
@@ -407,6 +409,18 @@ fun AccountScreenContent(
                                 title = stringResource(R.string.account_menu_manage_categories),
                                 subtitle = stringResource(R.string.account_menu_manage_categories_sub),
                                 onClick = onNavigateToManageCategories
+                            )
+                        }
+                        if (onNavigateToManagePrintSizes != null) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = GeceColors.Border
+                            )
+                            AccountMenuRow(
+                                icon = Icons.Default.FormatSize,
+                                title = stringResource(R.string.account_menu_manage_print_sizes),
+                                subtitle = stringResource(R.string.account_menu_manage_print_sizes_sub),
+                                onClick = onNavigateToManagePrintSizes
                             )
                         }
                         if (onNavigateToManageAdmins != null) {

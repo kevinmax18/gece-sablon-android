@@ -9,13 +9,16 @@ import com.gecesablon.app.GeceApp
 import com.gecesablon.app.R
 import com.gecesablon.app.core.datastore.SessionStore
 import com.gecesablon.app.core.util.PriceCalculator
+import com.gecesablon.app.core.util.PrintSizeRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Order
+import com.gecesablon.app.data.model.PrintSize
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.data.model.ProductColor
 import com.gecesablon.app.data.model.ProductMaterial
 import com.gecesablon.app.data.model.ProductSize
 import com.gecesablon.app.data.repository.OrderRepository
+import com.gecesablon.app.data.repository.PrintSizeRepository
 import com.gecesablon.app.data.repository.ProductRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +33,10 @@ data class OrderDraftUiState(
     val selectedMaterial: ProductMaterial? = null,
     val selectedColor: ProductColor? = null,
     val selectedSize: ProductSize? = null,
+    val printSizes: List<PrintSize> = emptyList(),
+    val isLoadingPrintSizes: Boolean = true,
+    val printSizeLoadError: String? = null,
+    val selectedPrintSize: PrintSize? = null,
     val quantity: Int = 1,
     val quantityInput: String = "1",
     val catatan: String = "",
@@ -37,14 +44,15 @@ data class OrderDraftUiState(
     val designFileName: String? = null,
     val designFileSize: Long = 0L,
 
-    // Perhitungan harga pratinjau (rumus PriceCalculator)
+    // Perhitungan harga pratinjau (rumus PriceCalculator; ukuran sablon TIDAK memengaruhi harga)
     val hargaSatuan: Long = 0L,
     val totalHarga: Long = 0L,
 
-    // Error validasi per field
+    // Error validasi per bagian
     @StringRes val materialErrorRes: Int? = null,
     @StringRes val colorErrorRes: Int? = null,
     @StringRes val sizeErrorRes: Int? = null,
+    @StringRes val printSizeErrorRes: Int? = null,
     @StringRes val quantityErrorRes: Int? = null,
     @StringRes val designOrNoteErrorRes: Int? = null,
     val generalError: String? = null,
@@ -52,7 +60,16 @@ data class OrderDraftUiState(
     // Status aksi submit
     val isSubmitting: Boolean = false,
     val createdOrder: Order? = null
-)
+) {
+    val isFormReady: Boolean
+        get() = product != null &&
+            selectedMaterial != null &&
+            selectedColor != null &&
+            selectedSize != null &&
+            PrintSizeRules.isSelectionValid(selectedPrintSize?.id) &&
+            quantity in 1..999 &&
+            (designUri != null || catatan.trim().isNotBlank())
+}
 
 /**
  * ViewModel bersama untuk formulir pemesanan dan review konfirmasi pesanan (scoped ke nested graph order_flow).
@@ -61,6 +78,7 @@ class OrderDraftViewModel(
     private val productId: String,
     private val productRepository: ProductRepository,
     private val orderRepository: OrderRepository,
+    private val printSizeRepository: PrintSizeRepository? = null,
     private val sessionStore: SessionStore? = try { GeceApp.instance.container.sessionStore } catch (e: Exception) { null }
 ) : ViewModel() {
 
@@ -69,15 +87,15 @@ class OrderDraftViewModel(
 
     init {
         loadProduct()
+        loadPrintSizes()
     }
 
-    private fun loadProduct() {
+    fun loadProduct() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingProduct = true, generalError = null) }
             when (val result = productRepository.getProductById(productId)) {
                 is Resource.Success -> {
                     val product = result.data
-                    // Bahan bawaan terpilih lebih dulu
                     val defaultMaterial = product.daftarBahan.find { it.isDefault } ?: product.daftarBahan.firstOrNull()
                     val defaultColor = product.daftarWarna.firstOrNull()
                     val defaultSize = product.daftarUkuran.firstOrNull()
@@ -86,7 +104,7 @@ class OrderDraftViewModel(
                         sizeExtra = defaultSize?.tambahanHarga ?: 0L,
                         materialExtra = defaultMaterial?.tambahanHarga ?: 0L
                     )
-                    val totalPrice = PriceCalculator.calculateTotalPrice(unitPrice, 1)
+                    val totalPrice = PriceCalculator.calculateTotalPrice(unitPrice, _uiState.value.quantity)
 
                     _uiState.update {
                         it.copy(
@@ -105,6 +123,40 @@ class OrderDraftViewModel(
                         it.copy(
                             isLoadingProduct = false,
                             generalError = result.message
+                        )
+                    }
+                }
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun loadPrintSizes() {
+        val repo = printSizeRepository ?: run {
+            _uiState.update { it.copy(isLoadingPrintSizes = false) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPrintSizes = true, printSizeLoadError = null) }
+            when (val result = repo.getActivePrintSizes()) {
+                is Resource.Success -> {
+                    val sorted = PrintSizeRules.sortOrdered(result.data)
+                    _uiState.update { current ->
+                        // Pertahankan pilihan hanya jika masih ada di daftar; tidak ada pilihan bawaan
+                        val kept = current.selectedPrintSize?.let { sel -> sorted.find { it.id == sel.id } }
+                        current.copy(
+                            isLoadingPrintSizes = false,
+                            printSizes = sorted,
+                            selectedPrintSize = kept,
+                            printSizeLoadError = null
+                        )
+                    }
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingPrintSizes = false,
+                            printSizeLoadError = result.message
                         )
                     }
                 }
@@ -159,8 +211,16 @@ class OrderDraftViewModel(
         }
     }
 
+    fun onPrintSizeSelected(printSize: PrintSize) {
+        _uiState.update {
+            it.copy(
+                selectedPrintSize = printSize,
+                printSizeErrorRes = null
+            )
+        }
+    }
+
     fun onQuantityInputChanged(input: String) {
-        // Hanya izinkan angka, maks 3 karakter (1-999)
         val filtered = input.filter { it.isDigit() }.take(3)
         val qty = filtered.toIntOrNull() ?: 0
 
@@ -177,6 +237,8 @@ class OrderDraftViewModel(
             val totalPrice = PriceCalculator.calculateTotalPrice(unitPrice, qty)
 
             val errorRes = if (qty !in 1..999 && filtered.isNotBlank()) {
+                R.string.order_error_quantity_invalid
+            } else if (filtered.isBlank()) {
                 R.string.order_error_quantity_invalid
             } else {
                 null
@@ -230,7 +292,6 @@ class OrderDraftViewModel(
 
     /**
      * Memvalidasi form sebelum beralih ke layar review konfirmasi.
-     * Mengembalikan true jika valid, false jika ada error.
      */
     fun validateForm(): Boolean {
         val current = _uiState.value
@@ -254,6 +315,12 @@ class OrderDraftViewModel(
             isValid = false
         }
 
+        var printSizeErr: Int? = null
+        if (!PrintSizeRules.isSelectionValid(current.selectedPrintSize?.id)) {
+            printSizeErr = R.string.order_error_print_size_required
+            isValid = false
+        }
+
         var qtyErr: Int? = null
         if (current.quantity !in 1..999) {
             qtyErr = R.string.order_error_quantity_invalid
@@ -273,6 +340,7 @@ class OrderDraftViewModel(
                 materialErrorRes = materialErr,
                 colorErrorRes = colorErr,
                 sizeErrorRes = sizeErr,
+                printSizeErrorRes = printSizeErr,
                 quantityErrorRes = qtyErr,
                 designOrNoteErrorRes = designNoteErr
             )
@@ -294,14 +362,14 @@ class OrderDraftViewModel(
         val material = current.selectedMaterial ?: return
         val color = current.selectedColor ?: return
         val size = current.selectedSize ?: return
+        val printSize = current.selectedPrintSize ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, generalError = null) }
 
-            // Baca sesi pemesan (nama dan userId) langsung dari SessionStore
             val currentSession = sessionStore?.session?.firstOrNull()
             val finalUserId = currentSession?.userId?.ifBlank { null } ?: userId
-            val customerName = currentSession?.name?.ifBlank { null } ?: "Pelanggan GeCe"
+            val customerName = currentSession?.name?.ifBlank { null } ?: ""
 
             val result = orderRepository.createOrder(
                 userId = finalUserId,
@@ -313,7 +381,9 @@ class OrderDraftViewModel(
                 catatan = current.catatan,
                 uriDesain = current.designUri?.toString(),
                 namaPelanggan = customerName,
-                noHpPelanggan = null
+                noHpPelanggan = null,
+                printSizeId = printSize.id,
+                printSizeName = printSize.nama
             )
 
             when (result) {
@@ -339,14 +409,16 @@ class OrderDraftViewModel(
         fun factory(
             productId: String,
             productRepository: ProductRepository,
-            orderRepository: OrderRepository
+            orderRepository: OrderRepository,
+            printSizeRepository: PrintSizeRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return OrderDraftViewModel(
                     productId = productId,
                     productRepository = productRepository,
-                    orderRepository = orderRepository
+                    orderRepository = orderRepository,
+                    printSizeRepository = printSizeRepository
                 ) as T
             }
         }

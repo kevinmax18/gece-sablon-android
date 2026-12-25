@@ -32,16 +32,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,9 +48,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,13 +65,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -78,13 +79,14 @@ import coil.request.ImageRequest
 import com.gecesablon.app.R
 import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.SizeRules
-import com.gecesablon.app.data.model.ProductColor
-import com.gecesablon.app.data.model.ProductMaterial
+import com.gecesablon.app.data.model.PrintSize
 import com.gecesablon.app.data.model.ProductSize
 import com.gecesablon.app.ui.components.ColorFamilyPicker
 import com.gecesablon.app.ui.components.ErrorView
 import com.gecesablon.app.ui.components.LoadingView
+import com.gecesablon.app.ui.components.ShirtColorPreview
 import com.gecesablon.app.ui.components.SizeGuideTable
+import com.gecesablon.app.ui.components.rememberLocalizedColorName
 import com.gecesablon.app.ui.theme.GeceColors
 import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
@@ -99,6 +101,7 @@ fun OrderFormScreen(
     viewModel: OrderDraftViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToConfirm: () -> Unit,
+    onOpenAllColors: ((productId: String, selectedColorId: String?) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -122,7 +125,6 @@ fun OrderFormScreen(
         }
     }
 
-    // ActivityResultContracts.PickVisualMedia untuk foto/artwork (tanpa butuh runtime permission)
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
@@ -130,13 +132,11 @@ fun OrderFormScreen(
             val contentResolver = context.contentResolver
             val mimeType = contentResolver.getType(uri)
 
-            // Validasi tipe MIME (harus image)
             if (mimeType == null || !mimeType.startsWith("image/")) {
                 viewModel.setFileValidationError(R.string.order_error_file_not_image)
                 return@rememberLauncherForActivityResult
             }
 
-            // Validasi ukuran berkas via query OpenableColumns
             var fileSize = 0L
             var fileName = "artwork_upload"
             try {
@@ -152,8 +152,8 @@ fun OrderFormScreen(
                         }
                     }
                 }
-            } catch (e: Exception) {
-                // Fallback jika provider tidak mengizinkan pembacaan cursor
+            } catch (_: Exception) {
+                // Abaikan jika provider tidak mengizinkan pembacaan metadata
             }
 
             if (fileSize > MAX_FILE_SIZE_BYTES) {
@@ -174,7 +174,9 @@ fun OrderFormScreen(
                         Text(
                             text = stringResource(R.string.order_form_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     navigationIcon = {
@@ -219,20 +221,24 @@ fun OrderFormScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.order_form_cost_total_label),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = Formatter.formatRupiah(uiState.totalHarga),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
 
@@ -242,16 +248,21 @@ fun OrderFormScreen(
                                 onNavigateToConfirm()
                             }
                         },
+                        enabled = uiState.isFormReady,
                         shape = ShapeControl,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = GeceColors.Accent,
-                            contentColor = GeceColors.OnAccent
+                            contentColor = GeceColors.OnAccent,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.order_form_btn_continue),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(
@@ -271,7 +282,10 @@ fun OrderFormScreen(
             uiState.generalError != null -> {
                 ErrorView(
                     message = uiState.generalError ?: stringResource(R.string.state_error_desc),
-                    onRetry = { /* Re-load product */ },
+                    onRetry = {
+                        viewModel.loadProduct()
+                        viewModel.loadPrintSizes()
+                    },
                     modifier = Modifier.fillMaxSize().padding(innerPadding)
                 )
             }
@@ -282,10 +296,10 @@ fun OrderFormScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    // 1. Ringkasan Singkat Produk
+                    // Ringkasan Singkat Produk (bahan tampil sebagai info bila hanya 1 pilihan)
                     item {
                         Card(
                             shape = ShapeCard,
@@ -301,7 +315,7 @@ fun OrderFormScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(68.dp)
+                                        .size(64.dp)
                                         .clip(ShapeControl)
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                     contentAlignment = Alignment.Center
@@ -325,7 +339,7 @@ fun OrderFormScreen(
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Box(
@@ -344,25 +358,37 @@ fun OrderFormScreen(
                                     Text(
                                         text = product.nama,
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = stringResource(R.string.order_form_material_prefix, uiState.selectedMaterial?.nama ?: product.bahan),
+                                        text = stringResource(
+                                            R.string.order_form_material_prefix,
+                                            uiState.selectedMaterial?.nama ?: product.bahan
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = stringResource(R.string.order_form_unit_price_format, Formatter.formatRupiah(uiState.hargaSatuan)),
+                                        text = stringResource(
+                                            R.string.order_form_unit_price_format,
+                                            Formatter.formatRupiah(uiState.hargaSatuan)
+                                        ),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
                         }
                     }
 
-                    // 2. Pilih Bahan Kain
-                    if (product.daftarBahan.isNotEmpty()) {
+                    // Pemilih Bahan hanya tampil bila ada lebih dari 1 pilihan
+                    if (product.daftarBahan.size > 1) {
                         item {
                             Column {
                                 Row(
@@ -373,12 +399,21 @@ fun OrderFormScreen(
                                     Text(
                                         text = stringResource(R.string.order_form_material_section),
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = stringResource(R.string.order_form_options_count, product.daftarBahan.size),
+                                        text = pluralStringResource(
+                                            R.plurals.order_form_options_plural,
+                                            product.daftarBahan.size,
+                                            product.daftarBahan.size
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
@@ -387,59 +422,60 @@ fun OrderFormScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 2.dp),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     product.daftarBahan.forEach { materialItem ->
                                         val isSelected = uiState.selectedMaterial == materialItem
-                                        Card(
+                                        Surface(
                                             shape = ShapeControl,
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = if (isSelected) GeceColors.Accent else GeceColors.Surface
-                                            ),
+                                            color = if (isSelected) GeceColors.Accent else GeceColors.Surface,
                                             border = BorderStroke(
                                                 1.dp,
                                                 if (isSelected) GeceColors.Accent else GeceColors.Border
                                             ),
                                             modifier = Modifier.clickable { viewModel.onMaterialSelected(materialItem) }
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                                             ) {
-                                                Column {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = materialItem.nama,
-                                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                            color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain
-                                                        )
-                                                        if (materialItem.isDefault) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .clip(ShapePill)
-                                                                    .background(if (isSelected) GeceColors.OnAccent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant)
-                                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                            ) {
-                                                                Text(
-                                                                    text = stringResource(R.string.order_form_material_badge_default),
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = materialItem.nama,
+                                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                        color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain,
+                                                        maxLines = 1
+                                                    )
+                                                    if (materialItem.isDefault) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .clip(ShapePill)
+                                                                .background(
+                                                                    if (isSelected) GeceColors.OnAccent.copy(alpha = 0.14f)
+                                                                    else MaterialTheme.colorScheme.surfaceVariant
                                                                 )
-                                                            }
+                                                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = stringResource(R.string.order_form_material_badge_default),
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                                color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
+                                                            )
                                                         }
                                                     }
-                                                    if (materialItem.tambahanHarga > 0L) {
-                                                        Text(
-                                                            text = "+${Formatter.formatRupiah(materialItem.tambahanHarga)}",
-                                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                                            color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
-                                                        )
-                                                    }
+                                                }
+                                                if (materialItem.tambahanHarga > 0L) {
+                                                    Text(
+                                                        text = "+${Formatter.formatRupiah(materialItem.tambahanHarga)}",
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                                        color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
                                                 }
                                             }
                                         }
@@ -450,7 +486,7 @@ fun OrderFormScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = stringResource(errRes),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -458,38 +494,60 @@ fun OrderFormScreen(
                         }
                     }
 
-                    // 2. Pilih Warna
+                    // 1. Warna (+ pratinjau warna baju)
                     item {
                         Column {
+                            val displayColorName = uiState.selectedColor?.nama?.let {
+                                rememberLocalizedColorName(it)
+                            } ?: "-"
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = stringResource(R.string.order_form_color_title, uiState.selectedColor?.nama ?: "-"),
+                                    text = stringResource(
+                                        R.string.order_form_color_title,
+                                        displayColorName
+                                    ),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 2,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = stringResource(R.string.order_form_options_count, product.daftarWarna.size),
+                                    text = pluralStringResource(
+                                        R.plurals.order_form_options_plural,
+                                        product.daftarWarna.size,
+                                        product.daftarWarna.size
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            ShirtColorPreview(selectedColor = uiState.selectedColor)
 
                             Spacer(modifier = Modifier.height(10.dp))
 
                             ColorFamilyPicker(
                                 colors = product.daftarWarna,
                                 selectedColor = uiState.selectedColor,
-                                onColorSelected = { viewModel.onColorSelected(it) }
+                                onColorSelected = { viewModel.onColorSelected(it) },
+                                onViewAllColors = onOpenAllColors?.let { open ->
+                                    { open(product.id, uiState.selectedColor?.id) }
+                                }
                             )
 
-                            if (uiState.colorErrorRes != null) {
+                            uiState.colorErrorRes?.let { errRes ->
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = stringResource(uiState.colorErrorRes!!),
+                                    text = stringResource(errRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -497,7 +555,7 @@ fun OrderFormScreen(
                         }
                     }
 
-                    // 3. Pilih Ukuran
+                    // 2. Ukuran Baju (chip pertama tidak terpotong di tepi kiri)
                     item {
                         Column {
                             Row(
@@ -508,12 +566,17 @@ fun OrderFormScreen(
                                 Text(
                                     text = stringResource(R.string.order_form_size_title),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 2,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.detail_product_size_guide),
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.clickable { showSizeGuideSheet = true }
                                 )
                             }
@@ -523,7 +586,8 @@ fun OrderFormScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 2.dp, vertical = 2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 product.daftarUkuran
@@ -537,10 +601,10 @@ fun OrderFormScreen(
                                     }
                             }
 
-                            if (uiState.sizeErrorRes != null) {
+                            uiState.sizeErrorRes?.let { errRes ->
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = stringResource(uiState.sizeErrorRes!!),
+                                    text = stringResource(errRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -548,7 +612,7 @@ fun OrderFormScreen(
                         }
                     }
 
-                    // 4. Input Jumlah (1-999)
+                    // 3. Jumlah (1-999)
                     item {
                         Column {
                             Text(
@@ -572,10 +636,10 @@ fun OrderFormScreen(
                                 ),
                                 isError = uiState.quantityErrorRes != null
                             )
-                            if (uiState.quantityErrorRes != null) {
+                            uiState.quantityErrorRes?.let { errRes ->
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = stringResource(uiState.quantityErrorRes!!),
+                                    text = stringResource(errRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -583,81 +647,28 @@ fun OrderFormScreen(
                         }
                     }
 
-                    // 5. Spesifikasi Sablon DTF
+                    // 4. Ukuran Sablon (wajib, tanpa pilihan bawaan, hanya informasi)
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrintSizeSection(
+                            printSizes = uiState.printSizes,
+                            selectedPrintSize = uiState.selectedPrintSize,
+                            isLoading = uiState.isLoadingPrintSizes,
+                            loadError = uiState.printSizeLoadError,
+                            validationErrorRes = uiState.printSizeErrorRes,
+                            onSelect = viewModel::onPrintSizeSelected,
+                            onRetry = viewModel::loadPrintSizes
+                        )
+                    }
+
+                    // 5. Desain dan Catatan
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = stringResource(R.string.order_form_spec_title),
+                                text = stringResource(R.string.order_form_design_and_notes_title),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Card(
-                                shape = ShapeControl,
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(ShapeControl)
-                                            .background(GeceColors.Accent),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Print,
-                                            contentDescription = null,
-                                            tint = GeceColors.OnAccent,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.order_form_spec_tech_value),
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(ShapePill)
-                                                    .background(GeceColors.Accent)
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.order_form_spec_auto),
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = GeceColors.OnAccent
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.order_form_spec_tech_desc),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
 
-                    // 6. Unggah Desain / Mockup
-                    item {
-                        Column {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -665,29 +676,31 @@ fun OrderFormScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.order_form_upload_title),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = stringResource(R.string.order_form_upload_max_size),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(8.dp))
 
                             Card(
                                 shape = ShapeControl,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = BorderStroke(
                                     width = 1.dp,
-                                    color = if (uiState.designOrNoteErrorRes != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                    color = if (uiState.designOrNoteErrorRes != null) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.outline
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (uiState.designUri != null) {
-                                    // Tampilan File Terunggah
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -708,7 +721,7 @@ fun OrderFormScreen(
                                                     .error(android.R.drawable.ic_menu_report_image)
                                                     .placeholder(android.R.drawable.ic_menu_gallery)
                                                     .build(),
-                                                contentDescription = "Preview Desain",
+                                                contentDescription = stringResource(R.string.order_form_upload_title),
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
                                             )
@@ -718,15 +731,16 @@ fun OrderFormScreen(
 
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = uiState.designFileName ?: "Artwork Desain",
+                                                text = uiState.designFileName.orEmpty(),
                                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                                 color = MaterialTheme.colorScheme.onBackground,
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             if (uiState.designFileSize > 0L) {
                                                 val sizeMb = uiState.designFileSize.toDouble() / (1024 * 1024)
                                                 Text(
-                                                    text = String.format("%.2f MB • Siap diproses", sizeMb),
+                                                    text = stringResource(R.string.order_form_file_size_ready, sizeMb),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -738,9 +752,7 @@ fun OrderFormScreen(
                                             )
                                         }
 
-                                        IconButton(
-                                            onClick = { viewModel.onDesignRemoved() }
-                                        ) {
+                                        IconButton(onClick = { viewModel.onDesignRemoved() }) {
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
                                                 contentDescription = stringResource(R.string.order_form_btn_delete_file),
@@ -749,16 +761,15 @@ fun OrderFormScreen(
                                         }
                                     }
                                 } else {
-                                    // Tampilan Belum Ada File
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(20.dp),
+                                            .padding(18.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(48.dp)
+                                                .size(44.dp)
                                                 .clip(CircleShape)
                                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                                             contentAlignment = Alignment.Center
@@ -767,11 +778,11 @@ fun OrderFormScreen(
                                                 imageVector = Icons.Default.CloudUpload,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(24.dp)
+                                                modifier = Modifier.size(22.dp)
                                             )
                                         }
 
-                                        Spacer(modifier = Modifier.height(10.dp))
+                                        Spacer(modifier = Modifier.height(8.dp))
 
                                         Text(
                                             text = stringResource(R.string.order_form_upload_drag_title),
@@ -784,7 +795,7 @@ fun OrderFormScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
 
-                                        Spacer(modifier = Modifier.height(14.dp))
+                                        Spacer(modifier = Modifier.height(12.dp))
 
                                         Button(
                                             onClick = {
@@ -814,10 +825,57 @@ fun OrderFormScreen(
                                 }
                             }
 
-                            if (uiState.designOrNoteErrorRes != null) {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.order_form_notes_title),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.order_form_notes_char_counter,
+                                            uiState.catatan.length
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+
                                 Spacer(modifier = Modifier.height(6.dp))
+
+                                OutlinedTextField(
+                                    value = uiState.catatan,
+                                    onValueChange = { viewModel.onNotesChanged(it) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(104.dp),
+                                    shape = ShapeControl,
+                                    placeholder = {
+                                        Text(
+                                            text = stringResource(R.string.order_form_notes_placeholder),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = GeceColors.PrimaryInk,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                                    ),
+                                    isError = uiState.designOrNoteErrorRes != null
+                                )
+                            }
+
+                            uiState.designOrNoteErrorRes?.let { errRes ->
                                 Text(
-                                    text = stringResource(uiState.designOrNoteErrorRes!!),
+                                    text = stringResource(errRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -825,50 +883,7 @@ fun OrderFormScreen(
                         }
                     }
 
-                    // 7. Catatan Tambahan Produksi (Maks 500 Karakter)
-                    item {
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.order_form_notes_title),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Text(
-                                    text = stringResource(R.string.order_form_notes_char_counter, uiState.catatan.length),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            OutlinedTextField(
-                                value = uiState.catatan,
-                                onValueChange = { viewModel.onNotesChanged(it) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(110.dp),
-                                shape = ShapeControl,
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(R.string.order_form_notes_placeholder),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                },
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = GeceColors.PrimaryInk,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-                    }
-
-                    // 8. Rincian Estimasi Biaya
+                    // 6. Ringkasan Biaya (tanpa baris Digital Proofing Sample; label-angka anti patah)
                     item {
                         Card(
                             shape = ShapeControl,
@@ -892,7 +907,8 @@ fun OrderFormScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
                                         text = stringResource(
@@ -901,28 +917,18 @@ fun OrderFormScreen(
                                             Formatter.formatRupiah(uiState.hargaSatuan)
                                         ),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = Formatter.formatRupiah(uiState.totalHarga),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.order_form_cost_free_proof),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.order_form_cost_free_label),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = GeceColors.StatusSuccessText
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
@@ -930,18 +936,23 @@ fun OrderFormScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
                                         text = stringResource(R.string.order_form_cost_total_label),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = Formatter.formatRupiah(uiState.totalHarga),
                                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
@@ -953,50 +964,6 @@ fun OrderFormScreen(
                             }
                         }
                     }
-
-                    // 9. Jaminan GeCe
-                    item {
-                        Card(
-                            shape = ShapeControl,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(ShapeControl)
-                                        .background(GeceColors.Accent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = GeceColors.OnAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.order_form_guarantee_title),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.order_form_guarantee_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -1004,37 +971,136 @@ fun OrderFormScreen(
 }
 
 @Composable
-private fun ColorSwatchItem(
-    color: ProductColor,
-    isSelected: Boolean,
-    onClick: () -> Unit
+private fun PrintSizeSection(
+    printSizes: List<PrintSize>,
+    selectedPrintSize: PrintSize?,
+    isLoading: Boolean,
+    loadError: String?,
+    validationErrorRes: Int?,
+    onSelect: (PrintSize) -> Unit,
+    onRetry: () -> Unit
 ) {
-    val parsedColor = try {
-        Color(android.graphics.Color.parseColor(color.hex))
-    } catch (e: Exception) {
-        MaterialTheme.colorScheme.surfaceVariant
-    }
-    val isLight = parsedColor.luminance() > 0.7f
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.order_form_print_size_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            text = stringResource(R.string.order_form_print_size_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(parsedColor)
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) GeceColors.PrimaryInk else MaterialTheme.colorScheme.outline,
-                shape = CircleShape
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isSelected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = if (isLight) GeceColors.PrimaryInk else GeceColors.Background,
-                modifier = Modifier.size(18.dp)
+        when {
+            isLoading -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(vertical = 6.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = stringResource(R.string.order_form_print_size_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            loadError != null -> {
+                Surface(
+                    shape = ShapeControl,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = loadError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.order_form_print_size_retry))
+                        }
+                    }
+                }
+            }
+            printSizes.isEmpty() -> {
+                Text(
+                    text = stringResource(R.string.order_form_print_size_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            else -> {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    printSizes.forEach { item ->
+                        val isSelected = selectedPrintSize?.id == item.id
+                        Surface(
+                            shape = ShapeControl,
+                            color = if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSelected) GeceColors.Accent else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(item) }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = { onSelect(item) },
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = if (isSelected) GeceColors.OnAccent else GeceColors.Accent,
+                                        unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.nama,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isSelected) GeceColors.OnAccent else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (item.keterangan.isNotBlank()) {
+                                        Text(
+                                            text = item.keterangan,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (isSelected) GeceColors.OnAccent.copy(alpha = 0.85f)
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        validationErrorRes?.let { errRes ->
+            Text(
+                text = stringResource(errRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
@@ -1049,35 +1115,39 @@ private fun SizePillItem(
     val backgroundColor = if (isSelected) GeceColors.Accent else GeceColors.Surface
     val contentColor = if (isSelected) GeceColors.OnAccent else GeceColors.TextMain
 
-    Box(
-        modifier = Modifier
-            .clip(ShapeControl)
-            .background(backgroundColor)
-            .then(
-                if (isSelected) Modifier else Modifier.border(1.dp, GeceColors.Border, ShapeControl)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+    Surface(
+        shape = ShapeControl,
+        color = backgroundColor,
+        border = if (isSelected) null else BorderStroke(1.dp, GeceColors.Border),
+        modifier = Modifier.clickable(onClick = onClick)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 text = size.label,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = contentColor
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false
             )
             if (size.lebarBadan != null && size.panjangBadan != null) {
                 Text(
                     text = stringResource(R.string.size_summary_format, size.lebarBadan, size.panjangBadan),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
+                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             if (size.tambahanHarga > 0L) {
                 Text(
                     text = "+${Formatter.formatRupiah(size.tambahanHarga)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted
+                    color = if (isSelected) GeceColors.OnAccent else GeceColors.TextMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

@@ -16,6 +16,7 @@ data class NotaItemRow(
     val bahan: String,
     val warna: String,
     val ukuran: String,
+    val ukuranSablon: String,
     val jumlah: Int,
     val hargaSatuanFormatted: String,
     val subtotalFormatted: String
@@ -74,6 +75,7 @@ object NotaBuilder {
                 bahan = fallback(item.bahanNama),
                 warna = fallback(item.warnaNama),
                 ukuran = fallback(item.ukuranLabel),
+                ukuranSablon = fallback(item.ukuranSablon),
                 jumlah = item.jumlah,
                 hargaSatuanFormatted = Formatter.formatRupiah(item.hargaSatuan, localeId),
                 subtotalFormatted = Formatter.formatRupiah(subtotal, localeId)

@@ -1,6 +1,8 @@
 package com.gecesablon.app.ui.navigation
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -75,7 +77,7 @@ fun NavGraphBuilder.staffOrderRoutes(
     //   3. Buka detail pesanan yang baru dibuat
     //   -> Back dari Detail Pesanan mendarat ke tab Pesanan role aktif
     // =========================================================================
-    composable(Routes.STAFF_MANUAL_ORDER) {
+    composable(Routes.STAFF_MANUAL_ORDER) { backStackEntry ->
         val role = currentSession?.role
         if (role != Role.ADMIN && role != Role.OWNER) {
             LaunchedEffect(Unit) {
@@ -86,14 +88,29 @@ fun NavGraphBuilder.staffOrderRoutes(
                 factory = AdminManualOrderViewModel.factory(
                     orderRepository = appContainer.orderRepository,
                     productRepository = appContainer.productRepository,
-                    sessionStore = appContainer.sessionStore
+                    sessionStore = appContainer.sessionStore,
+                    printSizeRepository = appContainer.printSizeRepository
                 )
             )
+            val returnedColorName by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(Routes.RESULT_SELECTED_COLOR_NAME, null)
+                .collectAsState()
+            LaunchedEffect(returnedColorName) {
+                val pickedName = returnedColorName
+                if (!pickedName.isNullOrBlank()) {
+                    manualOrderViewModel.onColorSelected(pickedName)
+                    backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_ID)
+                    backStackEntry.savedStateHandle.remove<String>(Routes.RESULT_SELECTED_COLOR_NAME)
+                }
+            }
 
             AdminManualOrderScreen(
                 viewModel = manualOrderViewModel,
                 onNavigateBack = {
                     navController.popBackStack()
+                },
+                onOpenAllColors = { productId, selectedColorId ->
+                    navController.navigate(Routes.allColorsRoute(productId, selectedColorId))
                 },
                 onOrderCreated = { createdOrder ->
                     // Tab Pesanan role aktif sesuai peran
