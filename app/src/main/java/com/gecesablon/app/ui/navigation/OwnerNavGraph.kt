@@ -261,6 +261,9 @@ fun NavGraphBuilder.ownerNavGraph(
                 onNavigateToEditProfile = {
                     navController.navigate(Routes.EDIT_PROFILE)
                 },
+                onNavigateToActiveSessions = {
+                    navController.navigate(Routes.ACTIVE_SESSIONS)
+                },
                 onNavigateToManageProducts = {
                     navController.navigate(Routes.OWNER_PRODUCTS)
                 },

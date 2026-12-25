@@ -55,6 +55,8 @@ import com.gecesablon.app.data.model.ProductionStage
 import com.gecesablon.app.ui.components.AdminTopBar
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.OwnerHeader
 import com.gecesablon.app.ui.components.StatusChip
@@ -196,51 +198,41 @@ fun StaffStageFilterChips(
     onStageSelected: (ProductionStage?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val allLabel = stringResource(R.string.staff_process_filter_all_active)
+    val options = buildList {
+        add(FilterSheetOption<ProductionStage?>(value = null, label = allLabel))
+        ProductionStage.orderedStages.forEach { stage ->
+            add(FilterSheetOption(value = stage, label = stringResource(stage.titleRes)))
+        }
+    }
     Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier = modifier.padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Chip "Semua Aktif"
-        val isAllSelected = selectedStage == null
-        FilterChip(
-            selected = isAllSelected,
-            onClick = { onStageSelected(null) },
-            label = {
-                Text(
-                    text = stringResource(R.string.staff_process_filter_all_active),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium
-                    )
-                )
-            },
-            shape = ShapeBadge,
-            colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                containerColor = MaterialTheme.colorScheme.surface,
-                labelColor = MaterialTheme.colorScheme.onSurface
-            ),
-            border = FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = isAllSelected,
-                borderColor = MaterialTheme.colorScheme.outline,
-                selectedBorderColor = GeceColors.PrimaryInk
-            )
+        FilterSheetButton(
+            title = stringResource(R.string.filter_sheet_stage_title),
+            options = options,
+            selectedValue = selectedStage,
+            onOptionSelected = onStageSelected
         )
-
-        // Chip per 5 tahapan produksi
-        ProductionStage.orderedStages.forEach { stage ->
-            val isSelected = selectedStage == stage
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Chip "Semua Aktif"
+            val isAllSelected = selectedStage == null
             FilterChip(
-                selected = isSelected,
-                onClick = { onStageSelected(stage) },
+                selected = isAllSelected,
+                onClick = { onStageSelected(null) },
                 label = {
                     Text(
-                        text = stringResource(stage.titleRes),
+                        text = allLabel,
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium
                         )
                     )
                 },
@@ -253,11 +245,41 @@ fun StaffStageFilterChips(
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
-                    selected = isSelected,
+                    selected = isAllSelected,
                     borderColor = MaterialTheme.colorScheme.outline,
                     selectedBorderColor = GeceColors.PrimaryInk
                 )
             )
+
+            // Chip per 5 tahapan produksi
+            ProductionStage.orderedStages.forEach { stage ->
+                val isSelected = selectedStage == stage
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onStageSelected(stage) },
+                    label = {
+                        Text(
+                            text = stringResource(stage.titleRes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    },
+                    shape = ShapeBadge,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        labelColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isSelected,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                        selectedBorderColor = GeceColors.PrimaryInk
+                    )
+                )
+            }
         }
     }
 }
@@ -372,7 +394,7 @@ fun ProcessOrderCard(
                         Text(
                             text = stringResource(R.string.staff_process_progress_format, completedCount),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = GeceColors.PrimaryInk
+                            color = GeceColors.OnAccent
                         )
                     }
                 }

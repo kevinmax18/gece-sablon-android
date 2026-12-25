@@ -51,6 +51,8 @@ import com.gecesablon.app.ui.owner.product.OwnerProductFormScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductFormViewModel
 import com.gecesablon.app.ui.owner.product.OwnerProductsScreen
 import com.gecesablon.app.ui.owner.product.OwnerProductsViewModel
+import com.gecesablon.app.ui.settings.ActiveSessionsScreen
+import com.gecesablon.app.ui.settings.ActiveSessionsViewModel
 import com.gecesablon.app.ui.settings.EditProfileScreen
 import com.gecesablon.app.ui.settings.EditProfileViewModel
 import com.gecesablon.app.ui.settings.SettingsScreen
@@ -555,6 +557,21 @@ fun AppNavHost(
                         navController.popBackStack()
                     }
                 )
+            }
+
+            // Layar Perangkat Masuk (Semua peran dengan sesi login valid)
+            composable(Routes.ACTIVE_SESSIONS) {
+                if (currentSession != null) {
+                    val sessionsViewModel: ActiveSessionsViewModel = viewModel(
+                        factory = ActiveSessionsViewModel.factory(
+                            authRepository = appContainer.authRepository
+                        )
+                    )
+                    ActiveSessionsScreen(
+                        viewModel = sessionsViewModel,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
             }
 
             // Layar Notifikasi Dalam Aplikasi (Semua peran yang login)

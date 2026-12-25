@@ -40,6 +40,13 @@ object ApiErrorStringResolver {
             is MappedApiError.CategoryInUse -> context.getString(R.string.error_category_in_use, error.productCount)
             is MappedApiError.CategoryColorInUse -> context.getString(R.string.error_category_color_in_use, error.productCount)
             is MappedApiError.CategorySizeInUse -> context.getString(R.string.error_category_size_in_use, error.productCount)
+            is MappedApiError.AccountHasActiveOrders -> {
+                if (error.activeOrderCount > 0) {
+                    context.getString(R.string.error_account_has_active_orders_count, error.activeOrderCount)
+                } else {
+                    context.getString(R.string.error_account_has_active_orders)
+                }
+            }
             is MappedApiError.MaxActiveSlidesReached -> context.getString(R.string.error_max_active_slides)
             is MappedApiError.InvalidOrLargeImage -> context.getString(R.string.error_image_invalid_or_large)
             is MappedApiError.ValidationFailed -> {
@@ -85,6 +92,8 @@ object ApiErrorStringResolver {
         val resId = when (reason) {
             ValidationErrorReason.EMAIL_UNIQUE -> R.string.val_err_email_unique
             ValidationErrorReason.PHONE_UNIQUE -> R.string.val_err_phone_unique
+            ValidationErrorReason.PHONE_RESERVED -> R.string.val_err_phone_reserved
+            ValidationErrorReason.PHONE_IN_USE_BY_ACCOUNT -> R.string.val_err_phone_in_use_by_account
             ValidationErrorReason.INVALID_PHONE -> R.string.val_err_phone_invalid
             ValidationErrorReason.INVALID_EMAIL -> R.string.val_err_email_invalid
             ValidationErrorReason.REQUIRED -> R.string.val_err_required

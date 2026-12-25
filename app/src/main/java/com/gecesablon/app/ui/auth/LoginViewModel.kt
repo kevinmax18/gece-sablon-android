@@ -1,5 +1,6 @@
 package com.gecesablon.app.ui.auth
 
+import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -88,7 +89,8 @@ class LoginViewModel(
         viewModelScope.launch {
             when (val result = authRepository.login(
                 email = trimmedEmail,
-                password = state.password
+                password = state.password,
+                deviceName = Build.MODEL
             )) {
                 is LoginResult.Success -> {
                     sessionStore.saveSession(result.session)

@@ -424,7 +424,7 @@ private fun QuickActionTile(
             .clickable(onClick = onClick),
         shape = ShapeControl,
         colors = CardDefaults.cardColors(
-            containerColor = if (isPrimary) GeceColors.OnAccent else GeceColors.Surface
+            containerColor = if (isPrimary) GeceColors.HighlightContainer else GeceColors.Surface
         ),
         border = BorderStroke(1.dp, GeceColors.Border)
     ) {
@@ -438,7 +438,7 @@ private fun QuickActionTile(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isPrimary) GeceColors.Accent else GeceColors.TextMain,
+                tint = if (isPrimary) GeceColors.HighlightAccent else GeceColors.TextMain,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -449,7 +449,7 @@ private fun QuickActionTile(
                     fontSize = 11.sp,
                     lineHeight = 13.sp
                 ),
-                color = if (isPrimary) GeceColors.Accent else GeceColors.TextMain,
+                color = if (isPrimary) GeceColors.HighlightAccent else GeceColors.TextMain,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

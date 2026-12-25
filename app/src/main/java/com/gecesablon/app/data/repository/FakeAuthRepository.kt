@@ -5,6 +5,7 @@ import com.gecesablon.app.core.util.PasswordRules
 import com.gecesablon.app.core.util.PhoneRules
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.local.AccountStore
+import com.gecesablon.app.data.model.DeviceSession
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import kotlinx.coroutines.delay
@@ -33,7 +34,11 @@ class FakeAuthRepository(
         _profile.value = null
     }
 
-    override suspend fun login(email: String, password: String): LoginResult {
+    override suspend fun login(
+        email: String,
+        password: String,
+        deviceName: String?
+    ): LoginResult {
         delay(800) // meniru latensi jaringan
 
         val account = accountStore.findByIdentifier(email)
@@ -167,6 +172,26 @@ class FakeAuthRepository(
     override suspend fun logout() {
         // Fake: tidak ada token di server yang perlu dibatalkan.
         // Tahap 8: panggil API untuk invalidate token.
+    }
+
+    override suspend fun getSessions(): Resource<List<DeviceSession>> {
+        // TODO: ganti ke Retrofit setelah endpoint siap (sudah memakai RemoteAuthRepository)
+        return Resource.Success(emptyList())
+    }
+
+    override suspend fun revokeSession(sessionId: String): Resource<Unit> {
+        // TODO: ganti ke Retrofit setelah endpoint siap (sudah memakai RemoteAuthRepository)
+        return Resource.Success(Unit)
+    }
+
+    override suspend fun revokeOtherSessions(): Resource<Unit> {
+        // TODO: ganti ke Retrofit setelah endpoint siap (sudah memakai RemoteAuthRepository)
+        return Resource.Success(Unit)
+    }
+
+    override suspend fun deleteMyAccount(password: String): DeleteAccountResult {
+        // TODO: ganti ke Retrofit setelah endpoint siap (sudah memakai RemoteAuthRepository)
+        return DeleteAccountResult.Success
     }
 
     override suspend fun changePassword(

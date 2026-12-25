@@ -56,10 +56,21 @@ import com.gecesablon.app.data.model.StockCategory
 import com.gecesablon.app.data.model.StockItem
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.RefreshErrorBanner
 import com.gecesablon.app.ui.theme.GeceColors
+
+@Composable
+private fun categoryLabel(category: StockCategory): String = stringResource(
+    when (category) {
+        StockCategory.BAJU_POLOS -> R.string.admin_stock_filter_baju
+        StockCategory.MATERIAL_DTF -> R.string.admin_stock_filter_material
+        StockCategory.LAINNYA -> R.string.admin_stock_filter_lainnya
+    }
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,8 +84,8 @@ fun AdminStockScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let {
+    LaunchedEffect(uiState.actionErrorMessage) {
+        uiState.actionErrorMessage?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearFeedback()
         }
@@ -163,55 +174,72 @@ fun AdminStockScreen(
             )
 
             // Filter Kategori Chips
-            LazyRow(
+            val allLabel = stringResource(R.string.admin_stock_filter_all)
+            val stockFilterOptions =
+                listOf<FilterSheetOption<StockCategory?>>(FilterSheetOption(null, allLabel)) +
+                        StockCategory.entries.map { FilterSheetOption(it, categoryLabel(it)) }
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                item {
-                    FilterChip(
-                        selected = uiState.selectedCategory == null,
-                        onClick = { viewModel.onCategorySelected(null) },
-                        label = { Text(stringResource(R.string.admin_stock_filter_all)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GeceColors.Accent,
-                            selectedLabelColor = GeceColors.OnAccent
+                FilterSheetButton(
+                    title = stringResource(R.string.filter_sheet_stock_category_title),
+                    options = stockFilterOptions,
+                    selectedValue = uiState.selectedCategory,
+                    onOptionSelected = { viewModel.onCategorySelected(it) }
+                )
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        FilterChip(
+                            selected = uiState.selectedCategory == null,
+                            onClick = { viewModel.onCategorySelected(null) },
+                            label = { Text(allLabel) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GeceColors.Accent,
+                                selectedLabelColor = GeceColors.OnAccent
+                            )
                         )
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = uiState.selectedCategory == StockCategory.BAJU_POLOS,
-                        onClick = { viewModel.onCategorySelected(StockCategory.BAJU_POLOS) },
-                        label = { Text(stringResource(R.string.admin_stock_filter_baju)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GeceColors.Accent,
-                            selectedLabelColor = GeceColors.OnAccent
+                    }
+                    items(stockFilterOptions) { option ->
+                        FilterChip(
+                            selected = uiState.selectedCategory == option.value,
+                            onClick = { viewModel.onCategorySelected(option.value) },
+                            label = { Text(option.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GeceColors.Accent,
+                                selectedLabelColor = GeceColors.OnAccent
+                            )
                         )
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = uiState.selectedCategory == StockCategory.MATERIAL_DTF,
-                        onClick = { viewModel.onCategorySelected(StockCategory.MATERIAL_DTF) },
-                        label = { Text(stringResource(R.string.admin_stock_filter_material)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GeceColors.Accent,
-                            selectedLabelColor = GeceColors.OnAccent
+                    }
+                    items(stockFilterOptions) { option ->
+                        FilterChip(
+                            selected = uiState.selectedCategory == option.value,
+                            onClick = { viewModel.onCategorySelected(option.value) },
+                            label = { Text(option.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GeceColors.Accent,
+                                selectedLabelColor = GeceColors.OnAccent
+                            )
                         )
-                    )
-                }
-                item {
-                    FilterChip(
-                        selected = uiState.selectedCategory == StockCategory.LAINNYA,
-                        onClick = { viewModel.onCategorySelected(StockCategory.LAINNYA) },
-                        label = { Text(stringResource(R.string.admin_stock_filter_lainnya)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GeceColors.Accent,
-                            selectedLabelColor = GeceColors.OnAccent
+                    }
+                    items(stockFilterOptions) { option ->
+                        FilterChip(
+                            selected = uiState.selectedCategory == option.value,
+                            onClick = { viewModel.onCategorySelected(option.value) },
+                            label = { Text(option.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GeceColors.Accent,
+                                selectedLabelColor = GeceColors.OnAccent
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -327,11 +355,7 @@ fun StockCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = when (item.kategori) {
-                            StockCategory.BAJU_POLOS -> "Kategori: Baju Polos"
-                            StockCategory.MATERIAL_DTF -> "Kategori: Material DTF"
-                            StockCategory.LAINNYA -> "Kategori: Lainnya"
-                        },
+                        text = stringResource(R.string.admin_stock_category_format, categoryLabel(item.kategori)),
                         style = MaterialTheme.typography.bodySmall,
                         color = GeceColors.TextMuted
                     )
@@ -388,7 +412,7 @@ fun StockCard(
                     IconButton(onClick = onEditClick) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit",
+                            contentDescription = stringResource(R.string.action_edit),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -396,7 +420,7 @@ fun StockCard(
                     IconButton(onClick = onDeleteClick) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Hapus",
+                            contentDescription = stringResource(R.string.action_delete),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }

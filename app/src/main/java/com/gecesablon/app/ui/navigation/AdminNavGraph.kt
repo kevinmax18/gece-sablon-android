@@ -180,6 +180,9 @@ fun NavGraphBuilder.adminNavGraph(
                 onNavigateToEditProfile = {
                     navController.navigate(Routes.EDIT_PROFILE)
                 },
+                onNavigateToActiveSessions = {
+                    navController.navigate(Routes.ACTIVE_SESSIONS)
+                },
                 onNavigateToManageProducts = {
                     navController.navigate(Routes.STAFF_PRODUCTS)
                 },

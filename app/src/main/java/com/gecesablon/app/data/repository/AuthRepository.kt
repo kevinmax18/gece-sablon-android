@@ -1,6 +1,7 @@
 package com.gecesablon.app.data.repository
 
 import com.gecesablon.app.core.util.Resource
+import com.gecesablon.app.data.model.DeviceSession
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,16 @@ sealed class ResendOtpResult {
 }
 
 /**
+ * Hasil operasi penghapusan akun pelanggan sendiri (DELETE /api/me).
+ */
+sealed class DeleteAccountResult {
+    data object Success : DeleteAccountResult()
+    data class ActiveOrders(val count: Int, val message: String) : DeleteAccountResult()
+    data class PasswordError(val message: String) : DeleteAccountResult()
+    data class Error(val message: String) : DeleteAccountResult()
+}
+
+/**
  * Kontrak repository autentikasi.
  * Role SELALU ditentukan oleh server/repository, tidak pernah diterima dari UI.
  */
@@ -73,9 +84,13 @@ interface AuthRepository {
      */
     fun clearProfile()
     /**
-     * Login dengan email beserta kata sandi.
+     * Login dengan email beserta kata sandi dan nama perangkat opsional.
      */
-    suspend fun login(email: String, password: String): LoginResult
+    suspend fun login(
+        email: String,
+        password: String,
+        deviceName: String? = null
+    ): LoginResult
 
     /**
      * Daftarkan akun pelanggan baru. Role selalu CUSTOMER.
@@ -140,6 +155,26 @@ interface AuthRepository {
 
     /** Logout: membatalkan token sesi di server. */
     suspend fun logout()
+
+    /**
+     * Mengambil daftar sesi/perangkat aktif yang sedang masuk (GET /api/sessions).
+     */
+    suspend fun getSessions(): Resource<List<DeviceSession>>
+
+    /**
+     * Mencabut satu sesi/perangkat berdasarkan ID (DELETE /api/sessions/{id}).
+     */
+    suspend fun revokeSession(sessionId: String): Resource<Unit>
+
+    /**
+     * Keluar dari seluruh perangkat lain selain perangkat saat ini (DELETE /api/sessions).
+     */
+    suspend fun revokeOtherSessions(): Resource<Unit>
+
+    /**
+     * Menghapus akun pelanggan sendiri (DELETE /api/me).
+     */
+    suspend fun deleteMyAccount(password: String): DeleteAccountResult
 
     /**
      * Mengubah kata sandi akun pengguna yang sedang login.

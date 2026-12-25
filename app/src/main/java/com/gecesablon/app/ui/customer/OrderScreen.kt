@@ -51,6 +51,8 @@ import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.ui.components.AppTopBar
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.OrderCard
@@ -131,6 +133,33 @@ fun OrderScreen(
 
             val selectedTabIndex = tabs.indexOfFirst { it.first == uiState.activeFilter }
                 .let { if (it == -1) 0 else it }
+
+            // Baris Ringkasan Filter & Tombol Filter (buka semua pilihan di bottom sheet)
+            val filterOptions = tabs.map { (tab, title) ->
+                FilterSheetOption(value = tab, label = title)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                FilterSheetButton(
+                    title = stringResource(R.string.filter_sheet_order_history_title),
+                    options = filterOptions,
+                    selectedValue = uiState.activeFilter,
+                    onOptionSelected = { viewModel.onFilterSelected(it) }
+                )
+                Text(
+                    text = tabs[selectedTabIndex].second,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = GeceColors.TextMuted,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
 
             TabRow(
                 selectedTabIndex = selectedTabIndex,

@@ -828,3 +828,65 @@ Menghapus foto profil dari storage dan mengatur `users.avatar_path` menjadi `nul
 - Format pesan push (data-only FCM message):
   - Field string (bisa kosong): `type`, `order_code`, `order_id`, `item_name`, `jumlah`, `status`, `notification_id`.
   - Nilai `type` sama dengan Tahap 14: `ORDER_STATUS`, `ORDER_CANCELLED`, `ORDER_NEW`, `STOCK_LOW`. `type` lain diabaikan aplikasi tanpa crash.
+
+---
+
+## Gelombang 1: Perangkat Masuk, Hapus Akun, & Aturan Nomor HP
+
+### 1. Login dengan Nama Perangkat (`POST /api/login`)
+- **Peran yang Diizinkan**: Publik (Tamu tanpa token).
+- **Tambahan Body (opsional)**:
+  - `device_name` (`string`, opsional): dikirim aplikasi dari `Build.MODEL` untuk identifikasi sesi pada layar Perangkat Masuk.
+
+### 2. Daftar Perangkat Masuk (`GET /api/sessions`)
+- **Peran yang Diizinkan**: Semua peran login (`CUSTOMER`, `ADMIN`, `OWNER`).
+- **Respons `200 OK`**:
+```json
+{
+  "data": [
+    {
+      "id": "1",
+      "device_name": "Pixel 7",
+      "last_used_at": "2026-12-25T07:10:00Z",
+      "is_current": true
+    }
+  ]
+}
+```
+  - Field `id` diterima sebagai string atau integer oleh aplikasi.
+- **Kode Error**: `401` (belum login).
+
+### 3. Cabut Satu Perangkat (`DELETE /api/sessions/{id}`)
+- **Peran yang Diizinkan**: Semua peran login (`CUSTOMER`, `ADMIN`, `OWNER`).
+- **Perilaku**: Mencabut token sesi milik pengguna dengan `id` tersebut.
+- **Respons `200 OK`**: `{ "message": "..." }`
+- **Kode Error**: `401`, `404` (sesi tidak ditemukan atau bukan milik pengguna).
+
+### 4. Keluar dari Semua Perangkat Lain (`DELETE /api/sessions`)
+- **Peran yang Diizinkan**: Semua peran login (`CUSTOMER`, `ADMIN`, `OWNER`).
+- **Perilaku**: Mencabut seluruh token sesi milik pengguna selain sesi saat ini (`is_current = true`).
+- **Respons `200 OK`**: `{ "message": "..." }`
+- **Kode Error**: `401`.
+
+### 5. Hapus Akun (`DELETE /api/me`)
+- **Peran yang Diizinkan**: `CUSTOMER` saja.
+- **Body (`application/json`)**:
+```json
+{
+  "password": "..."
+}
+```
+- **Perilaku**:
+  - Memverifikasi kata sandi akun saat ini.
+  - Menolak jika akun masih memiliki pesanan aktif.
+  - Pesanan lama tetap tersimpan memakai salinan data.
+- **Respons `200 OK`**: `{ "message": "..." }` (aplikasi membersihkan token FCM, profil, dan sesi, lalu mengarahkan ke Welcome).
+- **Kode Error**:
+  - `401`: belum login.
+  - `403`: peran `ADMIN` atau `OWNER` dilarang menghapus akun lewat endpoint ini.
+  - `409 Conflict` (`ACCOUNT_HAS_ACTIVE_ORDERS`): masih memiliki pesanan aktif; menyertakan jumlah pesanan aktif (`active_orders_count` / `active_order_count` / `order_count` di root atau `data`).
+  - `422 Unprocessable Entity`: kata sandi salah atau tidak valid.
+
+### 6. Kode Error Aturan Nomor HP (`422`)
+- `PHONE_RESERVED` pada `POST /api/register` dan `PUT /api/profile`: nomor HP sudah dipakai sebagai nomor kontak workshop.
+- `PHONE_IN_USE_BY_ACCOUNT` pada `PUT /api/staff/workshop-contact`: nomor WhatsApp workshop sudah terdaftar pada akun pengguna.

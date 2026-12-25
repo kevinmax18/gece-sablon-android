@@ -1217,4 +1217,47 @@
     <string name="notification_permission_message">Allow notifications so you immediately receive order status updates, new orders, and low stock alerts even when the app is closed.</string>
     <string name="notification_permission_allow">Allow</string>
     <string name="notification_permission_later">Later</string>
+
+    <!-- Wave 1: Filter Sheet, Logged-in Devices, Delete Account, Phone Rules -->
+    <string name="action_filter">Filter</string>
+    <string name="filter_sheet_order_status_title">Select Order Status Filter</string>
+    <string name="filter_sheet_stage_title">Select Production Stage</string>
+    <string name="filter_sheet_category_title">Select Product Category</string>
+    <string name="filter_sheet_order_history_title">Select Order History Status</string>
+    <string name="filter_sheet_period_title">Select Period</string>
+    <string name="filter_sheet_tx_type_title">Select Transaction Type</string>
+    <string name="filter_sheet_stock_category_title">Select Stock Category</string>
+
+    <string name="sessions_title">Logged-in Devices</string>
+    <string name="sessions_subtitle">Devices currently signed in to your account.</string>
+    <string name="account_menu_active_sessions_sub">Manage signed-in sessions and devices</string>
+    <string name="sessions_badge_current">This device</string>
+    <string name="sessions_unknown_device">Unknown device</string>
+    <string name="sessions_last_used_never">Never used</string>
+    <string name="sessions_last_used_format">Last used: %1$s</string>
+    <string name="sessions_btn_revoke_one">Revoke</string>
+    <string name="sessions_btn_logout_others">Sign out from all other devices</string>
+    <string name="sessions_empty_title">No active devices</string>
+    <string name="sessions_empty_desc">Signed-in device sessions will appear here.</string>
+    <string name="sessions_revoke_one_dialog_title">Revoke Device Access?</string>
+    <string name="sessions_revoke_one_dialog_msg">Device \"%1$s\" will be signed out from your account.</string>
+    <string name="sessions_revoke_one_confirm">Revoke Access</string>
+    <string name="sessions_revoke_one_success">Device access has been revoked.</string>
+    <string name="sessions_revoke_others_dialog_title">Sign Out From All Other Devices?</string>
+    <string name="sessions_revoke_others_dialog_msg">All other devices will be signed out. This device stays signed in.</string>
+    <string name="sessions_revoke_others_confirm">Sign Out Others</string>
+    <string name="sessions_revoke_others_success">Signed out from all other devices.</string>
+
+    <string name="delete_account_menu_label">Delete Account</string>
+    <string name="delete_account_dialog_title">Permanently Delete Account?</string>
+    <string name="delete_account_dialog_message">This action cannot be undone. Past order history will remain archived. Enter your password to confirm.</string>
+    <string name="delete_account_password_label">Password</string>
+    <string name="delete_account_password_placeholder">Enter your password</string>
+    <string name="delete_account_password_required">Password is required.</string>
+    <string name="delete_account_dialog_confirm">Delete Account</string>
+
+    <string name="error_account_has_active_orders">Account cannot be deleted because you still have active orders.</string>
+    <string name="error_account_has_active_orders_count">Account cannot be deleted because you still have %1$d active orders.</string>
+    <string name="val_err_phone_reserved">This phone number is reserved as the official workshop contact and cannot be used for a personal account.</string>
+    <string name="val_err_phone_in_use_by_account">This WhatsApp number is already used by a registered account. Use another number.</string>
 </resources>

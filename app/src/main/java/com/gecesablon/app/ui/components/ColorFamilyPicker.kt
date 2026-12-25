@@ -74,11 +74,12 @@ fun ColorFamilyPicker(
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val fallbackSwatch = MaterialTheme.colorScheme.outline
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(parseHexColorSafe(active.hex))
+                            .background(parseHexColorSafe(active.hex, fallbackSwatch))
                             .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -134,11 +135,12 @@ fun ColorFamilyPicker(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val fallbackSwatch = MaterialTheme.colorScheme.outline
                             Box(
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clip(CircleShape)
-                                    .background(parseHexColorSafe(colorItem.hex))
+                                    .background(parseHexColorSafe(colorItem.hex, fallbackSwatch))
                                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -180,8 +182,8 @@ private fun familyTitleRes(family: ColorFamily): Int = when (family) {
     ColorFamily.NETRAL -> R.string.color_family_netral
 }
 
-private fun parseHexColorSafe(hex: String): Color = try {
+private fun parseHexColorSafe(hex: String, fallback: Color): Color = try {
     Color(hex.toColorInt())
 } catch (_: Exception) {
-    Color.Gray
+    fallback
 }

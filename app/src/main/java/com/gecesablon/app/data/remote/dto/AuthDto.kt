@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class LoginRequestDto(
     @SerialName("login") val login: String,
-    @SerialName("password") val password: String
+    @SerialName("password") val password: String,
+    @SerialName("device_name") val deviceName: String? = null
 )
 
 /**

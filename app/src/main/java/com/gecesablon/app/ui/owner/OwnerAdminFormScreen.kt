@@ -138,7 +138,7 @@ fun OwnerAdminFormScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = GeceColors.OnAccent
                 )
             }
 
@@ -287,7 +287,7 @@ fun OwnerAdminFormScreen(
                 if (uiState.isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = GeceColors.OnAccent,
                         strokeWidth = 2.dp
                     )
                 } else {

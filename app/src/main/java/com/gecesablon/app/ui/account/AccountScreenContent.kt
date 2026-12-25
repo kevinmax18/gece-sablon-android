@@ -57,6 +57,7 @@ import com.gecesablon.app.ui.theme.ShapeBadge
 import com.gecesablon.app.ui.theme.ShapeCard
 import com.gecesablon.app.ui.theme.ShapeControl
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Settings
@@ -80,6 +81,7 @@ fun AccountScreenContent(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToEditProfile: () -> Unit = {},
+    onNavigateToActiveSessions: () -> Unit = {},
     onNavigateToManageProducts: (() -> Unit)? = null,
     onNavigateToManageCategories: (() -> Unit)? = null,
     onNavigateToManageAdmins: (() -> Unit)? = null,
@@ -311,6 +313,16 @@ fun AccountScreenContent(
                         title = stringResource(R.string.account_menu_change_password),
                         subtitle = stringResource(R.string.account_menu_change_password_sub),
                         onClick = onNavigateToChangePassword
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = GeceColors.Border
+                    )
+                    AccountMenuRow(
+                        icon = Icons.Default.Devices,
+                        title = stringResource(R.string.sessions_title),
+                        subtitle = stringResource(R.string.account_menu_active_sessions_sub),
+                        onClick = onNavigateToActiveSessions
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),

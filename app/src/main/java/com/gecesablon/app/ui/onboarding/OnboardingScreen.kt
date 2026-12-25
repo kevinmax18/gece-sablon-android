@@ -274,7 +274,7 @@ fun OnboardingScreen(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color(0xFFE8E8FF))
+                            .background(GeceColors.TagBg)
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -282,7 +282,7 @@ fun OnboardingScreen(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF1E1B4B),
+                                    tint = GeceColors.TagText,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -290,7 +290,7 @@ fun OnboardingScreen(
                             Text(
                                 text = stringResource(pageData.tagRes),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color(0xFF1E1B4B)
+                                color = GeceColors.TagText
                             )
                         }
                     }
@@ -365,21 +365,21 @@ fun OnboardingScreen(
                                         .size(20.dp)
                                         .clip(CircleShape)
                                         .background(GeceColors.PrimaryInk)
-                                        .border(1.5.dp, Color.White, CircleShape)
+                                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(20.dp)
                                         .clip(CircleShape)
                                         .background(GeceColors.Accent)
-                                        .border(1.5.dp, Color.White, CircleShape)
+                                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(20.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF334155))
-                                        .border(1.5.dp, Color.White, CircleShape)
+                                        .background(GeceColors.SwatchSlate)
+                                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
                                 )
                             }
                         }
@@ -460,7 +460,7 @@ private fun FeatureCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFFFFF))
+            .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {

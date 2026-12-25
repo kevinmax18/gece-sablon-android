@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LockReset
@@ -26,10 +28,17 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,11 +47,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.gecesablon.app.R
 import com.gecesablon.app.data.model.Role
@@ -75,9 +89,12 @@ fun ProfileScreen(
     onNavigateToAbout: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToEditProfile: () -> Unit = {}
+    onNavigateToEditProfile: () -> Unit = {},
+    onNavigateToActiveSessions: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val emptyPasswordError = stringResource(R.string.delete_account_password_required)
+    var deletePasswordVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.loadProfile(isRefresh = false)
@@ -86,6 +103,13 @@ fun ProfileScreen(
     LaunchedEffect(uiState.logoutDone) {
         if (uiState.logoutDone) {
             viewModel.onLogoutNavigated()
+            onLogout()
+        }
+    }
+
+    LaunchedEffect(uiState.accountDeletedDone) {
+        if (uiState.accountDeletedDone) {
+            viewModel.onAccountDeletedNavigated()
             onLogout()
         }
     }
@@ -107,6 +131,95 @@ fun ProfileScreen(
             dismissButton = {
                 TextButton(onClick = viewModel::dismissLogoutDialog) {
                     Text(stringResource(R.string.profile_logout_dialog_cancel))
+                }
+            }
+        )
+    }
+
+    // Dialog konfirmasi hapus akun (khusus pelanggan)
+    if (uiState.showDeleteAccountDialog && uiState.role == Role.CUSTOMER) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissDeleteAccountDialog,
+            title = {
+                Text(
+                    text = stringResource(R.string.delete_account_dialog_title),
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.delete_account_dialog_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    OutlinedTextField(
+                        value = uiState.deleteAccountPassword,
+                        onValueChange = viewModel::onDeleteAccountPasswordChange,
+                        label = { Text(stringResource(R.string.delete_account_password_label)) },
+                        placeholder = { Text(stringResource(R.string.delete_account_password_placeholder)) },
+                        singleLine = true,
+                        enabled = !uiState.isDeletingAccount,
+                        isError = uiState.deleteAccountError != null,
+                        supportingText = uiState.deleteAccountError?.let { err ->
+                            {
+                                Text(
+                                    text = err,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        },
+                        visualTransformation = if (deletePasswordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { deletePasswordVisible = !deletePasswordVisible }) {
+                                Icon(
+                                    imageVector = if (deletePasswordVisible) {
+                                        Icons.Default.VisibilityOff
+                                    } else {
+                                        Icons.Default.Visibility
+                                    },
+                                    contentDescription = null
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.confirmDeleteAccount(emptyPasswordError) },
+                    enabled = !uiState.isDeletingAccount,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    if (uiState.isDeletingAccount) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onError
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.delete_account_dialog_confirm),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::dismissDeleteAccountDialog,
+                    enabled = !uiState.isDeletingAccount
+                ) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -254,6 +367,13 @@ fun ProfileScreen(
                                     onClick = onNavigateToChangePassword
                                 )
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                // Perangkat Masuk
+                                ProfileMenuRow(
+                                    icon = { Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
+                                    label = stringResource(R.string.sessions_title),
+                                    onClick = onNavigateToActiveSessions
+                                )
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                                 // Pengaturan (Bahasa & Tema)
                                 ProfileMenuRow(
                                     icon = { Icon(Icons.Default.Settings, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp)) },
@@ -275,6 +395,16 @@ fun ProfileScreen(
                                     labelColor = MaterialTheme.colorScheme.error,
                                     onClick = viewModel::showLogoutDialog
                                 )
+                                // Hapus Akun (hanya tampil untuk pelanggan)
+                                if (uiState.role == Role.CUSTOMER) {
+                                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                                    ProfileMenuRow(
+                                        icon = { Icon(Icons.Default.DeleteForever, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp)) },
+                                        label = stringResource(R.string.delete_account_menu_label),
+                                        labelColor = MaterialTheme.colorScheme.error,
+                                        onClick = viewModel::showDeleteAccountDialog
+                                    )
+                                }
                             }
                         }
                     }

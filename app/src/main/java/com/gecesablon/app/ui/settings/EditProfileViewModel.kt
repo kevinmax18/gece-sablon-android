@@ -139,10 +139,13 @@ class EditProfileViewModel(
                     }
                 }
                 is Resource.Error -> {
+                    val fName = result.fieldErrors["name"]
+                    val fPhone = result.fieldErrors["phone"] ?: result.fieldErrors["no_hp"]
                     _uiState.update {
                         it.copy(
                             isSaving = false,
-                            actionError = result.message
+                            phoneError = fPhone,
+                            actionError = if (fPhone != null && fName == null) null else (fName ?: result.message)
                         )
                     }
                 }

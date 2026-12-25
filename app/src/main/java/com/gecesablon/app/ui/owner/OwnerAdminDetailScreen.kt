@@ -282,7 +282,7 @@ fun OwnerAdminDetailScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 10.sp
                                             ),
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = GeceColors.OnAccent
                                         )
                                     }
 
@@ -405,7 +405,7 @@ fun OwnerAdminDetailScreen(
                                 if (uiState.isSavingName) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = GeceColors.OnAccent,
                                         strokeWidth = 2.dp
                                     )
                                 } else {

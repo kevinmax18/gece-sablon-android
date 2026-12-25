@@ -58,6 +58,8 @@ import com.gecesablon.app.data.model.FinancePeriod
 import com.gecesablon.app.data.model.TransactionType
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
@@ -212,25 +214,49 @@ fun OwnerFinanceScreen(
                                 FinancePeriod.HARI_30 to stringResource(R.string.owner_finance_period_30days),
                                 FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
                             )
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(periods) { (period, label) ->
-                                    FilterChip(
-                                        selected = uiState.selectedPeriod == period,
-                                        onClick = {
-                                            if (period == FinancePeriod.CUSTOM) {
-                                                showDateRangePicker = true
-                                            } else {
-                                                viewModel.onPeriodChange(period)
-                                            }
-                                        },
-                                        label = { Text(label) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = GeceColors.Accent,
-                                            selectedLabelColor = GeceColors.OnAccent,
-                                            containerColor = GeceColors.Surface,
-                                            labelColor = GeceColors.TextMain
+                            val periodOptions = periods.map { (period, label) ->
+                                FilterSheetOption(value = period, label = label)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterSheetButton(
+                                    title = stringResource(R.string.filter_sheet_period_title),
+                                    options = periodOptions,
+                                    selectedValue = uiState.selectedPeriod,
+                                    onOptionSelected = { period ->
+                                        if (period == FinancePeriod.CUSTOM) {
+                                            showDateRangePicker = true
+                                        } else {
+                                            viewModel.onPeriodChange(period)
+                                        }
+                                    }
+                                )
+                                LazyRow(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(periods) { (period, label) ->
+                                        FilterChip(
+                                            selected = uiState.selectedPeriod == period,
+                                            onClick = {
+                                                if (period == FinancePeriod.CUSTOM) {
+                                                    showDateRangePicker = true
+                                                } else {
+                                                    viewModel.onPeriodChange(period)
+                                                }
+                                            },
+                                            label = { Text(label) },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = GeceColors.Accent,
+                                                selectedLabelColor = GeceColors.OnAccent,
+                                                containerColor = GeceColors.Surface,
+                                                labelColor = GeceColors.TextMain
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -428,53 +454,76 @@ fun OwnerFinanceScreen(
                                     Spacer(modifier = Modifier.height(10.dp))
 
                                     // Filter Chip: Semua / Pemasukan / Pengeluaran
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        item {
-                                            FilterChip(
-                                                selected = uiState.filterType == null,
-                                                onClick = { viewModel.onFilterTypeChange(null) },
-                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_all)) },
-                                                colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = GeceColors.Accent,
-                                                    selectedLabelColor = GeceColors.OnAccent,
-                                                    containerColor = GeceColors.Surface,
-                                                    labelColor = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            )
-                                        }
-                                        item {
-                                            FilterChip(
-                                                selected = uiState.filterType == TransactionType.PEMASUKAN,
-                                                onClick = {
-                                                    viewModel.onFilterTypeChange(
-                                                        TransactionType.PEMASUKAN
+                                    val txFilterAllLabel = stringResource(R.string.owner_finance_detail_filter_all)
+                                    val txFilterIncomeLabel = stringResource(R.string.owner_finance_detail_filter_income)
+                                    val txFilterExpenseLabel = stringResource(R.string.owner_finance_detail_filter_expense)
+                                    val txTypeOptions = listOf(
+                                        FilterSheetOption<TransactionType?>(null, txFilterAllLabel),
+                                        FilterSheetOption(TransactionType.PEMASUKAN, txFilterIncomeLabel),
+                                        FilterSheetOption(TransactionType.PENGELUARAN, txFilterExpenseLabel)
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        FilterSheetButton(
+                                            title = stringResource(R.string.filter_sheet_tx_type_title),
+                                            options = txTypeOptions,
+                                            selectedValue = uiState.filterType,
+                                            onOptionSelected = { viewModel.onFilterTypeChange(it) }
+                                        )
+                                        LazyRow(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            item {
+                                                FilterChip(
+                                                    selected = uiState.filterType == null,
+                                                    onClick = { viewModel.onFilterTypeChange(null) },
+                                                    label = { Text(txFilterAllLabel) },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = GeceColors.Accent,
+                                                        selectedLabelColor = GeceColors.OnAccent,
+                                                        containerColor = GeceColors.Surface,
+                                                        labelColor = MaterialTheme.colorScheme.onSurface
                                                     )
-                                                },
-                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_income)) },
-                                                colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = GeceColors.StatusSuccessBg,
-                                                    selectedLabelColor = GeceColors.StatusSuccessText,
-                                                    containerColor = GeceColors.Surface,
-                                                    labelColor = MaterialTheme.colorScheme.onSurface
                                                 )
-                                            )
-                                        }
-                                        item {
-                                            FilterChip(
-                                                selected = uiState.filterType == TransactionType.PENGELUARAN,
-                                                onClick = {
-                                                    viewModel.onFilterTypeChange(
-                                                        TransactionType.PENGELUARAN
+                                            }
+                                            item {
+                                                FilterChip(
+                                                    selected = uiState.filterType == TransactionType.PEMASUKAN,
+                                                    onClick = {
+                                                        viewModel.onFilterTypeChange(
+                                                            TransactionType.PEMASUKAN
+                                                        )
+                                                    },
+                                                    label = { Text(txFilterIncomeLabel) },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = GeceColors.StatusSuccessBg,
+                                                        selectedLabelColor = GeceColors.StatusSuccessText,
+                                                        containerColor = GeceColors.Surface,
+                                                        labelColor = MaterialTheme.colorScheme.onSurface
                                                     )
-                                                },
-                                                label = { Text(stringResource(R.string.owner_finance_detail_filter_expense)) },
-                                                colors = FilterChipDefaults.filterChipColors(
-                                                    selectedContainerColor = GeceColors.StatusCancelledBg,
-                                                    selectedLabelColor = GeceColors.StatusCancelledText,
-                                                    containerColor = GeceColors.Surface,
-                                                    labelColor = MaterialTheme.colorScheme.onSurface
                                                 )
-                                            )
+                                            }
+                                            item {
+                                                FilterChip(
+                                                    selected = uiState.filterType == TransactionType.PENGELUARAN,
+                                                    onClick = {
+                                                        viewModel.onFilterTypeChange(
+                                                            TransactionType.PENGELUARAN
+                                                        )
+                                                    },
+                                                    label = { Text(txFilterExpenseLabel) },
+                                                    colors = FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = GeceColors.StatusCancelledBg,
+                                                        selectedLabelColor = GeceColors.StatusCancelledText,
+                                                        containerColor = GeceColors.Surface,
+                                                        labelColor = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                )
+                                            }
                                         }
                                     }
                                 }

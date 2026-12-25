@@ -26,6 +26,7 @@ data class AdminStockUiState(
     val showLowStockOnly: Boolean = false,
     val itemToDelete: StockItem? = null,
     val errorMessage: String? = null,
+    val actionErrorMessage: String? = null,
     val successMessage: String? = null
 )
 
@@ -131,32 +132,31 @@ class AdminStockViewModel(
 
     fun onConfirmDelete() {
         val target = _uiState.value.itemToDelete ?: return
+        // Tutup dialog lebih dahulu untuk mencegah penghapusan ganda
+        _uiState.update { it.copy(itemToDelete = null) }
         viewModelScope.launch {
-            val session = getSession() ?: return@launch
+            val session = getSession()
+            if (session == null) {
+                _uiState.update { it.copy(actionErrorMessage = "Sesi telah berakhir.") }
+                return@launch
+            }
             when (val res = stockRepository.deleteStock(target.id, session)) {
-                is Resource.Loading -> {
-                    _uiState.update { it.copy(isLoading = true) }
-                }
+                is Resource.Loading -> Unit
                 is Resource.Success -> {
                     _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            itemToDelete = null,
-                            successMessage = "Item \"${target.nama}\" berhasil dihapus."
-                        )
+                        it.copy(successMessage = "Item \"${target.nama}\" berhasil dihapus.")
                     }
+                    loadStock(isRefresh = true)
                 }
                 is Resource.Error -> {
-                    _uiState.update {
-                        it.copy(isLoading = false, errorMessage = res.message)
-                    }
+                    _uiState.update { it.copy(actionErrorMessage = res.message) }
                 }
             }
         }
     }
 
     fun clearFeedback() {
-        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+        _uiState.update { it.copy(actionErrorMessage = null, successMessage = null) }
     }
 
     private fun filterItems(

@@ -61,6 +61,8 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.core.util.WhatsAppIntent
 import com.gecesablon.app.ui.components.EmptyView
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GeceLogo
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.ProductCard
@@ -256,23 +258,42 @@ fun CatalogScreen(
 
                 // 3. Chip Filter Kategori (Semua + Kategori dengan Produk Aktif)
                 item {
+                    val allLabel = stringResource(R.string.category_all)
+                    val categoryOptions = buildList {
+                        add(FilterSheetOption<String?>(value = null, label = allLabel))
+                        uiState.categories.forEach { cat ->
+                            add(FilterSheetOption(value = cat.id, label = cat.nama))
+                        }
+                    }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CategoryChip(
-                            label = stringResource(R.string.category_all),
-                            isSelected = uiState.selectedCategoryId == null,
-                            onClick = { viewModel.onCategorySelected(null) }
+                        FilterSheetButton(
+                            title = stringResource(R.string.filter_sheet_category_title),
+                            options = categoryOptions,
+                            selectedValue = uiState.selectedCategoryId,
+                            onOptionSelected = { viewModel.onCategorySelected(it) }
                         )
-                        uiState.categories.forEach { cat ->
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             CategoryChip(
-                                label = cat.nama,
-                                isSelected = uiState.selectedCategoryId == cat.id,
-                                onClick = { viewModel.onCategorySelected(cat.id) }
+                                label = allLabel,
+                                isSelected = uiState.selectedCategoryId == null,
+                                onClick = { viewModel.onCategorySelected(null) }
                             )
+                            uiState.categories.forEach { cat ->
+                                CategoryChip(
+                                    label = cat.nama,
+                                    isSelected = uiState.selectedCategoryId == cat.id,
+                                    onClick = { viewModel.onCategorySelected(cat.id) }
+                                )
+                            }
                         }
                     }
                 }

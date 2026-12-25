@@ -311,11 +311,12 @@ private fun ColorsTabContent(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            val fallbackSwatch = MaterialTheme.colorScheme.outline
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(parseColorSafe(color.hex))
+                                    .background(parseColorSafe(color.hex, fallbackSwatch))
                                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Spacer(Modifier.width(12.dp))
@@ -482,11 +483,12 @@ private fun ColorFormDialog(
                 Spacer(Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(PresetColors.list) { preset ->
+                        val fallbackSwatch = MaterialTheme.colorScheme.outline
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(CircleShape)
-                                .background(parseColorSafe(preset.hex))
+                                .background(parseColorSafe(preset.hex, fallbackSwatch))
                                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                 .clickable { onPresetClick(preset.nama, preset.hex) }
                         )
@@ -517,11 +519,12 @@ private fun ColorFormDialog(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(10.dp))
+                    val fallbackSwatch = MaterialTheme.colorScheme.outline
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(parseColorSafe(previewHex))
+                            .background(parseColorSafe(previewHex, fallbackSwatch))
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     )
                 }
@@ -666,8 +669,8 @@ private fun MeasurementField(
     )
 }
 
-private fun parseColorSafe(hex: String): Color = try {
+private fun parseColorSafe(hex: String, fallback: Color): Color = try {
     Color(hex.toColorInt())
 } catch (_: Exception) {
-    Color.Gray
+    fallback
 }

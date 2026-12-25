@@ -147,7 +147,7 @@ fun OrderSuccessScreen(
                         shape = ShapeControl,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = GeceColors.Accent,
-                            contentColor = GeceColors.PrimaryInk
+                            contentColor = GeceColors.OnAccent
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(vertical = 14.dp)
@@ -233,7 +233,7 @@ fun OrderSuccessScreen(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = GeceColors.PrimaryInk,
+                                        tint = GeceColors.OnAccent,
                                         modifier = Modifier.size(32.dp)
                                     )
                                 }

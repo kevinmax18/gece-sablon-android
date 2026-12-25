@@ -43,6 +43,7 @@ fun AboutScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = com.gecesablon.app.ui.theme.GeceColors.Background,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.title_about),

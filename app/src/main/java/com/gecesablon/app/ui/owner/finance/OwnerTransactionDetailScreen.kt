@@ -246,8 +246,8 @@ fun OwnerTransactionDetailScreen(
                                     .height(48.dp),
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = ErrorRed,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
                                 )
                             ) {
                                 Icon(
@@ -298,9 +298,12 @@ fun OwnerTransactionDetailScreen(
                         confirmButton = {
                             Button(
                                 onClick = { viewModel.onDeleteConfirm() },
-                                colors = ButtonDefaults.buttonColors(containerColor = ErrorRed)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                )
                             ) {
-                                Text(stringResource(R.string.owner_tx_detail_delete_btn_confirm), color = MaterialTheme.colorScheme.onPrimary)
+                                Text(stringResource(R.string.owner_tx_detail_delete_btn_confirm))
                             }
                         },
                         dismissButton = {

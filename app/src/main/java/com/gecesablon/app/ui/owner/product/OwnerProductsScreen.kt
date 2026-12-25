@@ -67,6 +67,8 @@ import com.gecesablon.app.core.util.Formatter
 import com.gecesablon.app.data.model.Product
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
 import com.gecesablon.app.ui.components.OwnerHeader
@@ -260,46 +262,67 @@ fun OwnerProductsScreen(
             // =========================================================================
             // 2. Chip Filter Kategori
             // =========================================================================
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+            val allCategoryLabel = stringResource(R.string.owner_products_category_all)
+            val categoryOptions = buildList {
+                add(FilterSheetOption<String?>(null, allCategoryLabel))
+                uiState.categories.forEach { cat ->
+                    add(FilterSheetOption(cat.id, cat.nama))
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Opsi "Semua Kategori"
-                item {
-                    val isSelected = uiState.selectedCategoryId == null
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.onCategorySelected(null) },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.owner_products_category_all),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                maxLines = 1
-                            )
-                        },
-                        colors = geceFilterChipColors(),
-                        border = geceFilterChipBorder(isSelected),
-                        shape = ShapeControl
-                    )
-                }
+                FilterSheetButton(
+                    title = stringResource(R.string.filter_sheet_category_title),
+                    options = categoryOptions,
+                    selectedValue = uiState.selectedCategoryId,
+                    onOptionSelected = { viewModel.onCategorySelected(it) }
+                )
+                LazyRow(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Opsi "Semua Kategori"
+                    item {
+                        val isSelected = uiState.selectedCategoryId == null
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.onCategorySelected(null) },
+                            label = {
+                                Text(
+                                    text = allCategoryLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                    maxLines = 1
+                                )
+                            },
+                            colors = geceFilterChipColors(),
+                            border = geceFilterChipBorder(isSelected),
+                            shape = ShapeControl
+                        )
+                    }
 
-                items(uiState.categories) { category ->
-                    val isSelected = uiState.selectedCategoryId == category.id
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.onCategorySelected(category.id) },
-                        label = {
-                            Text(
-                                text = category.nama,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                maxLines = 1
-                            )
-                        },
-                        colors = geceFilterChipColors(),
-                        border = geceFilterChipBorder(isSelected),
-                        shape = ShapeControl
-                    )
+                    items(uiState.categories) { category ->
+                        val isSelected = uiState.selectedCategoryId == category.id
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.onCategorySelected(category.id) },
+                            label = {
+                                Text(
+                                    text = category.nama,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                    maxLines = 1
+                                )
+                            },
+                            colors = geceFilterChipColors(),
+                            border = geceFilterChipBorder(isSelected),
+                            shape = ShapeControl
+                        )
+                    }
                 }
             }
 
@@ -498,10 +521,11 @@ private fun OwnerProductItemCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     product.daftarWarna.take(5).forEach { warna ->
+                        val fallbackSwatch = MaterialTheme.colorScheme.outline
                         val parsedColor = try {
                             Color(android.graphics.Color.parseColor(warna.hex.trim()))
                         } catch (e: Exception) {
-                            Color.Gray
+                            fallbackSwatch
                         }
                         Box(
                             modifier = Modifier

@@ -175,7 +175,7 @@ fun OrderDetailScreen(
                             shape = ShapeControl,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.PrimaryInk
+                                contentColor = GeceColors.OnAccent
                             ),
                             modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(vertical = 14.dp)
@@ -689,7 +689,7 @@ private fun OrderTimelineView(currentStatus: OrderStatus) {
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(GeceColors.PrimaryInk)
+                                .background(GeceColors.OnAccent)
                         )
                     }
                 }

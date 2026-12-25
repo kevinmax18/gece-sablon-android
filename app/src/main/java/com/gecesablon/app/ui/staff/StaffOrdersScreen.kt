@@ -57,6 +57,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gecesablon.app.ui.components.AdminTopBar
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorView
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.LoadingView
 import com.gecesablon.app.ui.components.OrderCard
 import com.gecesablon.app.ui.components.OwnerHeader
@@ -320,39 +322,55 @@ fun StaffFilterChips(
     onFilterSelected: (StaffOrderFilter) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val options = StaffOrderFilter.entries.map { filter ->
+        FilterSheetOption(value = filter, label = stringResource(filter.labelRes))
+    }
     Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier = modifier.padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        StaffOrderFilter.entries.forEach { filter ->
-            val isSelected = filter == selectedFilter
-            FilterChip(
-                selected = isSelected,
-                onClick = { onFilterSelected(filter) },
-                label = {
-                    Text(
-                        text = stringResource(filter.labelRes),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    )
-                },
-                shape = ShapeBadge,
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = MaterialTheme.colorScheme.onSurface
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
+        FilterSheetButton(
+            title = stringResource(R.string.filter_sheet_order_status_title),
+            options = options,
+            selectedValue = selectedFilter,
+            onOptionSelected = onFilterSelected
+        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StaffOrderFilter.entries.forEach { filter ->
+                val isSelected = filter == selectedFilter
+                FilterChip(
                     selected = isSelected,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    selectedBorderColor = GeceColors.PrimaryInk
+                    onClick = { onFilterSelected(filter) },
+                    label = {
+                        Text(
+                            text = stringResource(filter.labelRes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    },
+                    shape = ShapeBadge,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        labelColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isSelected,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                        selectedBorderColor = GeceColors.PrimaryInk
+                    )
                 )
-            )
+            }
         }
     }
 }

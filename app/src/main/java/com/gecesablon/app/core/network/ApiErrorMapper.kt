@@ -31,6 +31,7 @@ sealed class MappedApiError {
     data class CategoryInUse(val productCount: Int) : MappedApiError()
     data class CategoryColorInUse(val productCount: Int) : MappedApiError()
     data class CategorySizeInUse(val productCount: Int) : MappedApiError()
+    data class AccountHasActiveOrders(val activeOrderCount: Int) : MappedApiError()
     data object MaxActiveSlidesReached : MappedApiError()
     data object InvalidOrLargeImage : MappedApiError()
     data class ValidationFailed(
@@ -52,6 +53,8 @@ sealed class MappedApiError {
 enum class ValidationErrorReason {
     EMAIL_UNIQUE,
     PHONE_UNIQUE,
+    PHONE_RESERVED,
+    PHONE_IN_USE_BY_ACCOUNT,
     INVALID_PHONE,
     INVALID_EMAIL,
     REQUIRED,
@@ -70,6 +73,9 @@ object ApiErrorMapper {
     const val CODE_CATEGORY_IN_USE = "CATEGORY_IN_USE"
     const val CODE_CATEGORY_COLOR_IN_USE = "CATEGORY_COLOR_IN_USE"
     const val CODE_CATEGORY_SIZE_IN_USE = "CATEGORY_SIZE_IN_USE"
+    const val CODE_ACCOUNT_HAS_ACTIVE_ORDERS = "ACCOUNT_HAS_ACTIVE_ORDERS"
+    const val CODE_PHONE_RESERVED = "PHONE_RESERVED"
+    const val CODE_PHONE_IN_USE_BY_ACCOUNT = "PHONE_IN_USE_BY_ACCOUNT"
     const val CODE_MAX_ACTIVE_SLIDES_REACHED = "MAX_ACTIVE_SLIDES_REACHED"
 
     fun mapHttpError(
@@ -106,6 +112,30 @@ object ApiErrorMapper {
         }
         if (customCode == CODE_CATEGORY_SIZE_IN_USE) {
             return MappedApiError.CategorySizeInUse(productCount = (body.productCount ?: 0).coerceAtLeast(0))
+        }
+        if (customCode == CODE_ACCOUNT_HAS_ACTIVE_ORDERS) {
+            val count = extractActiveOrderCount(body)
+            return MappedApiError.AccountHasActiveOrders(activeOrderCount = count)
+        }
+        if (customCode == CODE_PHONE_RESERVED) {
+            val existingCodes = body.errorCodes.orEmpty()
+            val merged = if (existingCodes.isNotEmpty()) {
+                existingCodes
+            } else {
+                mapOf("phone" to listOf("phone_reserved"))
+            }
+            val fieldKeys = (body.errors?.keys.orEmpty() + merged.keys).distinct()
+            return MappedApiError.ValidationFailed(fieldKeys, merged)
+        }
+        if (customCode == CODE_PHONE_IN_USE_BY_ACCOUNT) {
+            val existingCodes = body.errorCodes.orEmpty()
+            val merged = if (existingCodes.isNotEmpty()) {
+                existingCodes
+            } else {
+                mapOf("no_whatsapp" to listOf("phone_in_use_by_account"))
+            }
+            val fieldKeys = (body.errors?.keys.orEmpty() + merged.keys).distinct()
+            return MappedApiError.ValidationFailed(fieldKeys, merged)
         }
         if (customCode == CODE_MAX_ACTIVE_SLIDES_REACHED) {
             return MappedApiError.MaxActiveSlidesReached
@@ -150,6 +180,8 @@ object ApiErrorMapper {
                 "phone", "no_hp", "no_whatsapp" -> ValidationErrorReason.PHONE_UNIQUE
                 else -> null
             }
+            "phone_reserved" -> ValidationErrorReason.PHONE_RESERVED
+            "phone_in_use_by_account" -> ValidationErrorReason.PHONE_IN_USE_BY_ACCOUNT
             "invalid_phone" -> ValidationErrorReason.INVALID_PHONE
             "email" -> ValidationErrorReason.INVALID_EMAIL
             "required" -> ValidationErrorReason.REQUIRED
@@ -185,6 +217,18 @@ object ApiErrorMapper {
             result.putIfAbsent(targetField, reason)
         }
         return result
+    }
+
+    private fun extractActiveOrderCount(body: ApiErrorResponse?): Int {
+        if (body == null) return 0
+        val direct = body.activeOrdersCount ?: body.activeOrderCount ?: body.orderCount
+        if (direct != null) return direct.coerceAtLeast(0)
+        val obj = body.data as? JsonObject ?: return 0
+        val nested = (obj["active_orders_count"] as? JsonPrimitive)?.intOrNull
+            ?: (obj["active_order_count"] as? JsonPrimitive)?.intOrNull
+            ?: (obj["order_count"] as? JsonPrimitive)?.intOrNull
+            ?: (obj["count"] as? JsonPrimitive)?.intOrNull
+        return (nested ?: 0).coerceAtLeast(0)
     }
 
     fun mapThrowable(throwable: Throwable): MappedApiError {

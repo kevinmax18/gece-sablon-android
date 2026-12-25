@@ -11,7 +11,9 @@ import com.gecesablon.app.data.remote.dto.CategorySizeDto
 import com.gecesablon.app.data.remote.dto.CategorySizeRequestDto
 import com.gecesablon.app.data.remote.dto.ChangePasswordRequestDto
 import com.gecesablon.app.data.remote.dto.CreateAdminAccountRequestDto
+import com.gecesablon.app.data.remote.dto.DeleteAccountRequestDto
 import com.gecesablon.app.data.remote.dto.DeleteDeviceTokenRequestDto
+import com.gecesablon.app.data.remote.dto.DeviceSessionDto
 import com.gecesablon.app.data.remote.dto.FinanceSummaryDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordResponseDataDto
@@ -155,6 +157,34 @@ interface GeceRemoteApi {
      */
     @POST("api/logout")
     suspend fun logout(): ApiEnvelope<Unit>
+
+    /**
+     * Mengambil daftar sesi/perangkat yang sedang masuk untuk akun saat ini.
+     */
+    @GET("api/sessions")
+    suspend fun getSessions(): ApiEnvelope<List<DeviceSessionDto>>
+
+    /**
+     * Mencabut satu sesi/perangkat berdasarkan ID.
+     */
+    @DELETE("api/sessions/{id}")
+    suspend fun revokeSession(
+        @Path("id") id: String
+    ): ApiEnvelope<Unit>
+
+    /**
+     * Mencabut seluruh sesi/perangkat lain selain perangkat saat ini.
+     */
+    @DELETE("api/sessions")
+    suspend fun revokeOtherSessions(): ApiEnvelope<Unit>
+
+    /**
+     * Menghapus akun pelanggan sendiri (wajib konfirmasi kata sandi).
+     */
+    @HTTP(method = "DELETE", path = "api/me", hasBody = true)
+    suspend fun deleteMyAccount(
+        @Body request: DeleteAccountRequestDto
+    ): ApiEnvelope<Unit>
 
     // =========================================================================
     // 2. Produk & Katalog

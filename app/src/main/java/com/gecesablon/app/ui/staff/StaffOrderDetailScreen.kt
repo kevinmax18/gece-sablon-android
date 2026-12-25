@@ -240,7 +240,7 @@ fun StaffOrderDetailScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = GeceColors.Accent,
-                        contentColor = GeceColors.PrimaryInk
+                        contentColor = GeceColors.OnAccent
                     )
                 ) {
                     Text(
@@ -360,7 +360,7 @@ fun StaffOrderDetailScreen(
                             shape = ShapeControl,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.PrimaryInk
+                                contentColor = GeceColors.OnAccent
                             )
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -488,8 +488,8 @@ fun StaffOrderDetailScreen(
                                 modifier = Modifier.weight(1f),
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = GeceColors.PrimaryInk,
-                                    contentColor = GeceColors.Accent
+                                    containerColor = GeceColors.HighlightContainer,
+                                    contentColor = GeceColors.HighlightAccent
                                 )
                             ) {
                                 Icon(
@@ -513,7 +513,7 @@ fun StaffOrderDetailScreen(
                                 shape = ShapeControl,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = GeceColors.Accent,
-                                    contentColor = GeceColors.PrimaryInk
+                                    contentColor = GeceColors.OnAccent
                                 )
                             ) {
                                 Icon(
@@ -674,8 +674,8 @@ fun CustomerInfoSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ShapeControl,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GeceColors.PrimaryInk,
-                        contentColor = GeceColors.Accent
+                        containerColor = GeceColors.HighlightContainer,
+                        contentColor = GeceColors.HighlightAccent
                     )
                 ) {
                     Icon(
@@ -856,7 +856,7 @@ fun ProductionPanelSection(
                     Text(
                         text = "${stagingState.tahapanSelesai.size}/5 Selesai",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = GeceColors.PrimaryInk
+                        color = GeceColors.OnAccent
                     )
                 }
             }
@@ -900,7 +900,7 @@ fun ProductionPanelSection(
                             shape = ShapeControl,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GeceColors.Accent,
-                                contentColor = GeceColors.PrimaryInk
+                                contentColor = GeceColors.OnAccent
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1029,7 +1029,7 @@ fun StageChecklistItem(
                     enabled = isEnabled,
                     colors = CheckboxDefaults.colors(
                         checkedColor = GeceColors.PrimaryInk,
-                        checkmarkColor = GeceColors.Accent,
+                        checkmarkColor = MaterialTheme.colorScheme.onPrimary,
                         uncheckedColor = MaterialTheme.colorScheme.outline
                     )
                 )
@@ -1114,8 +1114,8 @@ fun MaterialToggleRow(
                 onCheckedChange = onCheckedChange,
                 enabled = isEnabled,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = GeceColors.Accent,
-                    checkedTrackColor = GeceColors.PrimaryInk,
+                    checkedThumbColor = GeceColors.OnAccent,
+                    checkedTrackColor = GeceColors.Accent,
                     uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                     uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

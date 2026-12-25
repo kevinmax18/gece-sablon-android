@@ -66,6 +66,8 @@ import com.gecesablon.app.data.model.FinancePeriod
 import com.gecesablon.app.ui.components.AppButtonVariant
 import com.gecesablon.app.ui.components.EmptyState
 import com.gecesablon.app.ui.components.ErrorState
+import com.gecesablon.app.ui.components.FilterSheetButton
+import com.gecesablon.app.ui.components.FilterSheetOption
 import com.gecesablon.app.ui.components.GeceButton
 import com.gecesablon.app.ui.components.GecePullToRefreshBox
 import com.gecesablon.app.ui.components.LoadingState
@@ -229,13 +231,13 @@ fun OwnerReportScreen(
                                         modifier = Modifier
                                             .size(36.dp)
                                             .clip(CircleShape)
-                                            .background(GeceColors.OnAccent),
+                                            .background(GeceColors.HighlightContainer),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Lock,
                                             contentDescription = null,
-                                            tint = GeceColors.Accent,
+                                            tint = GeceColors.HighlightAccent,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -267,25 +269,49 @@ fun OwnerReportScreen(
                                     FinancePeriod.CUSTOM to stringResource(R.string.owner_finance_period_custom)
                                 )
 
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(periods) { (period, label) ->
-                                        FilterChip(
-                                            selected = uiState.selectedPeriod == period,
-                                            onClick = {
-                                                if (period == FinancePeriod.CUSTOM) {
-                                                    showDateRangePicker = true
-                                                } else {
-                                                    viewModel.onPeriodChange(period)
-                                                }
-                                            },
-                                            label = { Text(label) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = GeceColors.Accent,
-                                                selectedLabelColor = GeceColors.OnAccent,
-                                                containerColor = GeceColors.Surface,
-                                                labelColor = MaterialTheme.colorScheme.onSurface
+                                val periodOptions = periods.map { (period, label) ->
+                                    FilterSheetOption(value = period, label = label)
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FilterSheetButton(
+                                        title = stringResource(R.string.filter_sheet_period_title),
+                                        options = periodOptions,
+                                        selectedValue = uiState.selectedPeriod,
+                                        onOptionSelected = { period ->
+                                            if (period == FinancePeriod.CUSTOM) {
+                                                showDateRangePicker = true
+                                            } else {
+                                                viewModel.onPeriodChange(period)
+                                            }
+                                        }
+                                    )
+                                    LazyRow(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(periods) { (period, label) ->
+                                            FilterChip(
+                                                selected = uiState.selectedPeriod == period,
+                                                onClick = {
+                                                    if (period == FinancePeriod.CUSTOM) {
+                                                        showDateRangePicker = true
+                                                    } else {
+                                                        viewModel.onPeriodChange(period)
+                                                    }
+                                                },
+                                                label = { Text(label) },
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = GeceColors.Accent,
+                                                    selectedLabelColor = GeceColors.OnAccent,
+                                                    containerColor = GeceColors.Surface,
+                                                    labelColor = MaterialTheme.colorScheme.onSurface
+                                                )
                                             )
-                                        )
+                                        }
                                     }
                                 }
 

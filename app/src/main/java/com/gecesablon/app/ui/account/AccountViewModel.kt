@@ -9,6 +9,7 @@ import com.gecesablon.app.core.notification.PushTokenManager
 import com.gecesablon.app.core.util.Resource
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.repository.AuthRepository
+import com.gecesablon.app.data.repository.DeleteAccountResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,7 +34,12 @@ data class AccountUiState(
     val isProfileRefreshing: Boolean = false,
     val profileError: String? = null,
     val showLogoutDialog: Boolean = false,
-    val logoutDone: Boolean = false
+    val logoutDone: Boolean = false,
+    val showDeleteAccountDialog: Boolean = false,
+    val deleteAccountPassword: String = "",
+    val isDeletingAccount: Boolean = false,
+    val deleteAccountError: String? = null,
+    val accountDeletedDone: Boolean = false
 )
 
 /**
@@ -168,6 +174,89 @@ class AccountViewModel(
     /** Dipanggil setelah navigasi ke Welcome selesai. */
     fun onLogoutNavigated() {
         _uiState.update { it.copy(logoutDone = false) }
+    }
+
+    fun showDeleteAccountDialog() {
+        if (_uiState.value.role != Role.CUSTOMER) return
+        _uiState.update {
+            it.copy(
+                showDeleteAccountDialog = true,
+                deleteAccountPassword = "",
+                deleteAccountError = null
+            )
+        }
+    }
+
+    fun dismissDeleteAccountDialog() {
+        if (_uiState.value.isDeletingAccount) return
+        _uiState.update {
+            it.copy(
+                showDeleteAccountDialog = false,
+                deleteAccountPassword = "",
+                deleteAccountError = null
+            )
+        }
+    }
+
+    fun onDeleteAccountPasswordChange(value: String) {
+        _uiState.update { it.copy(deleteAccountPassword = value, deleteAccountError = null) }
+    }
+
+    fun confirmDeleteAccount(emptyPasswordError: String) {
+        val current = _uiState.value
+        if (current.role != Role.CUSTOMER || current.isDeletingAccount) return
+        if (current.deleteAccountPassword.isBlank()) {
+            _uiState.update { it.copy(deleteAccountError = emptyPasswordError) }
+            return
+        }
+
+        _uiState.update { it.copy(isDeletingAccount = true, deleteAccountError = null) }
+        viewModelScope.launch {
+            when (val res = authRepository.deleteMyAccount(current.deleteAccountPassword)) {
+                is DeleteAccountResult.Success -> {
+                    pushTokenManager?.unregisterCurrentToken(bestEffortRemote = false)
+                    authRepository.clearProfile()
+                    sessionStore.clearSession()
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            showDeleteAccountDialog = false,
+                            deleteAccountPassword = "",
+                            deleteAccountError = null,
+                            accountDeletedDone = true
+                        )
+                    }
+                }
+                is DeleteAccountResult.ActiveOrders -> {
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            deleteAccountError = res.message
+                        )
+                    }
+                }
+                is DeleteAccountResult.PasswordError -> {
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            deleteAccountError = res.message
+                        )
+                    }
+                }
+                is DeleteAccountResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isDeletingAccount = false,
+                            deleteAccountError = res.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onAccountDeletedNavigated() {
+        _uiState.update { it.copy(accountDeletedDone = false) }
     }
 
     companion object {

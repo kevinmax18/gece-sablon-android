@@ -7,10 +7,12 @@ import com.gecesablon.app.core.network.safeApiCallDetailed
 import com.gecesablon.app.core.network.safeApiCallUnit
 import com.gecesablon.app.core.network.safeApiCallUnitDetailed
 import com.gecesablon.app.core.util.Resource
+import com.gecesablon.app.data.model.DeviceSession
 import com.gecesablon.app.data.model.Role
 import com.gecesablon.app.data.model.Session
 import com.gecesablon.app.data.remote.GeceRemoteApi
 import com.gecesablon.app.data.remote.dto.ChangePasswordRequestDto
+import com.gecesablon.app.data.remote.dto.DeleteAccountRequestDto
 import com.gecesablon.app.data.remote.dto.ForgotPasswordRequestDto
 import com.gecesablon.app.data.remote.dto.LoginRequestDto
 import com.gecesablon.app.data.remote.dto.RegisterRequestDto
@@ -42,10 +44,15 @@ class RemoteAuthRepository(
         _profile.value = null
     }
 
-    override suspend fun login(email: String, password: String): LoginResult {
+    override suspend fun login(
+        email: String,
+        password: String,
+        deviceName: String?
+    ): LoginResult {
         val request = LoginRequestDto(
             login = email,
-            password = password
+            password = password,
+            deviceName = deviceName?.trim()?.takeIf { it.isNotEmpty() }
         )
 
         return when (
@@ -273,6 +280,55 @@ class RemoteAuthRepository(
             safeApiCallUnit { api.logout() }
         } catch (_: Exception) {
             // Sengaja diabaikan agar proses pembersihan sesi lokal tetap berjalan tuntas
+        }
+    }
+
+    override suspend fun getSessions(): Resource<List<DeviceSession>> {
+        return when (val result = safeApiCall { api.getSessions() }) {
+            is Resource.Loading -> Resource.Loading
+            is Resource.Error -> Resource.Error(result.message, result.fieldErrors)
+            is Resource.Success -> Resource.Success(
+                result.data.map { dto ->
+                    DeviceSession(
+                        id = dto.idString,
+                        deviceName = dto.deviceName.orEmpty(),
+                        lastUsedAt = dto.lastUsedAt,
+                        isCurrent = dto.isCurrent
+                    )
+                }
+            )
+        }
+    }
+
+    override suspend fun revokeSession(sessionId: String): Resource<Unit> {
+        return safeApiCallUnit { api.revokeSession(sessionId) }
+    }
+
+    override suspend fun revokeOtherSessions(): Resource<Unit> {
+        return safeApiCallUnit { api.revokeOtherSessions() }
+    }
+
+    override suspend fun deleteMyAccount(password: String): DeleteAccountResult {
+        val request = DeleteAccountRequestDto(password = password)
+        return when (val outcome = safeApiCallUnitDetailed { api.deleteMyAccount(request) }) {
+            is ApiCallOutcome.Success -> DeleteAccountResult.Success
+            is ApiCallOutcome.Error -> {
+                when (val mapped = outcome.mapped) {
+                    is MappedApiError.AccountHasActiveOrders -> {
+                        DeleteAccountResult.ActiveOrders(
+                            count = mapped.activeOrderCount,
+                            message = outcome.message
+                        )
+                    }
+                    is MappedApiError.ValidationFailed -> {
+                        val pwdErr = outcome.fieldErrors["password"]
+                            ?: outcome.fieldErrors["current_password"]
+                            ?: outcome.message
+                        DeleteAccountResult.PasswordError(pwdErr)
+                    }
+                    else -> DeleteAccountResult.Error(outcome.message)
+                }
+            }
         }
     }
 

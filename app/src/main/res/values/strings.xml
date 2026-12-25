@@ -522,6 +522,7 @@
     <!-- Tombol Aksi Umum -->
     <string name="action_back">Kembali</string>
     <string name="action_cancel">Batal</string>
+    <string name="action_edit">Ubah</string>
 
     <!-- Top Bar Admin & Filter Tanggal -->
     <string name="admin_role_badge">ADMIN WORKSHOP</string>
@@ -895,6 +896,8 @@
     <string name="admin_stock_min_short_format">Min: %1$d %2$s</string>
     <string name="staff_orders_badge_workshop">WORKSHOP DTF</string>
     <string name="owner_finance_portion_format">%1$s porsi</string>
+    <string name="admin_stock_category_format">Kategori: %1$s</string>
+
 
     <!-- Tahap 7C: Gambar Produk, Kontak Workshop, Slide Welcome -->
     <string name="product_image_label">Gambar Produk</string>
@@ -1219,4 +1222,47 @@
     <string name="notification_permission_message">Izinkan notifikasi agar Anda langsung mengetahui pembaruan status pesanan, pesanan baru, dan peringatan stok menipis meskipun aplikasi sedang ditutup.</string>
     <string name="notification_permission_allow">Izinkan</string>
     <string name="notification_permission_later">Nanti</string>
+
+    <!-- Gelombang 1: Filter Sheet, Perangkat Masuk, Hapus Akun, Aturan No HP -->
+    <string name="action_filter">Filter</string>
+    <string name="filter_sheet_order_status_title">Pilih Filter Status Pesanan</string>
+    <string name="filter_sheet_stage_title">Pilih Tahapan Produksi</string>
+    <string name="filter_sheet_category_title">Pilih Kategori Produk</string>
+    <string name="filter_sheet_order_history_title">Pilih Status Riwayat Pesanan</string>
+    <string name="filter_sheet_period_title">Pilih Periode</string>
+    <string name="filter_sheet_tx_type_title">Pilih Jenis Transaksi</string>
+    <string name="filter_sheet_stock_category_title">Pilih Kategori Stok</string>
+
+    <string name="sessions_title">Perangkat Masuk</string>
+    <string name="sessions_subtitle">Daftar perangkat yang saat ini sedang masuk ke akun Anda.</string>
+    <string name="account_menu_active_sessions_sub">Kelola sesi dan perangkat yang sedang masuk</string>
+    <string name="sessions_badge_current">Perangkat ini</string>
+    <string name="sessions_unknown_device">Perangkat tidak dikenal</string>
+    <string name="sessions_last_used_never">Belum pernah digunakan</string>
+    <string name="sessions_last_used_format">Terakhir dipakai: %1$s</string>
+    <string name="sessions_btn_revoke_one">Cabut</string>
+    <string name="sessions_btn_logout_others">Keluar dari semua perangkat lain</string>
+    <string name="sessions_empty_title">Tidak ada perangkat aktif</string>
+    <string name="sessions_empty_desc">Sesi perangkat yang sedang masuk akan ditampilkan di sini.</string>
+    <string name="sessions_revoke_one_dialog_title">Cabut Akses Perangkat?</string>
+    <string name="sessions_revoke_one_dialog_msg">Perangkat \"%1$s\" akan dikeluarkan dari akun Anda.</string>
+    <string name="sessions_revoke_one_confirm">Cabut Akses</string>
+    <string name="sessions_revoke_one_success">Akses perangkat berhasil dicabut.</string>
+    <string name="sessions_revoke_others_dialog_title">Keluar dari Semua Perangkat Lain?</string>
+    <string name="sessions_revoke_others_dialog_msg">Semua perangkat lain akan dikeluarkan. Perangkat ini tetap masuk.</string>
+    <string name="sessions_revoke_others_confirm">Keluar Semua</string>
+    <string name="sessions_revoke_others_success">Berhasil keluar dari semua perangkat lain.</string>
+
+    <string name="delete_account_menu_label">Hapus Akun</string>
+    <string name="delete_account_dialog_title">Hapus Akun Permanen?</string>
+    <string name="delete_account_dialog_message">Tindakan ini tidak dapat dibatalkan. Riwayat pesanan lama tetap disimpan sebagai arsip. Masukkan kata sandi Anda untuk mengonfirmasi.</string>
+    <string name="delete_account_password_label">Kata Sandi</string>
+    <string name="delete_account_password_placeholder">Masukkan kata sandi Anda</string>
+    <string name="delete_account_password_required">Kata sandi wajib diisi.</string>
+    <string name="delete_account_dialog_confirm">Hapus Akun</string>
+
+    <string name="error_account_has_active_orders">Akun tidak dapat dihapus karena masih memiliki pesanan aktif.</string>
+    <string name="error_account_has_active_orders_count">Akun tidak dapat dihapus karena masih memiliki %1$d pesanan aktif.</string>
+    <string name="val_err_phone_reserved">Nomor HP ini digunakan sebagai kontak resmi workshop dan tidak dapat dipakai untuk akun pribadi.</string>
+    <string name="val_err_phone_in_use_by_account">Nomor WhatsApp ini sedang digunakan oleh akun terdaftar. Gunakan nomor lain.</string>
 </resources>

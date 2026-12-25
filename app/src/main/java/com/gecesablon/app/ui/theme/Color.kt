@@ -51,7 +51,10 @@ data class GeceColorPalette(
     val highlightContainer: Color,
     val onHighlight: Color,
     val onHighlightMuted: Color,
-    val highlightAccent: Color
+    val highlightAccent: Color,
+    val tagBg: Color,
+    val tagText: Color,
+    val swatchSlate: Color
 )
 
 val LightGeceColorPalette = GeceColorPalette(
@@ -76,7 +79,10 @@ val LightGeceColorPalette = GeceColorPalette(
     highlightContainer = InkBlack,
     onHighlight = BackgroundCanvas,
     onHighlightMuted = Color(0xFFD2D2CC),
-    highlightAccent = AccentYellow
+    highlightAccent = AccentYellow,
+    tagBg = Color(0xFFE8E8FF),
+    tagText = Color(0xFF1E1B4B),
+    swatchSlate = Color(0xFF334155)
 )
 
 val DarkGeceColorPalette = GeceColorPalette(
@@ -101,7 +107,10 @@ val DarkGeceColorPalette = GeceColorPalette(
     highlightContainer = DarkSurfaceCard,
     onHighlight = DarkTextPrimary,
     onHighlightMuted = DarkTextSecondary,
-    highlightAccent = AccentYellow
+    highlightAccent = AccentYellow,
+    tagBg = Color(0xFF252348),
+    tagText = Color(0xFFC7D2FE),
+    swatchSlate = Color(0xFF475569)
 )
 
 val LocalGeceColorPalette = staticCompositionLocalOf { LightGeceColorPalette }
@@ -140,4 +149,9 @@ object GeceColors {
     val OnHighlight: Color @Composable get() = LocalGeceColorPalette.current.onHighlight
     val OnHighlightMuted: Color @Composable get() = LocalGeceColorPalette.current.onHighlightMuted
     val HighlightAccent: Color @Composable get() = LocalGeceColorPalette.current.highlightAccent
+
+    // Tag & Swatch Dekoratif
+    val TagBg: Color @Composable get() = LocalGeceColorPalette.current.tagBg
+    val TagText: Color @Composable get() = LocalGeceColorPalette.current.tagText
+    val SwatchSlate: Color @Composable get() = LocalGeceColorPalette.current.swatchSlate
 }

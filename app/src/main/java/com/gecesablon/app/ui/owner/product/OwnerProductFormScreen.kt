@@ -776,10 +776,11 @@ fun OwnerProductFormScreen(
                             }
                         } else {
                             uiState.colorSelections.forEach { colorItem ->
+                                val fallbackSwatch = MaterialTheme.colorScheme.outline
                                 val swatchColor = try {
                                     Color(android.graphics.Color.parseColor(colorItem.hex))
                                 } catch (_: Exception) {
-                                    Color.LightGray
+                                    fallbackSwatch
                                 }
                                 Row(
                                     modifier = Modifier

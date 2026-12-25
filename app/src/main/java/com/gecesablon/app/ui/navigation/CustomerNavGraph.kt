@@ -242,6 +242,9 @@ fun NavGraphBuilder.customerNavGraph(
                 onLogout = onLogout,
                 onNavigateToEditProfile = {
                     navController.navigate(Routes.EDIT_PROFILE)
+                },
+                onNavigateToActiveSessions = {
+                    navController.navigate(Routes.ACTIVE_SESSIONS)
                 }
             )
         }
